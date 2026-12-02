@@ -233,6 +233,8 @@ function horasNorm(n){
   return trab(b)?12:0;
 }
 function suma(a,b){let h=0;for(let n=a;n<=b;n++)h+=horas(n);return h}
+function real(n){const hx=db.horas[str(n)];if(typeof hx==='number')return hx;const o=db.dias[str(n)];if(o&&AUS.includes(o))return 0;return horasNorm(n)}
+function sumaReal(a,b){let h=0;for(let n=a;n<=b;n++)h+=real(n);return h}
 
 /* cuatrimestres: semanas L-D, cada una al mes de su jueves */
 function cuatri(n){
@@ -391,7 +393,9 @@ function pintarEst(){
    <div class="sc"><h3>Hasta hoy en este año</h3>
    <div class="lin"><span>Servicios hechos</span><span>${sv}</span></div>
    <div class="lin"><span>Noches</span><span>${no}</span></div>
-   <div class="lin"><span>Horas computadas</span><span>${f1(suma(a,Math.min(b,hoy)))} h</span></div></div>`;
+   <div class="lin"><span>Horas computadas</span><span>${f1(suma(a,Math.min(b,hoy)))} h</span></div>
+   <div class="lin"><span>Horas trabajadas reales</span><span>${f1(sumaReal(a,Math.min(b,hoy)))} h</span></div>
+   <div class="fechas">Computadas incluye vacaciones, permisos y bajas como si se hubieran trabajado; reales, solo lo trabajado.</div></div>`;
   $('eCont').querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{
     const v=parseFloat(i.value.replace(',','.'));db.cred[eAno]=db.cred[eAno]||{};
     if(isNaN(v)||v<=0)delete db.cred[eAno][i.dataset.k];else db.cred[eAno][i.dataset.k]=v;
