@@ -230,7 +230,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='1.6',VFECHA='03/12/2026';
+const VERSION='1.7',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -308,7 +308,9 @@ function tema(){
   document.documentElement.dataset.tema=t;
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#1f2230';
 }
-function etiqueta(n){const o=db.dias[str(n)];return o||base(n)}
+/* turno del día con la regla del saliente: solo hay saliente si el día anterior se hizo noche */
+function turno(n){const b=base(n),pn=efec(n-1)==='N';if(b==='S'&&!pn)return'L';if(b==='L'&&pn)return'S';return b}
+function etiqueta(n){const o=db.dias[str(n)];return o||turno(n)}
 
 function pintarCal(){
   const hoy=hoyN(),hasta=db.hasta?num(db.hasta):Infinity;
@@ -368,10 +370,10 @@ function abrirDia(n){
   const op=(arr)=>arr.map(k=>`<button data-k="${k}"><i class="k-${k}">${k}</i>${TXT[k]}</button>`).join('');
   hDia.innerHTML=`<div class="asa"></div>
   <h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
-  <p class="sub">Te toca <b>${TXT[b].toLowerCase()}</b>${HOR[b]?' ('+HOR[b]+')':''}${o?' · apuntado: <b>'+TXT[o].toLowerCase()+'</b>':''}</p>
+  <p class="sub">Te toca <b>${TXT[turno(n)].toLowerCase()}</b>${HOR[b]?' ('+HOR[b]+')':''}${o?' · apuntado: <b>'+TXT[o].toLowerCase()+'</b>':''}</p>
   <div class="lbl" style="margin-top:4px">Ausencias</div>
   <div class="op">${op(AUS)}</div>
-  <div class="fila"><label for="dHasta">Hasta el (para varios días)</label><input type="date" id="dHasta" value="${str(n)}" min="${str(n)}"></div>
+  <p class="nota" style="margin:6px 2px 0">Al elegir una ausencia te pregunto desde y hasta cuándo.</p>
   <div class="lbl">Cometidos</div>
   <div class="op">${op(COM)}</div>
   <div class="lbl">Cambio de turno</div>
@@ -382,7 +384,7 @@ function abrirDia(n){
   <div style="height:12px"></div>
   ${(o||typeof db.horas[str(n)]==='number')?'<button class="bt" id="dQuitar">Quitar lo apuntado (volver al cuadrante)</button><div style="height:8px"></div>':''}
   <button class="bt" id="dCerrar">Cerrar</button>`;
-  hDia.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>apuntar(n,bt.dataset.k,!!bt.dataset.cambio));
+  hDia.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>AUS.includes(bt.dataset.k)&&!bt.dataset.cambio?rango(n,bt.dataset.k):apuntar(n,bt.dataset.k,!!bt.dataset.cambio));
   $('dCerrar').onclick=cerrar;
   $('dHGuardar').onclick=()=>{const v=parseFloat(String($('dHoras').value).replace(',','.'));
     if(isNaN(v)||v<0||v>24){aviso('Pon entre 0 y 24 horas');$('dHoras').focus();return}
@@ -392,20 +394,43 @@ function abrirDia(n){
   abrir(hDia);
 }
 function apuntar(n,k,cambio){
-  if(cambio||COM.includes(k)){
-    if(cambio&&k===base(n)){delete db.dias[str(n)]}else db.dias[str(n)]=k;
-    guardar();cerrar();pintarCal();aviso(TXT[k]+' apuntado');return;
-  }
-  let fin=num($('dHasta').value||str(n));if(isNaN(fin)||fin<n)fin=n;
-  if(fin-n>400){aviso('Como mucho, 400 días seguidos');return}
-  let c=0;
-  for(let d=n;d<=fin;d++){
-    if(k!=='B'&&!trab(base(d))&&!trab(db.dias[str(d)]||''))continue;
-    db.dias[str(d)]=k;c++;
-  }
-  if(!c){aviso('Ese día libras: '+TXT[k].toLowerCase()+' solo se apunta en días de servicio');return}
-  guardar();cerrar();pintarCal();
-  aviso(k==='B'?`Baja apuntada (${c} ${c>1?'días':'día'})`:`${TXT[k]}: ${c} ${c>1?'servicios':'servicio'} (${c*12} h)`);
+  if(cambio&&k===base(n)){delete db.dias[str(n)]}else db.dias[str(n)]=k;
+  guardar();cerrar();pintarCal();aviso(TXT[k]+' apuntado');
+}
+/* ausencias por rango: solo los días de servicio (la baja, todos) */
+function diasRango(a,b,k){const out=[];for(let d=a;d<=b;d++){const e=db.dias[str(d)]||base(d);if(k==='B'||trab(e)||trab(base(d)))out.push(d)}return out}
+function rango(n,k){
+  const h=$('hDia');
+  h.innerHTML=`<div class="asa"></div><h2 id="hdTit"><i class="k-${k}" style="font-style:normal;font-size:12px;padding:3px 8px;border-radius:7px;vertical-align:2px;margin-right:6px">${k}</i>${TXT[k]}</h2>
+  <p class="sub">${k==='B'?'La baja ocupa todos los días del periodo.':'Solo se apuntan tus días de servicio; salientes y libres no gastan.'}</p>
+  <div class="fila"><label for="rDesde">Desde</label><input type="date" id="rDesde" value="${str(n)}"></div>
+  <div class="fila"><label for="rHasta">Hasta</label><input type="date" id="rHasta" value="${str(n)}" min="${str(n)}"></div>
+  <div class="sc" id="rRes" style="margin:8px 0 12px"></div>
+  <div class="m2"><button class="bt" id="rAtras">Atrás</button><button class="bt pri" id="rOk">Apuntar</button></div>`;
+  const act=()=>{
+    let a=num($('rDesde').value||str(n)),b=num($('rHasta').value||str(n));
+    if(isNaN(a))a=n;if(isNaN(b)||b<a){b=a;$('rHasta').value=str(a)}$('rHasta').min=str(a);
+    if(b-a>400){$('rRes').innerHTML='<span style="color:var(--bad)">Como mucho, 400 días seguidos.</span>';return null}
+    const L=diasRango(a,b,k),sv=L.filter(d=>trab(base(d))||trab(db.dias[str(d)]||'')).length;
+    const per=a===b?`El ${larga(a)}`:`Del ${corta(a)} al ${corta(b)}`;
+    let t;
+    if(!L.length)t=`<b>${per}</b><div class="nota">No tienes servicio esos días: no se apunta nada.</div>`;
+    else{
+      const lista=L.slice(0,24).map(d=>`${ymd(d)[2]} ${k==='B'?'':(db.dias[str(d)]&&trab(db.dias[str(d)])?db.dias[str(d)]:base(d))}`.trim()).join(' · ')+(L.length>24?' …':'');
+      t=`<b>${per}</b>: ${k==='B'?`${L.length} ${L.length===1?'día':'días'} de baja · ${sv} ${sv===1?'servicio':'servicios'} que tocaban (${sv*12} h)`:`<b>${L.length} ${L.length===1?'servicio':'servicios'} (${L.length*12} h)</b>`}
+      <div class="fechas">${lista}</div>`;
+      const Y=anoServ(a),cr=Number((db.cred[Y]||{})[k])||0;
+      if(k!=='B'&&cr){let ya=0;for(let d=mk(Y,1,1);d<=mk(Y+1,1,0);d++)if(db.dias[str(d)]===k&&(d<a||d>b))ya++;
+        const q=cr-ya*12-L.length*12;t+=`<div class="lin" style="margin-top:8px"><span>Crédito de ${TXT[k].toLowerCase()} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${f1(q)} h</span></div>`}
+    }
+    $('rRes').innerHTML=t;return{a,b,L};
+  };
+  $('rDesde').onchange=act;$('rHasta').onchange=act;$('rHasta').oninput=act;
+  $('rAtras').onclick=()=>abrirDia(n);
+  $('rOk').onclick=()=>{const r=act();if(!r)return;if(!r.L.length){aviso('No hay días de servicio en esas fechas');return}
+    r.L.forEach(d=>{db.dias[str(d)]=k});guardar();cerrar();pintarCal();
+    aviso(k==='B'?`Baja apuntada (${r.L.length} ${r.L.length>1?'días':'día'})`:`${TXT[k]}: ${r.L.length} ${r.L.length>1?'servicios':'servicio'} (${r.L.length*12} h)`)};
+  act();
 }
 
 /* estadísticas */
