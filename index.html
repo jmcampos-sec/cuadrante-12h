@@ -187,7 +187,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='1.2',VFECHA='03/12/2026';
+const VERSION='1.3',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -385,18 +385,19 @@ function bloqueCuatris(Y){
     <div class="cu">
      <div class="lin"><span>Computadas${estado!=='Cerrado'?' (previsto)':''}</span><span>${f1(hc)} h · ${dif(hc)}</span></div>
      <div class="barra"><span style="width:${w(hc)}%;background:var(--acc);opacity:.75"></span></div>
-     <div class="lin"><span>Reales${estado!=='Cerrado'?' (previsto)':''}</span><span>${f1(hr)} h · ${dif(hr)}</span></div>
-     <div class="barra"><span style="width:${w(hr)}%;background:var(--Ni);opacity:.6"></span></div>
+     <div class="lin" style="color:var(--muted)"><span>Trabajadas</span><span style="font-weight:500">${f1(hr)} h</span></div>
+     <div class="lin" style="color:var(--muted)"><span>Deducibles (vacaciones, AP, permisos, bajas)</span><span style="font-weight:500">${f1(hc-hr)} h</span></div>
     </div>
-    <div class="mini"><span>Servicios <b>${sv}</b></span><span>Noches <b>${no}</b></span>${aus}${bj?`<span>días de baja <b>${bj}</b></span>`:''}<span style="grid-column:1/-1">Computadas − reales <b style="white-space:nowrap">${f1(hc-hr)} h</b></span></div></div>`;
+    <div class="mini"><span>Servicios <b>${sv}</b></span><span>Noches <b>${no}</b></span>${aus}${bj?`<span>días de baja <b>${bj}</b></span>`:''}</div></div>`;
   }).join('');
   const d=x=>{const v=x-tQ;return `${v>0?'+':''}${f1(v)} h`};
   return `<div class="lbl" style="margin-top:2px">Cuatrimestres</div>${html}
   <div class="sc"><h3 style="font-size:15px">Total del año</h3>
    <div class="lin"><span>Exigidas</span><span>${tQ} h</span></div>
    <div class="lin"><span>Computadas</span><span>${f1(tC)} h · ${d(tC)}</span></div>
-   <div class="lin"><span>Reales</span><span>${f1(tR)} h · ${d(tR)}</span></div>
-   <div class="fechas">Incluye lo previsto del cuadrante hasta el 31 de enero.</div></div>
+   <div class="lin" style="color:var(--muted)"><span>Trabajadas</span><span style="font-weight:500">${f1(tR)} h</span></div>
+   <div class="lin" style="color:var(--muted)"><span>Deducibles</span><span style="font-weight:500">${f1(tC-tR)} h</span></div>
+   <div class="fechas">Solo las computadas se comparan con las exigidas: los días deducibles cuentan como hechos para llegar. Incluye lo previsto del cuadrante hasta el 31 de enero.</div></div>
   <div class="lbl">Créditos y bajas</div>`;
 }
 function pintarEst(){
@@ -430,8 +431,9 @@ function pintarEst(){
    <div class="lin"><span>Servicios hechos</span><span>${sv}</span></div>
    <div class="lin"><span>Noches</span><span>${no}</span></div>
    <div class="lin"><span>Horas computadas</span><span>${f1(suma(a,Math.min(b,hoy)))} h</span></div>
-   <div class="lin"><span>Horas trabajadas reales</span><span>${f1(sumaReal(a,Math.min(b,hoy)))} h</span></div>
-   <div class="fechas">Computadas incluye vacaciones, permisos y bajas como si se hubieran trabajado; reales, solo lo trabajado.</div></div>`;
+   <div class="lin" style="color:var(--muted)"><span>Trabajadas</span><span style="font-weight:500">${f1(sumaReal(a,Math.min(b,hoy)))} h</span></div>
+   <div class="lin" style="color:var(--muted)"><span>Deducibles</span><span style="font-weight:500">${f1(suma(a,Math.min(b,hoy))-sumaReal(a,Math.min(b,hoy)))} h</span></div>
+   <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`;
   $('eCont').querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{
     const v=parseFloat(i.value.replace(',','.'));db.cred[eAno]=db.cred[eAno]||{};
     if(isNaN(v)||v<=0)delete db.cred[eAno][i.dataset.k];else db.cred[eAno][i.dataset.k]=v;
