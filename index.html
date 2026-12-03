@@ -183,6 +183,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
+const VERSION='1.1',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -452,7 +453,8 @@ function abrirAju(irCopia){
   <p class="nota"><b>iPhone</b> (Safari): botón Compartir → «Añadir a pantalla de inicio».<br><b>Android</b> (Chrome): menú ⋮ → «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
   <div class="sep"></div>
   <div id="ajBorrarZona"><button class="bt peli" id="ajBorrar">Borrar todos mis datos</button></div>
-  <div style="height:8px"></div><button class="bt" id="ajCerrar">Cerrar</button>`;
+  <div style="height:8px"></div><button class="bt" id="ajCerrar">Cerrar</button>
+  <p class="nota" style="text-align:center;margin:12px 0 0">Versión ${VERSION} · ${VFECHA}</p>`;
   h.querySelectorAll('#ajTema button').forEach(b=>b.onclick=()=>{db.tema=b.dataset.t;guardar();tema();h.querySelectorAll('#ajTema button').forEach(x=>x.classList.toggle('sel',x===b))});
   $('ajHasta').onchange=e=>{if(e.target.value){db.hasta=e.target.value;guardar();pintarCal();aviso('Cuadrante hasta el '+corta(num(db.hasta))+'/'+db.hasta.slice(0,4))}};
   $('ajFase').onclick=()=>{cerrar();asistente(true)};
