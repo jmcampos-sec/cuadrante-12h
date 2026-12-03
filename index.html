@@ -92,6 +92,10 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .barra span{display:block;height:100%;border-radius:6px}
 .lin{display:flex;justify-content:space-between;font-size:14px;gap:8px}
 .lin span:last-child{white-space:nowrap;font-weight:600}
+.cu{display:grid;gap:3px;margin:8px 0 2px}.cu .lin{font-size:13px}.cu .barra{height:8px;margin:2px 0 6px}
+.est{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted);margin-left:auto}
+.est.on{background:var(--D);color:var(--Di)}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:13px;color:var(--muted);margin-top:6px}.mini b{color:var(--ink);font-weight:600}
 .fechas{font-size:13px;color:var(--muted);margin-top:6px}
 .paso{display:none}.paso.on{display:block}
 .fase{display:grid;gap:8px;margin:12px 0}
@@ -183,7 +187,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='1.1',VFECHA='03/12/2026';
+const VERSION='1.2',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -364,6 +368,37 @@ function rangos(lista){
   return out.map(([x,y])=>x===y?corta(x):`${corta(x)}–${corta(y)}`).join(', ');
 }
 function anoServ(n){const[y,m]=ymd(n);return m>=1?y:y-1}
+function bloqueCuatris(Y){
+  const hoy=hoyN();let tC=0,tR=0,tQ=0;
+  const html=[mk(Y,2,15),mk(Y,6,15),mk(Y,10,15)].map(ref=>{
+    const c=cuatri(ref);let hc=0,hr=0,hcHoy=0,sv=0,no=0,au={V:0,AP:0,FS:0,P:0},bj=0;
+    for(let n=c.a;n<=c.b;n++){const h=horas(n),r=real(n);hc+=h;hr+=r;if(n<=hoy)hcHoy+=h;
+      const o=db.dias[str(n)],e=efec(n);if(trab(e)){sv++;if(e==='N')no++}
+      if(o==='B')bj++;else if(o&&au[o]!==undefined&&trab(base(n)))au[o]++}
+    tC+=hc;tR+=hr;tQ+=c.req;
+    const estado=c.b<hoy?'Cerrado':c.a>hoy?'Previsto':'En curso';
+    const dif=x=>{const d=x-c.req;return `<span style="color:${d>=0?'var(--warn)':'var(--acc)'}">${d>0?'+':''}${f1(d)} h</span>`};
+    const w=x=>Math.min(100,x/c.req*100);
+    const aus=[['V','vacaciones'],['AP','AP'],['FS','fechas señ.'],['P','permisos']].filter(([k])=>au[k]).map(([k,t])=>`<span>${t} <b>${au[k]}</b></span>`).join('');
+    return `<div class="sc"><h3 style="font-size:15px">${c.etq.replace(/^./,x=>x.toUpperCase())}<span class="est ${estado==='En curso'?'on':''}">${estado}</span></h3>
+    <div class="nota" style="margin:0">${c.sem} semanas · exigidas ${c.req} h${estado==='En curso'?' · hechas hasta hoy '+f1(hcHoy)+' h':''}</div>
+    <div class="cu">
+     <div class="lin"><span>Computadas${estado!=='Cerrado'?' (previsto)':''}</span><span>${f1(hc)} h · ${dif(hc)}</span></div>
+     <div class="barra"><span style="width:${w(hc)}%;background:var(--acc);opacity:.75"></span></div>
+     <div class="lin"><span>Reales${estado!=='Cerrado'?' (previsto)':''}</span><span>${f1(hr)} h · ${dif(hr)}</span></div>
+     <div class="barra"><span style="width:${w(hr)}%;background:var(--Ni);opacity:.6"></span></div>
+    </div>
+    <div class="mini"><span>Servicios <b>${sv}</b></span><span>Noches <b>${no}</b></span>${aus}${bj?`<span>días de baja <b>${bj}</b></span>`:''}<span style="grid-column:1/-1">Computadas − reales <b style="white-space:nowrap">${f1(hc-hr)} h</b></span></div></div>`;
+  }).join('');
+  const d=x=>{const v=x-tQ;return `${v>0?'+':''}${f1(v)} h`};
+  return `<div class="lbl" style="margin-top:2px">Cuatrimestres</div>${html}
+  <div class="sc"><h3 style="font-size:15px">Total del año</h3>
+   <div class="lin"><span>Exigidas</span><span>${tQ} h</span></div>
+   <div class="lin"><span>Computadas</span><span>${f1(tC)} h · ${d(tC)}</span></div>
+   <div class="lin"><span>Reales</span><span>${f1(tR)} h · ${d(tR)}</span></div>
+   <div class="fechas">Incluye lo previsto del cuadrante hasta el 31 de enero.</div></div>
+  <div class="lbl">Créditos y bajas</div>`;
+}
 function pintarEst(){
   const a=mk(eAno,1,1),b=mk(eAno+1,1,0);
   $('eTit').textContent=`${eAno}–${eAno+1}`;
@@ -385,7 +420,7 @@ function pintarEst(){
     ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${f1(q)} h${q>=12?' (≈ '+Math.floor(q/12)+' serv.'+(q%12?' y '+f1(q%12)+' h':'')+')':''}</span></div>`:''}
     ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}</div>`;
   };
-  $('eCont').innerHTML=bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloque('P',0)+
+  $('eCont').innerHTML=bloqueCuatris(eAno)+bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloque('P',0)+
   `<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
    <div class="lin"><span>Días de baja</span><span>${L.B.length}</span></div>
    <div class="lin"><span>Servicios que tocaban</span><span>${bajaSv}</span></div>
