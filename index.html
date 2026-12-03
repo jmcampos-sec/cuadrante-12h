@@ -34,7 +34,13 @@ button{cursor:pointer;border:0;background:none}
 .ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
 .ib:active{background:var(--soft)}
 .fija{position:sticky;top:0;z-index:10;background:var(--bg);margin:0 -12px;padding:calc(6px + env(safe-area-inset-top)) 12px 10px}
-#vAsis .top{padding-top:calc(6px + env(safe-area-inset-top))}
+@keyframes latido{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}50%{box-shadow:0 0 0 10px transparent}}
+.conf{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:14px;background:var(--acc);color:var(--card);font-size:17px;font-weight:650;margin-bottom:10px;animation:latido 1.6s ease-in-out infinite}
+.conf svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.conf[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.conf{animation:none}}
+.c.sin{background:var(--card);color:var(--muted)}
+.sinconf .solo-conf{display:none}
 .ib.sel{background:var(--acc);color:var(--card)}
 .ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .card{background:var(--card);border-radius:18px;padding:12px;border:1px solid var(--line)}
@@ -119,32 +125,11 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
     <button class="ib" id="bAju" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 
-<!-- Asistente -->
-<section class="vista" id="vAsis">
-  <div class="top"><h1>Cuadrante 12 h</h1></div>
-  <div class="card">
-    <div class="paso on" id="p1">
-      <h2 style="margin:4px 0 2px;font-size:20px">¿Qué te toca <span id="aDiaTxt">hoy</span>?</h2>
-      <p class="nota" style="margin:0">Ciclo de 12 h: día, noche, saliente y dos libres. El 1.º libre es el día después del saliente.</p>
-      <div class="fila"><label for="aDesde">Día de referencia</label><input type="date" id="aDesde"></div>
-      <div class="fase" id="aFases"></div>
-      <button class="bt" id="aCopia">Tengo una copia de seguridad: restaurarla</button>
-    </div>
-    <div class="paso" id="p2">
-      <h2 style="margin:4px 0 2px;font-size:20px">¿Hasta cuándo te lo genero?</h2>
-      <p class="nota" style="margin:0">Propongo el final del año de servicio (31 de enero). Luego se puede ampliar.</p>
-      <div class="fila"><label for="aHasta">Hasta el</label><input type="date" id="aHasta"></div>
-      <div class="lbl">Así quedan tus próximos días. Comprueba que está bien.</div>
-      <div class="prev" id="aPrev"></div>
-      <button class="bt pri" id="aOk">Generar mi cuadrante</button>
-      <div style="height:8px"></div>
-      <button class="bt" id="aAtras">Atrás</button>
-    </div>
-  </div>
-</section>
 
 <!-- Calendario -->
 <section class="vista" id="vCal">
+  <button class="conf" id="bConf" hidden><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Configurar mi turno</button>
+  <p class="nota" id="bConfNota" style="text-align:center;margin:-2px 0 10px" hidden>O toca cualquier día del calendario.</p>
   <div id="avisoCopia"></div>
   <div class="card">
     <div class="mes">
@@ -154,13 +139,13 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
     </div>
     <div class="g dw"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
     <div class="g" id="cal"></div>
-    <div class="lg" id="leyenda"></div>
-    <div class="lbl" id="cuTit"></div>
-    <div class="m2">
+    <div class="lg solo-conf" id="leyenda"></div>
+    <div class="lbl solo-conf" id="cuTit"></div>
+    <div class="m2 solo-conf">
       <div class="m"><div class="k">Hechas hasta hoy</div><div class="v" id="cuHechas"></div></div>
       <div class="m"><div class="k">Al acabar el cuatrimestre</div><div class="v" id="cuFin"></div></div>
     </div>
-    <div class="res" id="resMes"></div>
+    <div class="res solo-conf" id="resMes"></div>
   </div>
 </section>
 
@@ -180,13 +165,32 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <div class="vel" id="vel"></div>
 <div class="hoja" id="hDia" role="dialog" aria-modal="true" aria-labelledby="hdTit"></div>
+<div class="hoja" id="hConf" role="dialog" aria-modal="true" aria-labelledby="aTit"><div class="asa"></div>
+<div class="paso on" id="p1">
+      <h2 style="margin:4px 0 2px;font-size:20px" id="aTit">¿Qué te toca <span id="aDiaTxt">hoy</span>?</h2>
+      <p class="nota" style="margin:0">Ciclo de 12 h: día, noche, saliente y dos libres. El 1.º libre es el día después del saliente.</p>
+      <div class="fila"><label for="aDesde">Día de referencia</label><input type="date" id="aDesde"></div>
+      <div class="fase" id="aFases"></div>
+      <button class="bt" id="aCopia">Tengo una copia de seguridad: restaurarla</button>
+    </div>
+    <div class="paso" id="p2">
+      <h2 style="margin:4px 0 2px;font-size:20px">¿Hasta cuándo te lo genero?</h2>
+      <p class="nota" style="margin:0">Propongo el final del año de servicio (31 de enero). Luego se puede ampliar.</p>
+      <div class="fila"><label for="aHasta">Hasta el</label><input type="date" id="aHasta"></div>
+      <div class="lbl">Así quedan tus próximos días. Comprueba que está bien.</div>
+      <div class="prev" id="aPrev"></div>
+      <button class="bt pri" id="aOk">Generar mi cuadrante</button>
+      <div style="height:8px"></div>
+      <button class="bt" id="aAtras">Atrás</button>
+    </div>
+</div>
 <div class="hoja" id="hAju" role="dialog" aria-modal="true" aria-label="Ajustes"></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fImp" accept=".json,application/json,text/plain" hidden>
 
 <script>
 {
-const VERSION='1.4',VFECHA='03/12/2026';
+const VERSION='1.5',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -255,7 +259,7 @@ function cuatri(n){
 
 /* vista */
 let vMes,vAno,eAno;
-function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('cab').style.display=id==='vAsis'?'none':'';$('bEst').classList.toggle('sel',id==='vEst');window.scrollTo(0,0)}
+function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');window.scrollTo(0,0)}
 const enEst=()=>$('vEst').classList.contains('on');
 function inicio(){ver('vCal');pintarCal()}
 function tema(){
@@ -271,6 +275,9 @@ function pintarCal(){
   const p=mk(vAno,vMes,1),u=mk(vAno,vMes+1,0);
   const ini=p-dow(p),fin=u+(6-dow(u));
   $('mTit').textContent=`${MES[vMes]} ${vAno}`;
+  const sin=!db.seg.length;document.body.classList.toggle('sinconf',sin);$('bConf').hidden=!sin;$('bConfNota').hidden=!sin;
+  if(sin){let h='';for(let n=ini;n<=fin;n++){const[,m,d]=ymd(n);h+=`<button class="c sin${m!==vMes?' fuera':''}${n===hoy?' hoy':''}" data-n="${n}" aria-label="${esc(larga(n))}: configurar turno">${d}<b>·</b></button>`}
+    $('cal').innerHTML=h;$('avisoCopia').innerHTML='';$('bHor').classList.remove('sel');return}
   let h='';
   for(let n=ini;n<=fin;n++){
     const[,m,d]=ymd(n),k=etiqueta(n),o=db.dias[str(n)];
@@ -502,7 +509,7 @@ function abrirAju(irCopia){
   $('ajPegar').onclick=()=>{$('ajRest').style.display='block';$('ajTxt').focus()};
   $('ajRestOk').onclick=()=>{const t=$('ajTxt').value.trim();if(!t){aviso('Primero pega el texto de la copia');$('ajTxt').focus();return}restaurar(t)};
   $('ajBorrar').onclick=()=>{$('ajBorrarZona').innerHTML=`<p class="nota">Se borra el cuadrante, lo apuntado y los créditos de este móvil. No se puede deshacer.</p><div class="m2"><button class="bt" id="bNo">Cancelar</button><button class="bt peli" id="bSi">Borrar</button></div>`;
-    $('bNo').onclick=()=>abrirAju();$('bSi').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}mem=null;db={v:1,seg:[],hasta:null,tema:db.tema,dias:{},horas:{},cred:{},copia:null};cerrar();asistente(false)}};
+    $('bNo').onclick=()=>abrirAju();$('bSi').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}mem=null;db={v:1,seg:[],hasta:null,tema:db.tema,dias:{},horas:{},cred:{},copia:null};cerrar();arrancar()}};
   $('ajCerrar').onclick=cerrar;
   abrir(h);
   if(irCopia)setTimeout(()=>$('ajCopiaSec').scrollIntoView({behavior:'smooth'}),250);
@@ -512,16 +519,17 @@ $('fImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRe
 /* asistente */
 let aFase=null,aRehacer=false;
 function finAnoDef(){const n=hoyN();return str(mk(anoServ(n)+2,1,0))}
-function asistente(rehacer){
+function asistente(rehacer,dia){
   aRehacer=rehacer;aFase=null;
-  $('aDesde').value=str(hoyN());
+  $('aDesde').value=str(dia!=null?dia:hoyN());
   $('aHasta').value=db.hasta&&num(db.hasta)>hoyN()?db.hasta:finAnoDef();
   $('aFases').innerHTML=[['D','Día',HOR.D],['N','Noche',HOR.N],['S','Saliente','vengo de noche'],['L1','Libre (1.º)','ayer fue saliente'],['L2','Libre (2.º)','mañana entro de día']]
     .map(([k,t,s])=>`<button class="k-${k[0]}" data-f="${k}">${t}<small>${s}</small></button>`).join('');
   $('aFases').querySelectorAll('button').forEach(b=>b.onclick=()=>{aFase={D:0,N:1,S:2,L1:3,L2:4}[b.dataset.f];paso(2)});
-  paso(1);ver('vAsis');actTxt();
+  $('aCopia').style.display=db.seg.length?'none':'';
+  paso(1);actTxt();if(hojaAbierta)cerrar();abrir($('hConf'));
 }
-function actTxt(){const n=num($('aDesde').value||str(hoyN()));$('aDiaTxt').textContent=n===hoyN()?'hoy':'el '+corta(n)}
+function actTxt(){const n=num($('aDesde').value||str(hoyN()));$('aDiaTxt').textContent=n===hoyN()?'hoy':'el '+larga(n)}
 $('aDesde').onchange=actTxt;
 function paso(p){$('p1').classList.toggle('on',p===1);$('p2').classList.toggle('on',p===2);if(p===2)prev()}
 function prev(){
@@ -529,14 +537,14 @@ function prev(){
   $('aPrev').innerHTML=[0,1,2,3,4].map(i=>{const k=CIC[(aFase+i)%5],n=d+i;return `<div class="c k-${k}">${i===0&&n===hoyN()?'hoy':corta(n)}<b>${k}</b></div>`}).join('');
 }
 $('aAtras').onclick=()=>paso(1);
-$('aCopia').onclick=()=>abrirAju(true);
+$('aCopia').onclick=()=>{cerrar();abrirAju(true)};
 $('aOk').onclick=()=>{
   const d=$('aDesde').value||str(hoyN()),dn=num(d);
   const h=$('aHasta').value;
   if(!h||num(h)<dn){aviso('La fecha final tiene que ser posterior');return}
   const s={desde:d,ancla:str(dn-aFase)};
   if(aRehacer&&db.seg.length){db.seg=db.seg.filter(x=>num(x.desde)<dn);db.seg.push(s)}else{s.desde='2000-01-01';db.seg=[s]}
-  db.hasta=h;guardar();arrancar();aviso('Cuadrante generado hasta el '+corta(num(h))+'/'+h.slice(0,4));
+  db.hasta=h;guardar();cerrar();arrancar();aviso('Cuadrante generado hasta el '+corta(num(h))+'/'+h.slice(0,4));
 };
 
 /* avisos */
@@ -544,23 +552,25 @@ let tT;function aviso(t){const e=$('toast');e.textContent=t;e.classList.add('on'
 
 /* eventos */
 $('cal').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;
+  if(!db.seg.length){asistente(false,n);return}
   if(db.hasta&&n>num(db.hasta)){aviso('Fuera de lo generado. Amplía la fecha en Ajustes.');return}abrirDia(n)};
 $('mAnt').onclick=()=>{if(--vMes<0){vMes=11;vAno--}pintarCal()};
 $('mSig').onclick=()=>{if(++vMes>11){vMes=0;vAno++}pintarCal()};
 $('mHoy').onclick=()=>{const[y,m]=ymd(hoyN());vAno=y;vMes=m;pintarCal()};
 let tx=null;$('cal').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
 $('cal').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)(dx<0?$('mSig'):$('mAnt')).click()});
-$('bEst').onclick=()=>{if(enEst())return;eAno=anoServ(hoyN());pintarEst();ver('vEst')};
+$('bConf').onclick=()=>asistente(false);
+$('bEst').onclick=()=>{if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}if(enEst())return;eAno=anoServ(hoyN());pintarEst();ver('vEst')};
 $('bInicio').onclick=inicio;
 $('eAnt').onclick=()=>{eAno--;pintarEst()};
 $('eSig').onclick=()=>{eAno++;pintarEst()};
 $('bAju').onclick=()=>abrirAju(false);
-$('bHor').onclick=()=>{if(enEst()){inicio();return}db.verHoras=!db.verHoras;guardar();pintarCal();aviso(db.verHoras?'Viendo horas de cada día':'Viendo turnos')};
+$('bHor').onclick=()=>{if(enEst()){inicio();return}if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}db.verHoras=!db.verHoras;guardar();pintarCal();aviso(db.verHoras?'Viendo horas de cada día':'Viendo turnos')};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema);
 
 function arrancar(){const[y,m]=ymd(hoyN());vAno=y;vMes=m;ver('vCal');pintarCal()}
 tema();
-if(db.seg.length)arrancar();else asistente(false);
+arrancar();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
