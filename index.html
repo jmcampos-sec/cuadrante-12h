@@ -54,6 +54,9 @@ button{cursor:pointer;border:0;background:none}
 .c.fuera{opacity:.38}.c.nada{opacity:.25;border-style:dashed}
 .c.corto{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.18) 6px 9px)}
 .c b small{display:block;font-size:10px;font-weight:600;margin-top:1px}
+.c.nt::before{content:"";position:absolute;right:0;bottom:0;width:0;height:0;border-style:solid;border-width:0 0 12px 12px;border-color:transparent transparent currentColor transparent;opacity:.6;border-bottom-right-radius:9px}
+.notabox{width:100%;min-height:70px;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.papel .ntx{font-size:8.5px;line-height:1.2;margin-top:2px;color:#333;overflow:hidden;max-height:9.6em;overflow-wrap:anywhere}
 .c.hoy{outline:2px solid var(--hoy);outline-offset:-1px}
 .c.mod::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
 .k-D{background:var(--D);color:var(--Di);border-color:transparent}.k-N{background:var(--N);color:var(--Ni);border-color:transparent}.k-S{background:var(--S);color:var(--Si);border-color:transparent}
@@ -230,7 +233,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='1.7',VFECHA='03/12/2026';
+const VERSION='1.8',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -258,7 +261,7 @@ let mem=null,db;
 function cargar(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return mem}}
 function guardar(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
 db=cargar()||{v:1,seg:[],hasta:null,tema:'auto',dias:{},cred:{},copia:null};
-db.dias=db.dias||{};db.horas=db.horas||{};db.cred=db.cred||{};db.seg=db.seg||[];
+db.dias=db.dias||{};db.horas=db.horas||{};db.notas=db.notas||{};db.cred=db.cred||{};db.seg=db.seg||[];
 
 /* turno del cuadrante */
 function base(n){
@@ -324,6 +327,7 @@ function pintarCal(){
   for(let n=ini;n<=fin;n++){
     const[,m,d]=ymd(n),k=etiqueta(n),o=db.dias[str(n)];
     const cl=['c'];
+    if(db.notas[str(n)])cl.push('nt');
     if(n>hasta){cl.push('nada');h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n))}: sin generar">${d}<b>·</b></button>`;continue}
     cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(o&&(o==='D'||o==='N'||o==='L'))cl.push('mod');
     const hx=db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
@@ -360,17 +364,26 @@ function pintarCal(){
 /* hoja de un día */
 const vel=$('vel');let hojaAbierta=null;
 function abrir(h){hojaAbierta=h;vel.classList.add('on');h.classList.add('on')}
-function cerrar(){if(hojaAbierta)hojaAbierta.classList.remove('on');vel.classList.remove('on');hojaAbierta=null}
+function cerrar(){if($('vCal').classList.contains('on')&&hojaAbierta&&hojaAbierta.id==='hDia')pintarCal();if(hojaAbierta)hojaAbierta.classList.remove('on');vel.classList.remove('on');hojaAbierta=null}
 vel.onclick=cerrar;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 
+function cajaNota(n){return `<label class="lbl" for="dNota" style="display:block;margin-top:4px">Nota</label><textarea id="dNota" class="notabox" maxlength="500" placeholder="Escribe algo para este día: una conducción, el médico, un cumpleaños…">${esc(db.notas[str(n)]||'')}</textarea>`}
+function enlazarNota(n){const t=$('dNota');if(!t)return;t.oninput=()=>{const v=t.value.trim();if(v)db.notas[str(n)]=v;else delete db.notas[str(n)];guardar()}}
 function abrirDia(n){
   const b=base(n),o=db.dias[str(n)];
   const hDia=$('hDia');
+  if(db.hasta&&n>num(db.hasta)){
+    hDia.innerHTML=`<div class="asa"></div><h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
+    <p class="sub">Fuera del cuadrante generado (hasta el ${corta(num(db.hasta))}/${db.hasta.slice(0,4)}). Puedes dejar una nota; para ver el turno, amplía la fecha en Ajustes.</p>
+    ${cajaNota(n)}<div style="height:12px"></div><button class="bt" id="dCerrar">Cerrar</button>`;
+    enlazarNota(n);$('dCerrar').onclick=cerrar;abrir(hDia);return;
+  }
   const op=(arr)=>arr.map(k=>`<button data-k="${k}"><i class="k-${k}">${k}</i>${TXT[k]}</button>`).join('');
   hDia.innerHTML=`<div class="asa"></div>
   <h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
   <p class="sub">Te toca <b>${TXT[turno(n)].toLowerCase()}</b>${HOR[b]?' ('+HOR[b]+')':''}${o?' · apuntado: <b>'+TXT[o].toLowerCase()+'</b>':''}</p>
+  ${cajaNota(n)}
   <div class="lbl" style="margin-top:4px">Ausencias</div>
   <div class="op">${op(AUS)}</div>
   <p class="nota" style="margin:6px 2px 0">Al elegir una ausencia te pregunto desde y hasta cuándo.</p>
@@ -385,6 +398,7 @@ function abrirDia(n){
   ${(o||typeof db.horas[str(n)]==='number')?'<button class="bt" id="dQuitar">Quitar lo apuntado (volver al cuadrante)</button><div style="height:8px"></div>':''}
   <button class="bt" id="dCerrar">Cerrar</button>`;
   hDia.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>AUS.includes(bt.dataset.k)&&!bt.dataset.cambio?rango(n,bt.dataset.k):apuntar(n,bt.dataset.k,!!bt.dataset.cambio));
+  enlazarNota(n);
   $('dCerrar').onclick=cerrar;
   $('dHGuardar').onclick=()=>{const v=parseFloat(String($('dHoras').value).replace(',','.'));
     if(isNaN(v)||v<0||v>24){aviso('Pon entre 0 y 24 horas');$('dHoras').focus();return}
@@ -540,7 +554,7 @@ function restaurar(t){
   const caja=$('ajConf');
   caja.innerHTML=`<p class="nota">Se sustituirán tus datos por la copia del <b>${esc(o.fecha||'?')}</b>. ¿Seguro?</p><div class="m2"><button class="bt" id="cNo">Cancelar</button><button class="bt pri" id="cSi">Restaurar</button></div>`;
   $('cNo').onclick=()=>caja.innerHTML='';
-  $('cSi').onclick=()=>{db=Object.assign({v:1,seg:[],hasta:null,tema:'auto',dias:{},horas:{},cred:{},copia:null},d);db.copia=o.fecha||str(hoyN());guardar();tema();cerrar();arrancar();aviso('Copia restaurada')};
+  $('cSi').onclick=()=>{db=Object.assign({v:1,seg:[],hasta:null,tema:'auto',dias:{},horas:{},notas:{},cred:{},copia:null},d);db.copia=o.fecha||str(hoyN());guardar();tema();cerrar();arrancar();aviso('Copia restaurada')};
 }
 function abrirAju(irCopia){
   const h=$('hAju');
@@ -581,7 +595,7 @@ function abrirAju(irCopia){
   $('ajPegar').onclick=()=>{$('ajRest').style.display='block';$('ajTxt').focus()};
   $('ajRestOk').onclick=()=>{const t=$('ajTxt').value.trim();if(!t){aviso('Primero pega el texto de la copia');$('ajTxt').focus();return}restaurar(t)};
   $('ajBorrar').onclick=()=>{$('ajBorrarZona').innerHTML=`<p class="nota">Se borra el cuadrante, lo apuntado y los créditos de este móvil. No se puede deshacer.</p><div class="m2"><button class="bt" id="bNo">Cancelar</button><button class="bt peli" id="bSi">Borrar</button></div>`;
-    $('bNo').onclick=()=>abrirAju();$('bSi').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}mem=null;db={v:1,seg:[],hasta:null,tema:db.tema,dias:{},horas:{},cred:{},copia:null};cerrar();arrancar()}};
+    $('bNo').onclick=()=>abrirAju();$('bSi').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}mem=null;db={v:1,seg:[],hasta:null,tema:db.tema,dias:{},horas:{},notas:{},cred:{},copia:null};cerrar();arrancar()}};
   $('ajCerrar').onclick=cerrar;
   abrir(h);
   if(irCopia)setTimeout(()=>$('ajCopiaSec').scrollIntoView({behavior:'smooth'}),250);
@@ -635,7 +649,8 @@ function hoja(){
       t=`<div class="t ${CIMP(k)}">${TIMP[k]||k}${typeof hx==='number'?' · '+f1(hx)+' h':''}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
       hm+=hh;const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(AUS.includes(e)&&(e==='B'||trab(base(n))))au[e]=(au[e]||0)+1;
     }
-    filas+=`<td class="${fuera?'fu':''}"><div class="n">${d}</div>${t}</td>`;
+    const nt=!fuera&&db.notas[str(n)]?`<div class="ntx">${esc(db.notas[str(n)])}</div>`:'';
+    filas+=`<td class="${fuera?'fu':''}"><div class="n">${d}</div>${t}${nt}</td>`;
     if(dow(n)===6)filas+='</tr>';
   }
   const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
@@ -663,7 +678,7 @@ let tT;function aviso(t){const e=$('toast');e.textContent=t;e.classList.add('on'
 /* eventos */
 $('cal').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;
   if(!db.seg.length){asistente(false,n);return}
-  if(db.hasta&&n>num(db.hasta)){aviso('Fuera de lo generado. Amplía la fecha en Ajustes.');return}abrirDia(n)};
+  abrirDia(n)};
 $('mAnt').onclick=()=>{if(--vMes<0){vMes=11;vAno--}pintarCal()};
 $('mSig').onclick=()=>{if(++vMes>11){vMes=0;vAno++}pintarCal()};
 $('mHoy').onclick=()=>{const[y,m]=ymd(hoyN());vAno=y;vMes=m;pintarCal()};
