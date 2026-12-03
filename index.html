@@ -57,6 +57,10 @@ button{cursor:pointer;border:0;background:none}
 .c.nt::before{content:"";position:absolute;right:0;bottom:0;width:0;height:0;border-style:solid;border-width:0 0 12px 12px;border-color:transparent transparent currentColor transparent;opacity:.6;border-bottom-right-radius:9px}
 .notabox{width:100%;min-height:70px;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
 .papel .ntx{font-size:8.5px;line-height:1.2;margin-top:2px;color:#333;overflow:hidden;max-height:9.6em;overflow-wrap:anywhere}
+.nmes{border-top:1px solid var(--line)}.nmes summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:11px 0;cursor:pointer;font-size:15px;min-height:44px}
+.nmes summary::-webkit-details-marker{display:none}.nmes summary::after{content:"›";font-size:20px;color:var(--muted);transition:transform .15s}.nmes[open] summary::after{transform:rotate(90deg)}
+.nmes summary span{margin-left:auto;margin-right:10px;color:var(--muted);font-size:13px}
+.ntab{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}.ntab td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}.ntab td:first-child{white-space:nowrap;color:var(--muted);width:4.6em}.ntab td:last-child{overflow-wrap:anywhere}
 .c.hoy{outline:2px solid var(--hoy);outline-offset:-1px}
 .c.mod::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
 .k-D{background:var(--D);color:var(--Di);border-color:transparent}.k-N{background:var(--N);color:var(--Ni);border-color:transparent}.k-S{background:var(--S);color:var(--Si);border-color:transparent}
@@ -233,7 +237,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='1.8',VFECHA='03/12/2026';
+const VERSION='1.9',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -487,6 +491,14 @@ function bloqueCuatris(Y){
    <div class="fechas">Solo las computadas se comparan con las exigidas: los días deducibles cuentan como hechos para llegar. Incluye lo previsto del cuadrante hasta el 31 de enero.</div></div>
   <div class="lbl">Créditos y bajas</div>`;
 }
+function bloqueNotas(a,b){
+  const L=Object.keys(db.notas).filter(f=>{const n=num(f);return n>=a&&n<=b}).sort(),G={};
+  L.forEach(f=>{const k=f.slice(0,7);(G[k]=G[k]||[]).push(f)});
+  const meses=Object.keys(G).map(k=>{const[y,m]=k.split('-').map(Number);
+    return `<details class="nmes"><summary>${MES[m-1].replace(/^./,x=>x.toUpperCase())} ${y}<span>${G[k].length} ${G[k].length===1?'nota':'notas'}</span></summary>
+    <table class="ntab"><tbody>${G[k].map(f=>{const n=num(f);return `<tr><td>${ymd(n)[2]} ${DSEM[dow(n)].slice(0,3)}</td><td>${esc(db.notas[f])}</td></tr>`}).join('')}</tbody></table></details>`}).join('');
+  return `<div class="sc"><h3>Notas</h3>${meses||'<div class="nota">No hay notas este año. Toca cualquier día del calendario para escribir una.</div>'}</div>`;
+}
 function pintarEst(){
   const a=mk(eAno,1,1),b=mk(eAno+1,1,0);
   $('eTit').textContent=`${eAno}–${eAno+1}`;
@@ -520,7 +532,7 @@ function pintarEst(){
    <div class="lin"><span>Horas computadas</span><span>${f1(suma(a,Math.min(b,hoy)))} h</span></div>
    <div class="lin" style="color:var(--muted)"><span>Trabajadas</span><span style="font-weight:500">${f1(sumaReal(a,Math.min(b,hoy)))} h</span></div>
    <div class="lin" style="color:var(--muted)"><span>Deducibles</span><span style="font-weight:500">${f1(suma(a,Math.min(b,hoy))-sumaReal(a,Math.min(b,hoy)))} h</span></div>
-   <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`;
+   <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`+bloqueNotas(a,b);
   $('eCont').querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{
     const v=parseFloat(i.value.replace(',','.'));db.cred[eAno]=db.cred[eAno]||{};
     if(isNaN(v)||v<=0)delete db.cred[eAno][i.dataset.k];else db.cred[eAno][i.dataset.k]=v;
