@@ -114,12 +114,45 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .toast.on{opacity:1}
 .nota{font-size:13px;color:var(--muted);line-height:1.5}
 .sep{height:1px;background:var(--line);margin:14px 0}
+/* hoja impresa */
+.papel-caja{overflow:hidden;border-radius:10px;border:1px solid var(--line)}
+.papel{background:#fff;color:#111;width:190mm;padding:8mm;transform-origin:top left;font:11px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.papel h1{font-size:20px;margin:0;text-align:center;font-weight:650;letter-spacing:.3px}
+.papel .cab{display:grid;grid-template-columns:2fr 1fr;gap:4px;margin:10px 0 8px}
+.papel .cab div{border:1px solid #444;border-radius:3px;padding:4px 6px;min-height:22px;font-size:12px}
+.papel .cab small{display:block;font-size:8px;color:#666;text-transform:uppercase;letter-spacing:.4px}
+.papel .per{text-align:center;font-size:13px;margin:6px 0}
+.papel table{width:100%;border-collapse:collapse;table-layout:fixed}
+.papel th{font-size:11px;font-weight:600;padding:3px;border:1px solid #999;background:#f2f2f2}
+.papel td{border:1px solid #999;height:var(--alto,30mm);vertical-align:top;padding:2px 3px;position:relative}
+.papel td .n{text-align:right;font-size:12px;font-weight:600}
+.papel td.fu .n{color:#bbb}
+.papel .t{margin-top:2px;padding:2px 4px;border-radius:2px;font-size:10.5px;font-weight:600;border:1px solid rgba(0,0,0,.25);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.papel .t small{display:block;font-weight:400;font-size:9px}
+.papel .pie{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:8px}
+.papel .ley{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:10px}
+.papel .ley i{display:inline-block;width:10px;height:10px;border:1px solid rgba(0,0,0,.35);vertical-align:-1px;margin-right:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.papel .rs{font-size:10.5px;line-height:1.5;color:#111}
+.papel .fin{margin-top:8px;font-size:8.5px;color:#888;display:flex;justify-content:space-between}
+.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
+.papel .pV{background:#D5EDC9}.papel .pAP{background:#FDDAB6}.papel .pFS{background:#F8D7E8}.papel .pP{background:#E7DBFB}.papel .pB{background:#F8C6C2}.papel .pC{background:#DDF1E6}
+.papel.bn .t,.papel.bn .ley i{background:#fff!important}
+@page{size:A4 portrait;margin:8mm}
+@media print{
+  :root,:root[data-tema]{color-scheme:light!important;--bg:#fff!important;background:#fff!important}
+  html,body{background:#fff!important}
+  body *{visibility:hidden}
+  #papel,#papel *{visibility:visible}
+  #papel{position:absolute;left:0;top:0;transform:none!important;width:194mm;padding:0}
+  .fija,.noimp,.toast{display:none!important}
+}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="top fija" id="cab">
     <h1><button id="bInicio" style="font:inherit;padding:0">Cuadrante 12 h</button></h1>
+    <button class="ib" id="bImp" aria-label="Imprimir el mes"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/><path d="M17 12h.01"/></svg></button>
     <button class="ib" id="bHor" aria-label="Ver horas de cada día" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
     <button class="ib" id="bEst" aria-label="Estadísticas"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
     <button class="ib" id="bAju" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -147,6 +180,13 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
     </div>
     <div class="res solo-conf" id="resMes"></div>
   </div>
+</section>
+
+<!-- Imprimir -->
+<section class="vista" id="vImp">
+  <div class="m2 noimp" style="margin-bottom:10px"><button class="bt" id="iVolver">Volver</button><button class="bt pri" id="iImprimir">Imprimir / PDF</button></div>
+  <p class="nota noimp" style="margin:0 2px 10px">En el menú de imprimir puedes elegir tu impresora o «Guardar como PDF» y mandarlo por email o WhatsApp.</p>
+  <div class="papel-caja"><div class="papel" id="papel"></div></div>
 </section>
 
 <!-- Estadísticas -->
@@ -190,7 +230,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='1.5',VFECHA='03/12/2026';
+const VERSION='1.6',VFECHA='03/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -259,7 +299,7 @@ function cuatri(n){
 
 /* vista */
 let vMes,vAno,eAno;
-function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');window.scrollTo(0,0)}
+function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');$('bImp').style.display=id==='vCal'?'':'none';window.scrollTo(0,0)}
 const enEst=()=>$('vEst').classList.contains('on');
 function inicio(){ver('vCal');pintarCal()}
 function tema(){
@@ -482,6 +522,10 @@ function abrirAju(irCopia){
   h.innerHTML=`<div class="asa"></div><h2>Ajustes</h2>
   <div class="lbl">Tema</div>
   <div class="chips" id="ajTema">${[['auto','Como el móvil'],['claro','Claro'],['gris','Gris'],['negro','Negro']].map(([k,t])=>`<button data-t="${k}" class="${(db.tema||'auto')===k?'sel':''}">${t}</button>`).join('')}</div>
+  <div class="lbl">Datos para la hoja impresa (opcional)</div>
+  <div class="fila" style="margin-top:0"><label for="ajNom">Nombre</label><input type="text" id="ajNom" value="${esc(db.impNom||'')}" placeholder="Nombre y apellidos" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
+  <div class="fila"><label for="ajUni">Unidad</label><input type="text" id="ajUni" value="${esc(db.impUni||'')}" placeholder="Unidad o destino" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
+  <div class="fila"><label for="ajBN">Imprimir en blanco y negro</label><input type="checkbox" id="ajBN" ${db.impBN?'checked':''} style="width:24px;height:24px"></div>
   <div class="fila"><label for="ajHasta">Cuadrante generado hasta</label><input type="date" id="ajHasta" value="${db.hasta||''}"></div>
   <button class="bt" id="ajFase">He cambiado de turno (rehacer desde un día)</button>
   <div class="sep" id="ajCopiaSec"></div>
@@ -502,6 +546,9 @@ function abrirAju(irCopia){
   <p class="nota" style="text-align:center;margin:12px 0 0">Versión ${VERSION} · ${VFECHA}</p>`;
   h.querySelectorAll('#ajTema button').forEach(b=>b.onclick=()=>{db.tema=b.dataset.t;guardar();tema();h.querySelectorAll('#ajTema button').forEach(x=>x.classList.toggle('sel',x===b))});
   $('ajHasta').onchange=e=>{if(e.target.value){db.hasta=e.target.value;guardar();pintarCal();aviso('Cuadrante hasta el '+corta(num(db.hasta))+'/'+db.hasta.slice(0,4))}};
+  $('ajNom').onchange=e=>{db.impNom=e.target.value.trim();guardar()};
+  $('ajUni').onchange=e=>{db.impUni=e.target.value.trim();guardar()};
+  $('ajBN').onchange=e=>{db.impBN=e.target.checked;guardar()};
   $('ajFase').onclick=()=>{cerrar();asistente(true)};
   if(!enMarco)$('ajGuardar').onclick=guardarArchivo;
   $('ajCopiar').onclick=copiarTexto;
@@ -547,6 +594,44 @@ $('aOk').onclick=()=>{
   db.hasta=h;guardar();cerrar();arrancar();aviso('Cuadrante generado hasta el '+corta(num(h))+'/'+h.slice(0,4));
 };
 
+/* hoja para imprimir */
+const TIMP={D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
+const CIMP=k=>COM.includes(k)?'pC':'p'+k;
+function hoja(){
+  const hoy=hoyN(),hasta=db.hasta?num(db.hasta):Infinity;
+  const p=mk(vAno,vMes,1),u=mk(vAno,vMes+1,0),ini=p-dow(p),fin=u+(6-dow(u));
+  let filas='',sv=0,no=0,hm=0,au={};
+  for(let n=ini;n<=fin;n++){
+    if(dow(n)===0)filas+='<tr>';
+    const[,m,d]=ymd(n),fuera=m!==vMes;let t='';
+    if(!fuera&&n<=hasta){
+      const k=etiqueta(n),hx=db.horas[str(n)],hh=horas(n);
+      const sub=HOR[k]?HOR[k].replace('–',' - '):(TXT[k]&&!['S','L'].includes(k)?TXT[k]:'');
+      t=`<div class="t ${CIMP(k)}">${TIMP[k]||k}${typeof hx==='number'?' · '+f1(hx)+' h':''}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+      hm+=hh;const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(AUS.includes(e)&&(e==='B'||trab(base(n))))au[e]=(au[e]||0)+1;
+    }
+    filas+=`<td class="${fuera?'fu':''}"><div class="n">${d}</div>${t}</td>`;
+    if(dow(n)===6)filas+='</tr>';
+  }
+  const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
+  const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja'};
+  const ley=[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA / TI / DEX cometidos']];
+  const nm=MES[vMes].replace(/^./,x=>x.toUpperCase());
+  $('papel').className='papel'+(db.impBN?' bn':'');$('papel').style.setProperty('--alto',Math.floor(190/((fin-ini+1)/7))+'mm');
+  $('papel').innerHTML=`<h1>Mi cuadrante</h1>
+  <div class="cab"><div><small>Nombre</small>${esc(db.impNom||'')}</div><div><small>Turno</small>12 horas</div><div><small>Unidad</small>${esc(db.impUni||'')}</div><div><small>Periodo</small>${nm} ${vAno}</div></div>
+  <div class="per"><b>Periodo mensual:</b> ${nm} &nbsp; <b>Año:</b> ${vAno}</div>
+  <table><thead><tr>${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table>
+  <div class="pie"><div class="ley">${ley.map(([k,t])=>`<span><i class="${k}"></i>${t}</span>`).join('')}</div>
+  <div class="rs"><b>Este mes:</b> ${sv} servicios · ${no} noches · ${f1(hm)} h${Object.entries(au).map(([k,v])=>' · '+v+' '+DE[k]).join('')}<br>
+  <b>Cuatrimestre ${c.etq}:</b> exigidas ${c.req} h · previstas ${f1(tot)} h (${dif>0?'+':''}${f1(dif)} h)</div></div>
+  <div class="fin"><span>Hoja personal, sin valor oficial.</span><span>Impreso el ${corta(hoy)}/${ymd(hoy)[0]} · Cuadrante 12 h v${VERSION}</span></div>`;
+  escalar();
+}
+function escalar(){const pa=$('papel'),cj=pa.parentElement;pa.style.transform='';const k=cj.clientWidth/pa.offsetWidth;pa.style.transform=`scale(${Math.min(1,k)})`;cj.style.height=pa.offsetHeight*Math.min(1,k)+'px'}
+addEventListener('resize',()=>{if($('vImp').classList.contains('on'))escalar()});
+function abrirImp(){if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}ver('vImp');hoja()}
+
 /* avisos */
 let tT;function aviso(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -560,6 +645,9 @@ $('mHoy').onclick=()=>{const[y,m]=ymd(hoyN());vAno=y;vMes=m;pintarCal()};
 let tx=null;$('cal').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
 $('cal').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)(dx<0?$('mSig'):$('mAnt')).click()});
 $('bConf').onclick=()=>asistente(false);
+$('bImp').onclick=abrirImp;
+$('iVolver').onclick=inicio;
+$('iImprimir').onclick=()=>{try{window.print()}catch(e){aviso('Este navegador no deja imprimir desde aquí')}};
 $('bEst').onclick=()=>{if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}if(enEst())return;eAno=anoServ(hoyN());pintarEst();ver('vEst')};
 $('bInicio').onclick=inicio;
 $('eAnt').onclick=()=>{eAno--;pintarEst()};
