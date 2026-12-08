@@ -30,8 +30,8 @@ body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-a
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .top{display:flex;align-items:center;gap:6px;padding:4px 2px 10px}
-.top h1{font-size:19px;font-weight:650;margin:0;flex:1}
-.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.top h1{font-size:clamp(16px,4.8vw,19px);font-weight:650;margin:0;flex:1;white-space:nowrap}
+.ib{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
 .ib:active{background:var(--soft)}
 .fija{position:sticky;top:0;z-index:10;background:var(--bg);margin:0 -12px;padding:calc(6px + env(safe-area-inset-top)) 12px 10px}
 @keyframes latido{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 55%,transparent)}50%{box-shadow:0 0 0 10px transparent}}
@@ -39,6 +39,11 @@ button{cursor:pointer;border:0;background:none}
 .conf svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .conf[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.conf{animation:none}}
+@media(max-width:400px){.fija .ib{width:40px}}
+.c.fest>span.dn{color:var(--bad);font-weight:700}
+.icr{margin-top:10px;background:var(--soft);border-radius:14px;padding:10px 12px}
+.icr .v{font-size:20px;font-weight:650}
+.icr .k{font-size:12px;color:var(--muted)}
 .c.sin{background:var(--card);color:var(--muted)}
 .sinconf .solo-conf{display:none}
 .ib.sel{background:var(--acc);color:var(--card)}
@@ -186,6 +191,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
       <div class="m"><div class="k">Al acabar el cuatrimestre</div><div class="v" id="cuFin"></div></div>
     </div>
     <div class="res solo-conf" id="resMes"></div>
+    <div class="icr solo-conf" id="icrMes"></div>
   </div>
 </section>
 
@@ -237,13 +243,20 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='1.9',VFECHA='03/12/2026';
+const VERSION='2.0',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
 const TXT={D:'Día',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos particulares',FS:'Fechas señaladas',P:'Otro permiso',B:'Baja',PA:'Patio',TI:'Tiro',DEX:'Reciclaje DEX'};
 const HOR={D:'07:30–19:30',N:'19:30–07:30'};
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
+/* Festivos de la ciudad de Alicante (nacionales, Comunitat Valenciana y locales). Cada uno puede marcar o desmarcar días en la hoja del día. */
+const FESTIVOS=new Set([
+ '2026-01-01','2026-01-06','2026-03-19','2026-04-03','2026-04-06','2026-04-16','2026-05-01','2026-06-23','2026-06-24','2026-08-15','2026-10-09','2026-10-12','2026-12-08','2026-12-25',
+ '2027-01-01','2027-01-06','2027-03-19','2027-03-26','2027-03-29','2027-04-08','2027-05-01','2027-06-24','2027-10-09','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25']);
+/* OG 9/2025, Anexo V: importe según el ICRES (1 a 70) */
+const ICRES_T=[0,2.85,5.70,8.55,11.40,14.35,17.20,20.05,22.90,25.75,28.60,38.60,41.60,44.60,47.60,50.60,53.60,56.60,59.60,83.60,85.85,88.10,90.35,92.60,94.85,97.10,99.35,101.60,103.85,106.10,108.35,110.60,112.85,115.10,117.35,119.60,121.85,124.10,126.35,128.60,130.85,133.10,135.35,137.60,139.85,143.85,147.85,151.85,155.85,159.85,163.85,167.85,171.85,175.85,179.85,183.85,187.94,192.03,196.12,200.21,204.30,208.39,212.48,216.57,220.66,224.75,228.84,232.93,237.02,241.11,245.20];
+const ACEX3=96; /* OG 9/2025, Anexo IX: guardia civil y cabo */
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DSEM=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const $=id=>document.getElementById(id);
@@ -287,6 +300,40 @@ function horasNorm(n){
   if(COM.includes(o))return trab(b)?12:7.5;
   return trab(b)?12:0;
 }
+function esFest(n){const k=str(n);if(db.fest&&k in db.fest)return db.fest[k];return FESTIVOS.has(k)}
+/* tramo horario del servicio de ese día (en horas absolutas), o null */
+function tramo(n){
+  const e=efec(n);let ini,len=horas(n);
+  if(e==='D')ini=7.5;else if(e==='N')ini=19.5;else if(COM.includes(e)&&len>0)ini=7.5;else return null;
+  if(!(len>0))return null;return[n*24+ini,n*24+ini+len];
+}
+/* clasificación de cada hora (OG 11/2014, art. 12): especial significación > festiva > nocturna */
+function clase(t){
+  const d=Math.floor(t/24),h=t-d*24,[y,m,dd]=ymd(d),w=dow(d);
+  if((m===11&&((dd===24&&h>=14)||dd===25||(dd===26&&h<6)||(dd===31&&h>=14)))||(m===0&&(dd===1||(dd===2&&h<6))))return'E';
+  if(esFest(d)||(w===5&&h>=15)||w===6||(w===0&&h<6))return'F';
+  return null;
+}
+const PASO=0.25;
+function icresMes(y,m){
+  const a=mk(y,m,1),b=mk(y,m+1,0),r={E:0,F:0,N:0,x3:0};
+  for(let n=a-1;n<=b;n++){
+    const T=tramo(n);if(!T)continue;
+    let noc=0;for(let t=T[0];t<T[1];t+=PASO){const h=((t%24)+24)%24;if(h>=22||h<8)noc+=PASO}
+    const esNoc=noc>=3;let x24=0,x31=0;
+    for(let t=T[0];t<T[1];t+=PASO){
+      const d=Math.floor(t/24);if(d<a||d>b)continue;
+      const c=clase(t),h=t-d*24;
+      if(c)r[c]+=PASO;else if(esNoc||h>=22||h<6)r.N+=PASO;
+    }
+    for(let t=T[0];t<T[1];t+=PASO){const d=Math.floor(t/24),h=t-d*24,[,mm,dd]=ymd(d);
+      if((mm===11&&dd===24&&h>=22)||(mm===11&&dd===25&&h<6))x24+=PASO;if((mm===11&&dd===31&&h>=22)||(mm===0&&dd===1&&h<6))x31+=PASO}
+    const[,mi]=ymd(Math.floor(T[0]/24));if(mi===m&&(x24>=6||x31>=6))r.x3++;
+  }
+  r.idx=Math.min(70,Math.floor(r.E*1.5+r.F*0.5+r.N*0.25+1e-9));r.eur=ICRES_T[r.idx]||0;r.tot=r.eur+r.x3*ACEX3;
+  return r;
+}
+const eur=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 function suma(a,b){let h=0;for(let n=a;n<=b;n++)h+=horas(n);return h}
 function real(n){const hx=db.horas[str(n)];if(typeof hx==='number')return hx;const o=db.dias[str(n)];if(o&&AUS.includes(o))return 0;return horasNorm(n)}
 function sumaReal(a,b){let h=0;for(let n=a;n<=b;n++)h+=real(n);return h}
@@ -336,7 +383,8 @@ function pintarCal(){
     cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(o&&(o==='D'||o==='N'||o==='L'))cl.push('mod');
     const hx=db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
     const hh=horas(n),lab=db.verHoras?(hh?f1(hh):'–'):k+(typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
-    h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n)+': '+TXT[k]+', '+f1(hh)+' h')}">${d}<b>${lab}</b></button>`;
+    if(esFest(n))cl.push('fest');
+    h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n)+(esFest(n)?' (festivo)':'')+': '+TXT[k]+', '+f1(hh)+' h')}"><span class="dn">${d}</span><b>${lab}</b></button>`;
   }
   $('cal').innerHTML=h;
   /* leyenda solo con lo que aparece este mes */
@@ -349,6 +397,10 @@ function pintarCal(){
   for(let n=p;n<=Math.min(u,hasta);n++){hm+=horas(n);const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(AUS.includes(e)&&(e==='B'||trab(base(n))))au[e]=(au[e]||0)+1}
   const DE={V:'de vacaciones',AP:'de AP',FS:'de fechas señaladas',P:'de permiso'};
   const ex=Object.entries(au).map(([k,v])=>`${v} ${k==='B'?(v>1?'días de baja':'día de baja'):DE[k]}`);
+  {const r=icresMes(vAno,vMes);
+   $('icrMes').innerHTML=`<div class="k">ICRES del mes (estimado)</div>
+   <div class="lin" style="font-size:14px;margin:4px 0"><span>Nocturnas ${f1(r.N)} h · Festivas ${f1(r.F)} h${r.E?' · Especiales '+f1(r.E)+' h':''}</span></div>
+   <div class="lin"><span class="k" style="align-self:center">Índice ${r.idx}${r.x3?` · ${r.x3===1?'Nochebuena/Nochevieja':r.x3+' servicios 24/31 dic'} +${eur(r.x3*ACEX3)}`:''}</span><span class="v">≈ ${eur(r.tot)}</span></div>`}
   $('resMes').textContent=`Este mes: ${sv} servicios · ${no} noches · ${f1(hm)} h`+(ex.length?' · '+ex.join(' · '):'');
   /* cuatrimestre del mes que se ve (o el actual si es este mes) */
   const ref=(hoy>=p&&hoy<=u)?hoy:mk(vAno,vMes,15);
@@ -388,6 +440,7 @@ function abrirDia(n){
   <h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
   <p class="sub">Te toca <b>${TXT[turno(n)].toLowerCase()}</b>${HOR[b]?' ('+HOR[b]+')':''}${o?' · apuntado: <b>'+TXT[o].toLowerCase()+'</b>':''}</p>
   ${cajaNota(n)}
+  <div class="fila"><label for="dFest">Festivo${FESTIVOS.has(str(n))?' (calendario de Alicante)':''}</label><input type="checkbox" id="dFest" ${esFest(n)?'checked':''} style="width:24px;height:24px"></div>
   <div class="lbl" style="margin-top:4px">Ausencias</div>
   <div class="op">${op(AUS)}</div>
   <p class="nota" style="margin:6px 2px 0">Al elegir una ausencia te pregunto desde y hasta cuándo.</p>
@@ -403,6 +456,7 @@ function abrirDia(n){
   <button class="bt" id="dCerrar">Cerrar</button>`;
   hDia.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>AUS.includes(bt.dataset.k)&&!bt.dataset.cambio?rango(n,bt.dataset.k):apuntar(n,bt.dataset.k,!!bt.dataset.cambio));
   enlazarNota(n);
+  $('dFest').onchange=e=>{db.fest=db.fest||{};const k=str(n),v=e.target.checked;if(v===FESTIVOS.has(k))delete db.fest[k];else db.fest[k]=v;guardar();aviso(v?'Marcado como festivo':'Ya no es festivo')};
   $('dCerrar').onclick=cerrar;
   $('dHGuardar').onclick=()=>{const v=parseFloat(String($('dHoras').value).replace(',','.'));
     if(isNaN(v)||v<0||v>24){aviso('Pon entre 0 y 24 horas');$('dHoras').focus();return}
@@ -491,6 +545,16 @@ function bloqueCuatris(Y){
    <div class="fechas">Solo las computadas se comparan con las exigidas: los días deducibles cuentan como hechos para llegar. Incluye lo previsto del cuadrante hasta el 31 de enero.</div></div>
   <div class="lbl">Créditos y bajas</div>`;
 }
+function bloqueIcres(Y){
+  const hoy=hoyN();let tot=0,fil='';
+  for(let i=0;i<12;i++){const m=(1+i)%12,y=m===0?Y+1:Y,r=icresMes(y,m);tot+=r.tot;
+    const fut=mk(y,m,1)>hoy;
+    fil+=`<tr><td>${MES[m].slice(0,3).replace(/^./,x=>x.toUpperCase())} ${String(y).slice(2)}</td><td>${f1(r.N)}</td><td>${f1(r.F)}</td><td>${f1(r.E)}</td><td>${r.idx}</td><td style="text-align:right;white-space:nowrap${fut?';color:var(--muted)':''}">${eur(r.tot)}${r.x3?'*':''}</td></tr>`}
+  return `<div class="sc"><h3>ICRES por meses (estimado)</h3>
+  <table class="ntab" style="font-size:13px"><thead><tr style="color:var(--muted);font-size:11px"><td>Mes</td><td>Noct.</td><td>Fest.</td><td>Esp.</td><td>Índ.</td><td style="text-align:right">Importe</td></tr></thead><tbody>${fil}</tbody></table>
+  <div class="lin"><span>Total del año</span><span>≈ ${eur(tot)}</span></div>
+  <div class="fechas">OG 9/2025 (ACEX2, Anexo V): índice = especiales × 1,5 + festivas × 0,5 + nocturnas × 0,25, por mes, redondeado hacia abajo. * incluye ${eur(ACEX3)} por servicio en Nochebuena o Nochevieja (ACEX3). Los meses en gris son previsión. Se cobra en nóminas posteriores.</div></div>`;
+}
 function bloqueNotas(a,b){
   const L=Object.keys(db.notas).filter(f=>{const n=num(f);return n>=a&&n<=b}).sort(),G={};
   L.forEach(f=>{const k=f.slice(0,7);(G[k]=G[k]||[]).push(f)});
@@ -532,7 +596,7 @@ function pintarEst(){
    <div class="lin"><span>Horas computadas</span><span>${f1(suma(a,Math.min(b,hoy)))} h</span></div>
    <div class="lin" style="color:var(--muted)"><span>Trabajadas</span><span style="font-weight:500">${f1(sumaReal(a,Math.min(b,hoy)))} h</span></div>
    <div class="lin" style="color:var(--muted)"><span>Deducibles</span><span style="font-weight:500">${f1(suma(a,Math.min(b,hoy))-sumaReal(a,Math.min(b,hoy)))} h</span></div>
-   <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`+bloqueNotas(a,b);
+   <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`+bloqueIcres(eAno)+bloqueNotas(a,b);
   $('eCont').querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{
     const v=parseFloat(i.value.replace(',','.'));db.cred[eAno]=db.cred[eAno]||{};
     if(isNaN(v)||v<=0)delete db.cred[eAno][i.dataset.k];else db.cred[eAno][i.dataset.k]=v;
