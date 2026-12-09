@@ -69,6 +69,11 @@ button{cursor:pointer;border:0;background:none}
 .firma{width:100%;height:150px;background:#fff;border:1px dashed var(--line);border-radius:10px;touch-action:none;display:block}
 .ftxt{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
 .c.sol{outline:2px dashed var(--Vi);outline-offset:-3px}
+.ayb{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--card);font-size:24px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:15}
+.sinconf .ayb{display:none}
+.ay-r{display:grid;gap:8px;margin-top:10px}.ay-a{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.45}.ay-a b.t{display:block;margin-bottom:3px}
+.ay-s{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ay-s button{background:var(--soft);border-radius:999px;padding:7px 12px;font-size:13px;min-height:36px}
+@media print{.ayb{display:none!important}}
 .c.hoy{outline:2px solid var(--hoy);outline-offset:-1px}
 .c.mod::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
 .k-D{background:var(--D);color:var(--Di);border-color:transparent}.k-N{background:var(--N);color:var(--Ni);border-color:transparent}.k-S{background:var(--S);color:var(--Si);border-color:transparent}
@@ -241,13 +246,15 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
     </div>
 </div>
 <div class="hoja" id="hForm" role="dialog" aria-modal="true" aria-label="Solicitud de vacaciones"></div>
+<div class="hoja" id="hAyu" role="dialog" aria-modal="true" aria-label="Ayudante"></div>
+<button class="ayb" id="bAyu" aria-label="Ayudante: pregúntame lo que quieras">?</button>
 <div class="hoja" id="hAju" role="dialog" aria-modal="true" aria-label="Ajustes"></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fImp" accept=".json,application/json,text/plain" hidden>
 
 <script>
 {
-const VERSION='2.3',VFECHA='09/12/2026';
+const VERSION='2.4',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -359,7 +366,7 @@ function cuatri(n){
 
 /* vista */
 let vMes,vAno,eAno;
-function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');$('bImp').style.display=id==='vCal'?'':'none';window.scrollTo(0,0)}
+function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');$('bImp').style.display=id==='vCal'?'':'none';$('bAyu').style.display=id==='vImp'?'none':'';window.scrollTo(0,0)}
 const enEst=()=>$('vEst').classList.contains('on');
 function inicio(){ver('vCal');pintarCal()}
 function tema(){
@@ -852,6 +859,68 @@ function escalar(){const pa=$('papel'),cj=pa.parentElement;pa.style.transform=''
 addEventListener('resize',()=>{if($('vImp').classList.contains('on'))escalar()});
 function abrirImp(){if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}ver('vImp');hoja()}
 
+/* ===== Ayudante «?»: preguntas frecuentes del hilo + preguntas con tus datos, sin internet ===== */
+const AYUDA=[
+['Apuntar vacaciones','vacaciones apuntar poner pedir rellenar rango varios dias','Toca el primer día → <b>Vacaciones</b> → elige <b>Desde</b> y <b>Hasta</b>. Antes de apuntar te enseña cuántos servicios son. Solo se apuntan tus días de servicio: salientes y libres no gastan. Cada servicio cuenta 12 h.'],
+['Solicitud de vacaciones (formulario)','solicitud formulario pdf firma firmar email enviar correo rellenar documento','En la ventana de vacaciones pulsa <b>«Apuntar y rellenar la solicitud»</b>. Sale el formulario oficial con tus datos (Ajustes → Formularios), las fechas y tu firma. <b>«Crear PDF y enviar»</b> abre el menú para mandarlo por email o WhatsApp. Queda guardada en <b>Mis solicitudes</b>.'],
+['Mis solicitudes y borde discontinuo','solicitudes registro discontinuo borde pendiente apuntada constancia','Cada solicitud se guarda (fecha, periodos) y entra en la copia de seguridad. Si no apuntas las fechas, esos días salen con <b>borde discontinuo</b>. En Ajustes → Formularios → Mis solicitudes puedes <b>Apuntar</b> o volver a sacar el <b>PDF</b>.'],
+['Firma con el dedo','firma dedo certificado autofirma fnmt valida legal digital','La firma con el dedo se pone tal cual en «Firma del solicitante», pero es una imagen. Si la unidad la pide con <b>certificado</b>, firma el PDF después con <b>Cliente móvil @firma</b> (Autofirma) o la <b>app de la FNMT</b>, con el certificado instalado en el móvil.'],
+['Horas computadas y exigidas','horas computadas exigidas cuatrimestre 559 592 referencia llegar','Por cuatrimestre (feb–may, jun–sep, oct–ene) se exigen <b>559 h</b> (17 semanas) o <b>592 h</b> (18). Las semanas van de lunes a domingo y cada una cuenta para el mes de su jueves. Solo las <b>computadas</b> se comparan con las exigidas.'],
+['Trabajadas y deducibles','trabajadas reales deducibles diferencia computadas','<b>Computadas = trabajadas + deducibles.</b> Vacaciones, AP, fechas señaladas, permisos y bajas son deducibles: cuentan como hechas para llegar a la referencia (12 h si ese día te tocaba servicio).'],
+['Horas de la baja','baja bajas cuenta horas computa enfermedad','La baja ocupa todos los días del periodo y <b>no gasta crédito</b>. Para horas cuenta <b>12 h los días que te tocaba día o noche</b> y 0 los salientes y libres.'],
+['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
+['Patio, tiro y DEX','patio tiro dex reciclaje cometido cuenta horas','Toca el día → Patio / Tiro / DEX. En un día de servicio cuenta <b>12 h</b>; si ese día solo haces el cometido, <b>7,5 h</b>.'],
+['Horas reales de un día','horas mano once 11 menos mas alargar cambiar horas dia rayado','Toca el día → <b>Horas de este día</b> → pon las reales (p. ej. 11) → Guardar. Sale rayado («N 11h») y se recalculan las horas. «Horas normales» lo quita.'],
+['Cambio de turno','cambio turno cambiar hago dia noche libro compañero','Toca el día → <b>Cambio de turno</b>: Hago día, Hago noche o Libro. Si dejas de hacer una noche, el saliente siguiente pasa a libre; si haces una noche que no tocaba, el día siguiente sale saliente.'],
+['He cambiado de grupo','cambiado grupo fase rehacer ciclo desfasado','Ajustes → <b>«He cambiado de turno»</b> → elige desde qué día y qué te toca ese día. Lo anterior se queda como estaba.'],
+['Saliente','saliente libre noche siguiente','Solo hay saliente si el día anterior hiciste noche. Si la noche pasa a vacaciones, AP, baja o «Libro», ese día sale como libre.'],
+['ICRES: qué es','icres nocturnidad festividad cobro cobrar plus puntos nomina productividad acex2','Es lo que se cobra por horas <b>nocturnas</b> (×0,25), <b>festivas</b> (×0,5) y de <b>especial significación</b> (×1,5) del mes (OG 9/2025). Los puntos se pasan a euros con la tabla del Anexo V. Sale en la pantalla principal y en Estadísticas, como estimación.'],
+['Cuánto vale una noche','noche cuanto vale cobra sabado domingo festivo normal','Noche normal: 3 puntos. Sábado: 6. Domingo: 5,6. Festivo entre semana: 4,1. Víspera de festivo: 4,9. Entre 20 y 44 puntos al mes, cada punto vale unos <b>2,25 €</b> brutos.'],
+['Nochebuena y Nochevieja','nochebuena nochevieja navidad fin de año plus acex3 96 especial significacion','Del 24 a las 14:00 al 26 a las 06:00 y del 31 a las 14:00 al 2 a las 06:00 son horas de <b>especial significación</b> (1,5 puntos). Si trabajas al menos 6 h entre las 22:00 y las 06:00 del 24 o del 31, cobras además el plus: <b>96 €</b> guardia, 104 € cabo, 112 € sargento a subteniente, 120 € oficiales (ponlo en Ajustes → Empleo).'],
+['Festivos','festivo festivos marcar local alicante rojo','Los festivos de Alicante salen con el número en rojo. Si falta alguno o eres de otro sitio, toca el día y marca o desmarca <b>Festivo</b>.'],
+['Notas y agenda','nota notas agenda apuntar recordar medico','Toca cualquier día y escribe en <b>Nota</b>; se guarda sola. El día lleva una esquinita doblada. En Estadísticas tienes las notas por meses.'],
+['Imprimir el mes','imprimir pdf papel hoja mes','Icono de la <b>impresora</b> arriba → vista previa → <b>Imprimir / PDF</b>. En el menú del móvil elige impresora o «Guardar como PDF».'],
+['Copia de seguridad','copia seguridad guardar cambiar movil restaurar perder datos json','Tus datos solo están en el móvil. Ajustes → <b>Guardar archivo</b> o <b>Copiar texto</b>. En el móvil nuevo: «Tengo una copia de seguridad» o Ajustes → Restaurar.'],
+['Ampliar el cuadrante','ampliar hasta 2032 años generar mas','Ajustes → <b>«Cuadrante generado hasta»</b> → pon la fecha (mejor un 31 de enero). Los bisiestos no desfasan.'],
+['Actualizar la app','actualizar version nueva no sale','Cierra la app del todo y ábrela con internet (a veces dos veces). La versión sale abajo en Ajustes. Tus datos no se tocan.'],
+['Instalar','instalar icono pantalla inicio iphone android','Android (Chrome): ⋮ → Añadir a pantalla de inicio. iPhone (Safari): Compartir → Añadir a pantalla de inicio.'],
+['Reloj y temas','reloj horas letras tema oscuro claro gris negro','El <b>reloj</b> cambia las letras por las horas de cada día. El tema (claro, gris, negro o como el móvil) está en Ajustes.']
+];
+const ayN=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ/ ]/g,' ');
+const AYSTOP=new Set('el la los las de del a al en un una y o que como se me le lo por para con es son cuando cual hay tengo puedo quiero mi mis su este esta cuanto cuantos cuantas'.split(' '));
+const ayT=t=>ayN(t).split(/\s+/).filter(w=>w&&!AYSTOP.has(w));
+function ayLev(a,b){if(Math.abs(a.length-b.length)>1)return 2;const m=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+const ayPega=(w,k)=>k===w||(w.length>=4&&k.startsWith(w))||(k.length>=4&&w.startsWith(k))||(w.length>=5&&ayLev(w,k)<=1);
+function ayFecha(q){const s=ayN(q),h=hoyN();if(/pasado manana/.test(s))return h+2;if(/manana/.test(s))return h+1;if(/ayer/.test(s))return h-1;
+  const m=s.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);if(m){let y=m[3]?+m[3]:ymd(h)[0];if(y<100)y+=2000;return mk(y,+m[2]-1,+m[1])}
+  const d=s.match(/\b(?:el|dia)\s+(\d{1,2})\b/);if(d){const[y,mo]=ymd(h);let n=mk(y,mo,+d[1]);if(n<h-3)n=mk(y,mo+1,+d[1]);return n}
+  return null}
+function ayDatos(q){
+  const s=ayN(q),h=hoyN(),f=ayFecha(q);if(!db.seg.length)return null;
+  if(/\b(toca|trabajo|turno|libro|que hago)\b/.test(s)&&!/proxim|siguiente/.test(s)){const n=f??h,k=etiqueta(n);return `<b>${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</b>: ${TXT[k]}${HOR[k]?' ('+HOR[k]+')':''} · cuenta ${f1(horas(n))} h${esFest(n)?' · festivo':''}${db.notas[str(n)]?'<br>Nota: '+esc(db.notas[str(n)]):''}`}
+  if(/proxim|siguiente|cuando/.test(s)&&/libr|noche|dia\b|servicio/.test(s)){const want=/libr/.test(s)?['L']:/noche/.test(s)?['N']:/servicio/.test(s)?['D','N']:['D'];const L=[];for(let n=h+1;n<h+60&&L.length<4;n++)if(want.includes(etiqueta(n)))L.push(n);
+    return L.length?`Próximos ${want[0]==='L'?'libres':want.length>1?'servicios':want[0]==='N'?'noches':'días'}: `+L.map(n=>`<b>${DSEM[dow(n)].slice(0,3)} ${corta(n)}</b>`).join(' · '):'No encuentro ninguno en los próximos 60 días.'}
+  if(/icres|cobr|plus|nocturn|euros|dinero|nomina/.test(s)){const [y,m]=ymd(/mes que viene|siguiente/.test(s)?mk(ymd(h)[0],ymd(h)[1]+1,1):h),r=icresMes(y,m);return `ICRES de <b>${MES[m]} ${y}</b> (estimado): nocturnas ${f1(r.N)} h · festivas ${f1(r.F)} h${r.E?' · especiales '+f1(r.E)+' h':''} → índice ${r.idx} → <b>≈ ${eur(r.tot)}</b>${r.x3?' (con plus de '+eur(r.x3*acex3())+')':''} brutos.`}
+  if(/horas|cuatrimestre|llevo|exigid|computad/.test(s)&&!/baja/.test(s)){const c=cuatri(h),hech=suma(c.a,Math.min(h,c.b)),tot=suma(c.a,c.b),d=tot-c.req;return `Cuatrimestre ${c.etq}: llevas <b>${f1(hech)} h</b> de ${c.req}. Al acabar, según el cuadrante, <b>${d>0?'+':''}${f1(d)} h</b>.`}
+  if(/quedan|queda|credito|gastad/.test(s)&&/vacacion|ap|asunto|fecha|senalad/.test(s)){const k=/asunto|\bap\b/.test(s)?'AP':/fecha|senalad/.test(s)?'FS':'V',Y=anoServ(h),cr=Number((db.cred[Y]||{})[k])||0;let g=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]===k)g++;
+    return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g} ${g===1?'servicio':'servicios'} (${g*12} h)</b>${cr?` · te quedan <b>${f1(cr-g*12)} h</b>`:' · pon tu crédito en Estadísticas para ver lo que queda'}.`}
+  if(/baja/.test(s)&&/cuant|llevo|dias/.test(s)){const Y=anoServ(h);let d=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]==='B')d++;return `Días de baja en el año ${Y}–${Y+1}: <b>${d}</b>.`}
+  return null}
+function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);return{ti,tx,sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,3)}
+function abrirAyu(){
+  const h=$('hAyu');
+  h.innerHTML=`<div class="asa"></div><h2>Ayudante</h2><p class="sub">Escribe tu duda. También sé contestar con tus datos.</p>
+  <form id="ayF"><input class="ftxt" id="ayQ" placeholder="Ej.: qué me toca el 24, cuántas horas llevo" autocomplete="off" enterkeyhint="search"></form>
+  <div class="ay-s">${['¿Qué me toca mañana?','¿Cuántas horas llevo?','¿Cuánto ICRES este mes?','¿Cómo pido vacaciones?','¿Cuántas horas cuenta la baja?','Próximos libres'].map(x=>`<button type="button">${x}</button>`).join('')}</div>
+  <div class="ay-r" id="ayR"></div><div style="height:10px"></div><button class="bt" id="ayC">Cerrar</button>`;
+  const responder=q=>{let html='';try{const d=ayDatos(q);if(d)html+=`<div class="ay-a">${d}</div>`}catch(e){}
+    const r=ayBuscar(q).filter((x,i)=>!html||x.sc>=2||i===0&&!html);html+=r.map(x=>`<div class="ay-a"><b class="t">${esc(x.ti)}</b>${x.tx}</div>`).join('');
+    $('ayR').innerHTML=html||'<div class="ay-a">No lo sé todavía. Prueba con otras palabras, o pregúntale a Juan.</div>'};
+  $('ayF').onsubmit=e=>{e.preventDefault();const q=$('ayQ').value.trim();if(q)responder(q)};
+  h.querySelectorAll('.ay-s button').forEach(b=>b.onclick=()=>{$('ayQ').value=b.textContent;responder(b.textContent)});
+  $('ayC').onclick=cerrar;abrir(h);setTimeout(()=>$('ayQ').focus(),250);
+}
+
 /* avisos */
 let tT;function aviso(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2600)}
 
@@ -865,6 +934,7 @@ $('mHoy').onclick=()=>{const[y,m]=ymd(hoyN());vAno=y;vMes=m;pintarCal()};
 let tx=null;$('cal').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
 $('cal').addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)(dx<0?$('mSig'):$('mAnt')).click()});
 $('bConf').onclick=()=>asistente(false);
+$('bAyu').onclick=abrirAyu;
 $('bImp').onclick=abrirImp;
 $('iVolver').onclick=inicio;
 $('iImprimir').onclick=()=>{try{window.print()}catch(e){aviso('Este navegador no deja imprimir desde aquí')}};
