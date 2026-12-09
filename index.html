@@ -254,7 +254,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='2.4',VFECHA='09/12/2026';
+const VERSION='2.5',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -506,9 +506,9 @@ function rango(n,k){
       const lista=L.slice(0,24).map(d=>`${ymd(d)[2]} ${k==='B'?'':(db.dias[str(d)]&&trab(db.dias[str(d)])?db.dias[str(d)]:base(d))}`.trim()).join(' · ')+(L.length>24?' …':'');
       t=`<b>${per}</b>: ${k==='B'?`${L.length} ${L.length===1?'día':'días'} de baja · ${sv} ${sv===1?'servicio':'servicios'} que tocaban (${sv*12} h)`:`<b>${L.length} ${L.length===1?'servicio':'servicios'} (${L.length*12} h)</b>`}
       <div class="fechas">${lista}</div>`;
-      const Y=anoServ(a),cr=Number((db.cred[Y]||{})[k])||0;
+      const Y=anoServ(a),cr=credito(Y,k);
       if(k!=='B'&&cr){let ya=0;for(let d=mk(Y,1,1);d<=mk(Y+1,1,0);d++)if(db.dias[str(d)]===k&&(d<a||d>b))ya++;
-        const q=cr-ya*12-L.length*12;t+=`<div class="lin" style="margin-top:8px"><span>Crédito de ${TXT[k].toLowerCase()} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${f1(q)} h</span></div>`}
+        const q=cr-ya*12-L.length*12;t+=`<div class="lin" style="margin-top:8px"><span>Crédito de ${TXT[k].toLowerCase()} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${f1(q)} h${q>0?' ('+servDe(q)+' serv.)':''}</span></div>`}
     }
     $('rRes').innerHTML=t;return{a,b,L};
   };
@@ -597,6 +597,24 @@ async function crearPdfVac(o){
   const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=nombre;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);aviso('PDF descargado: '+nombre);
 }
 
+/* ===== Antigüedad (OG 1/2016, mod. 2024): años de servicio como para trienios (Ejército + Guardia Civil) ===== */
+function antigIni(){const A=db.antig;if(!A||!A.gc)return null;const[y,m,d]=A.gc.split('-').map(Number);return Date.UTC(y-(+A.ey||0),m-1-(+A.em||0),d-(+A.ed||0))/864e5}
+function antigEn(n){const i=antigIni();if(i==null||n<i)return null;let[y1,m1,d1]=ymd(i),[y2,m2,d2]=ymd(n);let a=y2-y1,m=m2-m1,d=d2-d1;if(d<0){m--;d+=new Date(Date.UTC(y2,m2,0)).getUTCDate()}if(m<0){a--;m+=12}return{a,m,d,tri:Math.floor(a/3)}}
+const txtAntig=t=>`${t.a} ${t.a===1?'año':'años'}${t.m?', '+t.m+(t.m===1?' mes':' meses'):''}${t.d?' y '+t.d+(t.d===1?' día':' días'):''} (${t.tri} ${t.tri===1?'trienio':'trienios'})`;
+const NAC_FIJOS=['01-01','05-01','08-15','10-12','11-01','12-06','12-08','12-25'];
+function creditoAuto(Y,k){
+  if(k!=='V'&&k!=='AP')return null;const t=antigEn(mk(Y+1,1,0));if(!t)return null;
+  let dias,nota;
+  if(k==='V'){const x=t.a>=30?4:t.a>=25?3:t.a>=20?2:t.a>=15?1:0;dias=22+x;nota=`22 días${x?' + '+x+' por '+(t.a>=30?30:t.a>=25?25:t.a>=20?20:15)+' años':''}`}
+  else{const x=(t.tri>=6?2:0)+(t.tri>=8?t.tri-7:0);let e=0,ex=[];
+    for(const dd of [24,31]){const n=mk(Y,11,dd);if(dow(n)>=5||esFest(n)){e++;ex.push(dd+'/12')}}
+    if(NAC_FIJOS.some(md=>{const n=num(Y+'-'+md);return dow(n)===5})){e++;ex.push('festivo nacional en sábado')}
+    dias=6+x+e;nota=`6 días${x?' + '+x+' por trienios':''}${e?' + '+e+' ('+ex.join(', ')+')':''}`}
+  return{dias,h:dias*7.5,nota,t};
+}
+function credito(Y,k){const m=Number((db.cred[Y]||{})[k]);if(m>0)return m;const a=creditoAuto(Y,k);return a?a.h:0}
+const servDe=h=>h>0?Math.ceil(h/12-1e-9):0;
+
 /* estadísticas */
 function rangos(lista){
   const out=[];let a=null,p=null;
@@ -667,13 +685,14 @@ function pintarEst(){
     if(n<=hoy){const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}}
   }
   const bloque=(k,conCred)=>{
-    const g=L[k].length*12,c=Number(cr[k])||0,q=c-g;
+    const man=Number(cr[k])||0,au=creditoAuto(eAno,k),c=man||(au?au.h:0),g=L[k].length*12,q=c-g;
     const pct=c?Math.min(100,g/c*100):0;
+    const cab=c?`<div class="lin"><span>Crédito${man?' (puesto a mano)':''}</span><span>${f1(c)} h → ${servDe(c)} serv.</span></div>${!man&&au?`<div class="fechas" style="margin:0 0 4px">${au.nota} × 7,5 h · ${au.t.a} años de servicio. La fracción de horas cuenta como un servicio más.</div>`:''}`:'';
     return `<div class="sc"><h3><i class="k-${k}">${k}</i>${TXT[k]}</h3>
-    ${conCred?`<div class="fila" style="margin:4px 0"><label for="cr${k}">Mi crédito (horas)</label><input type="number" inputmode="decimal" min="0" step="0.5" id="cr${k}" data-k="${k}" value="${c||''}" placeholder="—"></div>`:''}
+    ${conCred?`<div class="fila" style="margin:4px 0"><label for="cr${k}">${au?'Cambiar a mano (horas)':'Mi crédito (horas)'}</label><input type="number" inputmode="decimal" min="0" step="0.5" id="cr${k}" data-k="${k}" value="${man||''}" placeholder="${au?f1(au.h):'—'}"></div>`:''}${conCred?cab:''}
     ${conCred&&c?`<div class="barra"><span style="width:${pct}%;background:var(--${k}i);opacity:.55"></span></div>`:''}
     <div class="lin"><span>Gastado</span><span>${L[k].length} ${L[k].length===1?'servicio':'servicios'} · ${g} h</span></div>
-    ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${f1(q)} h${q>=12?' (≈ '+Math.floor(q/12)+' serv.'+(q%12?' y '+f1(q%12)+' h':'')+')':''}</span></div>`:''}
+    ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${f1(q)} h${q>0?' → '+servDe(q)+(servDe(q)===1?' servicio':' servicios'):''}</span></div>`:''}
     ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}</div>`;
   };
   $('eCont').innerHTML=bloqueCuatris(eAno)+bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloque('P',0)+
@@ -724,12 +743,38 @@ function restaurar(t){
   $('cNo').onclick=()=>caja.innerHTML='';
   $('cSi').onclick=()=>{db=Object.assign({v:1,seg:[],hasta:null,tema:'auto',dias:{},horas:{},notas:{},cred:{},copia:null},d);db.copia=o.fecha||str(hoyN());guardar();tema();cerrar();arrancar();aviso('Copia restaurada')};
 }
+function pintarAnt(){
+  const c=$('ajAnt'),A=db.antig,Y=anoServ(hoyN());
+  if(A&&A.gc&&!c.dataset.ed){const t=antigEn(hoyN()),v=creditoAuto(Y,'V'),ap=creditoAuto(Y,'AP');
+    c.innerHTML=`<p class="nota" style="margin:0">Llevas <b>${t?txtAntig(t):'—'}</b>.${A.ey||A.em||A.ed?` Ejército: ${+A.ey||0} a, ${+A.em||0} m, ${+A.ed||0} d · `:' '}Ingreso: ${A.gc.split('-').reverse().join('/')}.</p>
+    ${v?`<div class="lin" style="margin-top:6px"><span>Vacaciones ${Y}–${Y+1}</span><span>${v.dias} días · ${f1(v.h)} h → ${servDe(v.h)} serv.</span></div><div class="lin"><span>AP ${Y}–${Y+1}</span><span>${ap.dias} días · ${f1(ap.h)} h → ${servDe(ap.h)} serv.</span></div>`:''}
+    <div style="height:6px"></div><button class="bt" id="antCam">Cambiar</button>`;
+    $('antCam').onclick=()=>{c.dataset.ed=1;pintarAnt()};return}
+  const a=A||{};
+  c.innerHTML=`<p class="nota" style="margin:0 0 6px">Para calcular las vacaciones y los AP que te tocan. Los años del Ejército cuentan igual que para los trienios.</p>
+  <div class="lbl" style="margin-top:0">Tiempo en el Ejército (si no estuviste, déjalo vacío)</div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><input class="ftxt" type="number" inputmode="numeric" min="0" id="antY" placeholder="Años" aria-label="Años en el Ejército" value="${a.ey||''}"><input class="ftxt" type="number" inputmode="numeric" min="0" max="11" id="antM" placeholder="Meses" aria-label="Meses en el Ejército" value="${a.em||''}"><input class="ftxt" type="number" inputmode="numeric" min="0" max="30" id="antD" placeholder="Días" aria-label="Días en el Ejército" value="${a.ed||''}"></div>
+  <div class="fila"><label for="antG">Ingreso en la Guardia Civil</label><input type="date" id="antG" value="${a.gc||''}"></div>
+  <button class="bt pri" id="antCalc">Calcular</button><div id="antConf"></div>`;
+  $('antCalc').onclick=()=>{
+    const o={ey:+$('antY').value||0,em:+$('antM').value||0,ed:+$('antD').value||0,gc:$('antG').value};
+    if(!o.gc){aviso('Pon tu fecha de ingreso en la Guardia Civil');return}
+    const prev=db.antig;db.antig=o;const t=antigEn(hoyN());db.antig=prev;
+    if(!t){aviso('Revisa las fechas');return}
+    $('antConf').innerHTML=`<div class="sc" style="margin-top:8px"><p style="margin:0 0 8px">Sumando Ejército y Guardia Civil llevas <b>${txtAntig(t)}</b>. ¿Es correcto?</p>
+    <div class="m2"><button class="bt" id="antNo">Corregir</button><button class="bt pri" id="antSi">Sí, es correcto</button></div></div>`;
+    $('antNo').onclick=()=>{$('antConf').innerHTML='';$('antY').focus()};
+    $('antSi').onclick=()=>{db.antig=o;guardar();delete $('ajAnt').dataset.ed;pintarAnt();aviso('Antigüedad guardada')};
+  };
+}
 function abrirAju(irCopia){
   const h=$('hAju');
   h.innerHTML=`<div class="asa"></div><h2>Ajustes</h2>
   <div class="lbl">Tema</div>
   <div class="chips" id="ajTema">${[['auto','Como el móvil'],['claro','Claro'],['gris','Gris'],['negro','Negro']].map(([k,t])=>`<button data-t="${k}" class="${(db.tema||'auto')===k?'sel':''}">${t}</button>`).join('')}</div>
   <div class="fila"><label for="ajEmp">Empleo (para el plus de Nochebuena y Nochevieja)</label><select id="ajEmp" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;max-width:52%">${EMPLEOS.map(([k,t,v])=>`<option value="${k}" ${(db.empleo||'gc')===k?'selected':''}>${t} · ${v} €</option>`).join('')}</select></div>
+  <div class="sep"></div><h2 style="font-size:16px">Antigüedad</h2>
+  <div id="ajAnt"></div>
   <div class="sep"></div><h2 style="font-size:16px">Formularios</h2>
   <p class="nota">Tus datos para la solicitud de vacaciones. Se guardan solo en este móvil.</p>
   ${[['nom','Apellidos y nombre'],['emp','Empleo'],['tip','TIP'],['uni','Unidad'],['loc','Localización (teléfono, domicilio)']].map(([k,t])=>`<input class="ftxt pf" data-k="${k}" placeholder="${t}" aria-label="${t}" value="${esc((db.perfil||{})[k]||'')}" style="margin-top:6px">`).join('')}
@@ -771,6 +816,7 @@ function abrirAju(irCopia){
   h.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const r=db.solic.find(x=>x.id==b.dataset.sa);const c=apuntarSol(r);aviso(`${c} ${c===1?'servicio apuntado':'servicios apuntados'}`);abrirAju(true)});
   h.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const r=db.solic.find(x=>x.id==b.dataset.sd);try{await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF')}});
   $('ajSol').onclick=()=>{cerrar();setTimeout(()=>abrirForm(null,null),250)};
+  pintarAnt();
   $('ajEmp').onchange=e=>{db.empleo=e.target.value;guardar();pintarCal();aviso('Empleo guardado')};
   $('ajNom').onchange=e=>{db.impNom=e.target.value.trim();guardar()};
   $('ajUni').onchange=e=>{db.impUni=e.target.value.trim();guardar()};
@@ -868,6 +914,7 @@ const AYUDA=[
 ['Horas computadas y exigidas','horas computadas exigidas cuatrimestre 559 592 referencia llegar','Por cuatrimestre (feb–may, jun–sep, oct–ene) se exigen <b>559 h</b> (17 semanas) o <b>592 h</b> (18). Las semanas van de lunes a domingo y cada una cuenta para el mes de su jueves. Solo las <b>computadas</b> se comparan con las exigidas.'],
 ['Trabajadas y deducibles','trabajadas reales deducibles diferencia computadas','<b>Computadas = trabajadas + deducibles.</b> Vacaciones, AP, fechas señaladas, permisos y bajas son deducibles: cuentan como hechas para llegar a la referencia (12 h si ese día te tocaba servicio).'],
 ['Horas de la baja','baja bajas cuenta horas computa enfermedad','La baja ocupa todos los días del periodo y <b>no gasta crédito</b>. Para horas cuenta <b>12 h los días que te tocaba día o noche</b> y 0 los salientes y libres.'],
+['Antigüedad: vacaciones y AP que te tocan','antiguedad trienios ejercito años servicio corresponden cuantos dias vacaciones ap tocan credito','Ajustes → <b>Antigüedad</b>: pon el tiempo en el Ejército y tu fecha de ingreso en la Guardia Civil. Cuentan como para trienios. Vacaciones: 22 días (+1 a los 15 años, +2 a los 20, +3 a los 25, +4 a los 30). AP: 6 días (+2 con el 6.º trienio y +1 por trienio desde el 8.º), +1 por cada 24 o 31 de diciembre en sábado, domingo o festivo y +1 si un festivo nacional cae en sábado. Cada día son <b>7,5 h</b> y la fracción que sobra cuenta como un servicio más.'],
 ['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
 ['Patio, tiro y DEX','patio tiro dex reciclaje cometido cuenta horas','Toca el día → Patio / Tiro / DEX. En un día de servicio cuenta <b>12 h</b>; si ese día solo haces el cometido, <b>7,5 h</b>.'],
 ['Horas reales de un día','horas mano once 11 menos mas alargar cambiar horas dia rayado','Toca el día → <b>Horas de este día</b> → pon las reales (p. ej. 11) → Guardar. Sale rayado («N 11h») y se recalculan las horas. «Horas normales» lo quita.'],
@@ -897,13 +944,14 @@ function ayFecha(q){const s=ayN(q),h=hoyN();if(/pasado manana/.test(s))return h+
   return null}
 function ayDatos(q){
   const s=ayN(q),h=hoyN(),f=ayFecha(q);if(!db.seg.length)return null;
+  if(/antig|trienio|anos de servicio|anos llevo/.test(s)){const t=antigEn(h);return t?`Llevas <b>${txtAntig(t)}</b> sumando Ejército y Guardia Civil.`:'Pon tu tiempo en el Ejército y tu fecha de ingreso en Ajustes → Antigüedad.'}
   if(/\b(toca|trabajo|turno|libro|que hago)\b/.test(s)&&!/proxim|siguiente/.test(s)){const n=f??h,k=etiqueta(n);return `<b>${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</b>: ${TXT[k]}${HOR[k]?' ('+HOR[k]+')':''} · cuenta ${f1(horas(n))} h${esFest(n)?' · festivo':''}${db.notas[str(n)]?'<br>Nota: '+esc(db.notas[str(n)]):''}`}
   if(/proxim|siguiente|cuando/.test(s)&&/libr|noche|dia\b|servicio/.test(s)){const want=/libr/.test(s)?['L']:/noche/.test(s)?['N']:/servicio/.test(s)?['D','N']:['D'];const L=[];for(let n=h+1;n<h+60&&L.length<4;n++)if(want.includes(etiqueta(n)))L.push(n);
     return L.length?`Próximos ${want[0]==='L'?'libres':want.length>1?'servicios':want[0]==='N'?'noches':'días'}: `+L.map(n=>`<b>${DSEM[dow(n)].slice(0,3)} ${corta(n)}</b>`).join(' · '):'No encuentro ninguno en los próximos 60 días.'}
   if(/icres|cobr|plus|nocturn|euros|dinero|nomina/.test(s)){const [y,m]=ymd(/mes que viene|siguiente/.test(s)?mk(ymd(h)[0],ymd(h)[1]+1,1):h),r=icresMes(y,m);return `ICRES de <b>${MES[m]} ${y}</b> (estimado): nocturnas ${f1(r.N)} h · festivas ${f1(r.F)} h${r.E?' · especiales '+f1(r.E)+' h':''} → índice ${r.idx} → <b>≈ ${eur(r.tot)}</b>${r.x3?' (con plus de '+eur(r.x3*acex3())+')':''} brutos.`}
   if(/horas|cuatrimestre|llevo|exigid|computad/.test(s)&&!/baja/.test(s)){const c=cuatri(h),hech=suma(c.a,Math.min(h,c.b)),tot=suma(c.a,c.b),d=tot-c.req;return `Cuatrimestre ${c.etq}: llevas <b>${f1(hech)} h</b> de ${c.req}. Al acabar, según el cuadrante, <b>${d>0?'+':''}${f1(d)} h</b>.`}
-  if(/quedan|queda|credito|gastad/.test(s)&&/vacacion|ap|asunto|fecha|senalad/.test(s)){const k=/asunto|\bap\b/.test(s)?'AP':/fecha|senalad/.test(s)?'FS':'V',Y=anoServ(h),cr=Number((db.cred[Y]||{})[k])||0;let g=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]===k)g++;
-    return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g} ${g===1?'servicio':'servicios'} (${g*12} h)</b>${cr?` · te quedan <b>${f1(cr-g*12)} h</b>`:' · pon tu crédito en Estadísticas para ver lo que queda'}.`}
+  if(/quedan|queda|credito|gastad/.test(s)&&/vacacion|ap|asunto|fecha|senalad/.test(s)){const k=/asunto|\bap\b/.test(s)?'AP':/fecha|senalad/.test(s)?'FS':'V',Y=anoServ(h),cr=credito(Y,k);let g=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]===k)g++;
+    return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g} ${g===1?'servicio':'servicios'} (${g*12} h)</b>${cr?` · te quedan <b>${f1(cr-g*12)} h (${servDe(cr-g*12)} serv.)</b>`:' · pon tu antigüedad en Ajustes para ver lo que queda'}.`}
   if(/baja/.test(s)&&/cuant|llevo|dias/.test(s)){const Y=anoServ(h);let d=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]==='B')d++;return `Días de baja en el año ${Y}–${Y+1}: <b>${d}</b>.`}
   return null}
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);return{ti,tx,sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,3)}
