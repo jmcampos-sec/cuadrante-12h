@@ -243,7 +243,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='2.0',VFECHA='09/12/2026';
+const VERSION='2.1',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -256,7 +256,9 @@ const FESTIVOS=new Set([
  '2027-01-01','2027-01-06','2027-03-19','2027-03-26','2027-03-29','2027-04-08','2027-05-01','2027-06-24','2027-10-09','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25']);
 /* OG 9/2025, Anexo V: importe según el ICRES (1 a 70) */
 const ICRES_T=[0,2.85,5.70,8.55,11.40,14.35,17.20,20.05,22.90,25.75,28.60,38.60,41.60,44.60,47.60,50.60,53.60,56.60,59.60,83.60,85.85,88.10,90.35,92.60,94.85,97.10,99.35,101.60,103.85,106.10,108.35,110.60,112.85,115.10,117.35,119.60,121.85,124.10,126.35,128.60,130.85,133.10,135.35,137.60,139.85,143.85,147.85,151.85,155.85,159.85,163.85,167.85,171.85,175.85,179.85,183.85,187.94,192.03,196.12,200.21,204.30,208.39,212.48,216.57,220.66,224.75,228.84,232.93,237.02,241.11,245.20];
-const ACEX3=96; /* OG 9/2025, Anexo IX: guardia civil y cabo */
+/* OG 9/2025, Anexo IX: plus de Nochebuena/Nochevieja (ACEX3) según empleo */
+const EMPLEOS=[['gc','Guardia civil',96],['cabo','Cabo y cabo 1.º',104],['sgto','Sargento a subteniente',112],['of','Teniente a comandante',120]];
+const acex3=()=>(EMPLEOS.find(e=>e[0]===(db.empleo||'gc'))||EMPLEOS[0])[2];
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DSEM=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const $=id=>document.getElementById(id);
@@ -330,7 +332,7 @@ function icresMes(y,m){
       if((mm===11&&dd===24&&h>=22)||(mm===11&&dd===25&&h<6))x24+=PASO;if((mm===11&&dd===31&&h>=22)||(mm===0&&dd===1&&h<6))x31+=PASO}
     const[,mi]=ymd(Math.floor(T[0]/24));if(mi===m&&(x24>=6||x31>=6))r.x3++;
   }
-  r.idx=Math.min(70,Math.floor(r.E*1.5+r.F*0.5+r.N*0.25+1e-9));r.eur=ICRES_T[r.idx]||0;r.tot=r.eur+r.x3*ACEX3;
+  r.idx=Math.min(70,Math.floor(r.E*1.5+r.F*0.5+r.N*0.25+1e-9));r.eur=ICRES_T[r.idx]||0;r.tot=r.eur+r.x3*acex3();
   return r;
 }
 const eur=x=>x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -400,7 +402,7 @@ function pintarCal(){
   {const r=icresMes(vAno,vMes);
    $('icrMes').innerHTML=`<div class="k">ICRES del mes (estimado)</div>
    <div class="lin" style="font-size:14px;margin:4px 0"><span>Nocturnas ${f1(r.N)} h · Festivas ${f1(r.F)} h${r.E?' · Especiales '+f1(r.E)+' h':''}</span></div>
-   <div class="lin"><span class="k" style="align-self:center">Índice ${r.idx}${r.x3?` · ${r.x3===1?'Nochebuena/Nochevieja':r.x3+' servicios 24/31 dic'} +${eur(r.x3*ACEX3)}`:''}</span><span class="v">≈ ${eur(r.tot)}</span></div>`}
+   <div class="lin"><span class="k" style="align-self:center">Índice ${r.idx}${r.x3?` · ${r.x3===1?'Nochebuena/Nochevieja':r.x3+' servicios 24/31 dic'} +${eur(r.x3*acex3())}`:''}</span><span class="v">≈ ${eur(r.tot)}</span></div>`}
   $('resMes').textContent=`Este mes: ${sv} servicios · ${no} noches · ${f1(hm)} h`+(ex.length?' · '+ex.join(' · '):'');
   /* cuatrimestre del mes que se ve (o el actual si es este mes) */
   const ref=(hoy>=p&&hoy<=u)?hoy:mk(vAno,vMes,15);
@@ -553,7 +555,7 @@ function bloqueIcres(Y){
   return `<div class="sc"><h3>ICRES por meses (estimado)</h3>
   <table class="ntab" style="font-size:13px"><thead><tr style="color:var(--muted);font-size:11px"><td>Mes</td><td>Noct.</td><td>Fest.</td><td>Esp.</td><td>Índ.</td><td style="text-align:right">Importe</td></tr></thead><tbody>${fil}</tbody></table>
   <div class="lin"><span>Total del año</span><span>≈ ${eur(tot)}</span></div>
-  <div class="fechas">OG 9/2025 (ACEX2, Anexo V): índice = especiales × 1,5 + festivas × 0,5 + nocturnas × 0,25, por mes, redondeado hacia abajo. * incluye ${eur(ACEX3)} por servicio en Nochebuena o Nochevieja (ACEX3). Los meses en gris son previsión. Se cobra en nóminas posteriores.</div></div>`;
+  <div class="fechas">OG 9/2025 (ACEX2, Anexo V): índice = especiales × 1,5 + festivas × 0,5 + nocturnas × 0,25, por mes, redondeado hacia abajo. * incluye ${eur(acex3())} por servicio en Nochebuena o Nochevieja (ACEX3, según tu empleo en Ajustes). Los meses en gris son previsión. Se cobra en nóminas posteriores.</div></div>`;
 }
 function bloqueNotas(a,b){
   const L=Object.keys(db.notas).filter(f=>{const n=num(f);return n>=a&&n<=b}).sort(),G={};
@@ -637,6 +639,7 @@ function abrirAju(irCopia){
   h.innerHTML=`<div class="asa"></div><h2>Ajustes</h2>
   <div class="lbl">Tema</div>
   <div class="chips" id="ajTema">${[['auto','Como el móvil'],['claro','Claro'],['gris','Gris'],['negro','Negro']].map(([k,t])=>`<button data-t="${k}" class="${(db.tema||'auto')===k?'sel':''}">${t}</button>`).join('')}</div>
+  <div class="fila"><label for="ajEmp">Empleo (para el plus de Nochebuena y Nochevieja)</label><select id="ajEmp" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;max-width:52%">${EMPLEOS.map(([k,t,v])=>`<option value="${k}" ${(db.empleo||'gc')===k?'selected':''}>${t} · ${v} €</option>`).join('')}</select></div>
   <div class="lbl">Datos para la hoja impresa (opcional)</div>
   <div class="fila" style="margin-top:0"><label for="ajNom">Nombre</label><input type="text" id="ajNom" value="${esc(db.impNom||'')}" placeholder="Nombre y apellidos" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
   <div class="fila"><label for="ajUni">Unidad</label><input type="text" id="ajUni" value="${esc(db.impUni||'')}" placeholder="Unidad o destino" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
@@ -661,6 +664,7 @@ function abrirAju(irCopia){
   <p class="nota" style="text-align:center;margin:12px 0 0">Versión ${VERSION} · ${VFECHA}</p>`;
   h.querySelectorAll('#ajTema button').forEach(b=>b.onclick=()=>{db.tema=b.dataset.t;guardar();tema();h.querySelectorAll('#ajTema button').forEach(x=>x.classList.toggle('sel',x===b))});
   $('ajHasta').onchange=e=>{if(e.target.value){db.hasta=e.target.value;guardar();pintarCal();aviso('Cuadrante hasta el '+corta(num(db.hasta))+'/'+db.hasta.slice(0,4))}};
+  $('ajEmp').onchange=e=>{db.empleo=e.target.value;guardar();pintarCal();aviso('Empleo guardado')};
   $('ajNom').onchange=e=>{db.impNom=e.target.value.trim();guardar()};
   $('ajUni').onchange=e=>{db.impUni=e.target.value.trim();guardar()};
   $('ajBN').onchange=e=>{db.impBN=e.target.checked;guardar()};
