@@ -254,7 +254,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='2.5',VFECHA='09/12/2026';
+const VERSION='2.6',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -569,6 +569,23 @@ function diasSol(r){const k=TIPO_SOL[r.tipo]||'V',out=[];r.filas.forEach(([x,y])
 const faltan=r=>{const k=TIPO_SOL[r.tipo]||'V';return diasSol(r).filter(d=>db.dias[str(d)]!==k)};
 function pendSol(){const S=new Set();(db.solic||[]).forEach(r=>faltan(r).forEach(d=>S.add(d)));return S}
 function apuntarSol(r){const k=TIPO_SOL[r.tipo]||'V',L=faltan(r);L.forEach(d=>{db.dias[str(d)]=k});guardar();pintarCal();return L.length}
+/* borrar una solicitud (p. ej., no hay cupo): quita también los días apuntados y devuelve las horas al crédito */
+function apuntadosSol(r){const k=TIPO_SOL[r.tipo]||'V',out=[];r.filas.forEach(([x,y])=>{if(!x)return;const a=num(x),b=num(y||x);for(let d=a;d<=b&&d-a<400;d++)if(db.dias[str(d)]===k)out.push(d)});return out}
+function borrarSol(r){
+  if(!r)return;const k=TIPO_SOL[r.tipo]||'V',L=apuntadosSol(r),h=$('hForm');
+  const per=r.filas.filter(x=>x[0]).map(([x,y])=>x.slice(8,10)+'/'+x.slice(5,7)+'–'+(y||x).slice(8,10)+'/'+(y||x).slice(5,7)).join(', ');
+  h.innerHTML=`<div class="asa"></div><h2>¿Borrar esta solicitud?</h2>
+  <p class="sub">${TXT[k]} · ${esc(per)}.${L.length?` En el calendario tienes <b>${L.length} ${L.length===1?'servicio apuntado':'servicios apuntados'}</b> de esas fechas: se quitan, vuelves a tu turno y las <b>${L.length*12} h</b> vuelven a tu crédito.`:' No tiene días apuntados en el calendario.'}</p>
+  ${L.length?`<div class="fechas" style="margin:-4px 0 10px">${rangos(L)}</div>`:''}
+  <button class="bt peli" id="bsSi">${L.length?'Borrar solicitud y quitar los días':'Borrar solicitud'}</button>
+  ${L.length?'<div style="height:8px"></div><button class="bt" id="bsSolo">Borrar solo la solicitud (dejar los días)</button>':''}
+  <div style="height:8px"></div><button class="bt" id="bsNo">Cancelar</button>`;
+  const fin=t=>{db.solic=db.solic.filter(x=>x!==r);guardar();pintarCal();if(enEst())pintarEst();cerrar();aviso(t);setTimeout(()=>abrirAju(),260)};
+  $('bsSi').onclick=()=>{L.forEach(d=>{delete db.dias[str(d)]});fin(L.length?`Solicitud borrada · ${L.length} ${L.length===1?'servicio quitado':'servicios quitados'} · +${L.length*12} h de crédito`:'Solicitud borrada')};
+  if($('bsSolo'))$('bsSolo').onclick=()=>fin('Solicitud borrada (los días siguen apuntados)');
+  $('bsNo').onclick=()=>{cerrar();setTimeout(()=>abrirAju(),260)};
+  cerrar();setTimeout(()=>abrir(h),260);
+}
 function nombreSol(r,P){
   const t=(P.nom||'').split(','),ap=(t.length>1?t[0]:'').trim(),no=(t.length>1?t[1]:t[0]).trim();
   const cap=w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
@@ -784,7 +801,7 @@ function abrirAju(irCopia){
   <div class="lbl">Mis solicitudes</div>
   ${(db.solic||[]).length?[...db.solic].reverse().map(r=>{const fl=faltan(r).length,per=r.filas.filter(x=>x[0]).map(([x,y])=>x.slice(8,10)+'/'+x.slice(5,7)+'–'+(y||x).slice(8,10)+'/'+(y||x).slice(5,7)).join(', ');
     return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400">${r.tipo} · ${esc(per)}<br><small class="nota">Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:' · apuntada ✓'}</small></span>
-    <span style="display:flex;gap:6px">${fl?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sa="${r.id}">Apuntar</button>`:''}<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sd="${r.id}">PDF</button></span></div>`}).join(''):'<p class="nota" style="margin:0">Aún no has hecho ninguna.</p>'}
+    <span style="display:flex;gap:6px">${fl?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sa="${r.id}">Apuntar</button>`:''}<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sd="${r.id}">PDF</button><button class="bt peli" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sb="${r.id}">Borrar</button></span></div>`}).join(''):'<p class="nota" style="margin:0">Aún no has hecho ninguna.</p>'}
   <div class="sep"></div>
   <div class="lbl">Datos para la hoja impresa (opcional)</div>
   <div class="fila" style="margin-top:0"><label for="ajNom">Nombre</label><input type="text" id="ajNom" value="${esc(db.impNom||'')}" placeholder="Nombre y apellidos" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
@@ -815,6 +832,7 @@ function abrirAju(irCopia){
   $('ajFG').onclick=()=>{const im=AF.img();if(!im){aviso('Firma primero en el recuadro');return}db.firma=im;guardar();aviso('Firma guardada')};
   h.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const r=db.solic.find(x=>x.id==b.dataset.sa);const c=apuntarSol(r);aviso(`${c} ${c===1?'servicio apuntado':'servicios apuntados'}`);abrirAju(true)});
   h.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const r=db.solic.find(x=>x.id==b.dataset.sd);try{await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF')}});
+  h.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>borrarSol(db.solic.find(x=>x.id==b.dataset.sb)));
   $('ajSol').onclick=()=>{cerrar();setTimeout(()=>abrirForm(null,null),250)};
   pintarAnt();
   $('ajEmp').onchange=e=>{db.empleo=e.target.value;guardar();pintarCal();aviso('Empleo guardado')};
@@ -910,6 +928,7 @@ const AYUDA=[
 ['Apuntar vacaciones','vacaciones apuntar poner pedir rellenar rango varios dias','Toca el primer día → <b>Vacaciones</b> → elige <b>Desde</b> y <b>Hasta</b>. Antes de apuntar te enseña cuántos servicios son. Solo se apuntan tus días de servicio: salientes y libres no gastan. Cada servicio cuenta 12 h.'],
 ['Solicitud de vacaciones (formulario)','solicitud formulario pdf firma firmar email enviar correo rellenar documento','En la ventana de vacaciones pulsa <b>«Apuntar y rellenar la solicitud»</b>. Sale el formulario oficial con tus datos (Ajustes → Formularios), las fechas y tu firma. <b>«Crear PDF y enviar»</b> abre el menú para mandarlo por email o WhatsApp. Queda guardada en <b>Mis solicitudes</b>.'],
 ['Mis solicitudes y borde discontinuo','solicitudes registro discontinuo borde pendiente apuntada constancia','Cada solicitud se guarda (fecha, periodos) y entra en la copia de seguridad. Si no apuntas las fechas, esos días salen con <b>borde discontinuo</b>. En Ajustes → Formularios → Mis solicitudes puedes <b>Apuntar</b> o volver a sacar el <b>PDF</b>.'],
+['No hay cupo: borrar una solicitud','cupo denegada deniegan rechazan borrar quitar anular solicitud no conceden oficina devolver horas','Ajustes → Formularios → <b>Mis solicitudes</b> → <b>Borrar</b> en esa solicitud. Te dice cuántos servicios tiene apuntados; con «Borrar solicitud y quitar los días» se quitan del calendario, vuelves a tu turno y esas horas <b>vuelven a tu crédito</b>. Si no hiciste solicitud en la app, toca el día → «Quitar lo apuntado».'],
 ['Firma con el dedo','firma dedo certificado autofirma fnmt valida legal digital','La firma con el dedo se pone tal cual en «Firma del solicitante», pero es una imagen. Si la unidad la pide con <b>certificado</b>, firma el PDF después con <b>Cliente móvil @firma</b> (Autofirma) o la <b>app de la FNMT</b>, con el certificado instalado en el móvil.'],
 ['Horas computadas y exigidas','horas computadas exigidas cuatrimestre 559 592 referencia llegar','Por cuatrimestre (feb–may, jun–sep, oct–ene) se exigen <b>559 h</b> (17 semanas) o <b>592 h</b> (18). Las semanas van de lunes a domingo y cada una cuenta para el mes de su jueves. Solo las <b>computadas</b> se comparan con las exigidas.'],
 ['Trabajadas y deducibles','trabajadas reales deducibles diferencia computadas','<b>Computadas = trabajadas + deducibles.</b> Vacaciones, AP, fechas señaladas, permisos y bajas son deducibles: cuentan como hechas para llegar a la referencia (12 h si ese día te tocaba servicio).'],
