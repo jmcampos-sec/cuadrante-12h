@@ -66,6 +66,8 @@ button{cursor:pointer;border:0;background:none}
 .nmes summary::-webkit-details-marker{display:none}.nmes summary::after{content:"›";font-size:20px;color:var(--muted);transition:transform .15s}.nmes[open] summary::after{transform:rotate(90deg)}
 .nmes summary span{margin-left:auto;margin-right:10px;color:var(--muted);font-size:13px}
 .ntab{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}.ntab td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}.ntab td:first-child{white-space:nowrap;color:var(--muted);width:4.6em}.ntab td:last-child{overflow-wrap:anywhere}
+.firma{width:100%;height:150px;background:#fff;border:1px dashed var(--line);border-radius:10px;touch-action:none;display:block}
+.ftxt{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
 .c.hoy{outline:2px solid var(--hoy);outline-offset:-1px}
 .c.mod::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
 .k-D{background:var(--D);color:var(--Di);border-color:transparent}.k-N{background:var(--N);color:var(--Ni);border-color:transparent}.k-S{background:var(--S);color:var(--Si);border-color:transparent}
@@ -237,13 +239,14 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
       <button class="bt" id="aAtras">Atrás</button>
     </div>
 </div>
+<div class="hoja" id="hForm" role="dialog" aria-modal="true" aria-label="Solicitud de vacaciones"></div>
 <div class="hoja" id="hAju" role="dialog" aria-modal="true" aria-label="Ajustes"></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fImp" accept=".json,application/json,text/plain" hidden>
 
 <script>
 {
-const VERSION='2.1',VFECHA='09/12/2026';
+const VERSION='2.2',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -480,7 +483,8 @@ function rango(n,k){
   <div class="fila"><label for="rDesde">Desde</label><input type="date" id="rDesde" value="${str(n)}"></div>
   <div class="fila"><label for="rHasta">Hasta</label><input type="date" id="rHasta" value="${str(n)}" min="${str(n)}"></div>
   <div class="sc" id="rRes" style="margin:8px 0 12px"></div>
-  <div class="m2"><button class="bt" id="rAtras">Atrás</button><button class="bt pri" id="rOk">Apuntar</button></div>`;
+  <div class="m2"><button class="bt" id="rAtras">Atrás</button><button class="bt pri" id="rOk">Apuntar</button></div>
+  ${k==='V'?'<div style="height:8px"></div><button class="bt" id="rForm">Apuntar y rellenar la solicitud</button>':''}`;
   const act=()=>{
     let a=num($('rDesde').value||str(n)),b=num($('rHasta').value||str(n));
     if(isNaN(a))a=n;if(isNaN(b)||b<a){b=a;$('rHasta').value=str(a)}$('rHasta').min=str(a);
@@ -504,7 +508,62 @@ function rango(n,k){
   $('rOk').onclick=()=>{const r=act();if(!r)return;if(!r.L.length){aviso('No hay días de servicio en esas fechas');return}
     r.L.forEach(d=>{db.dias[str(d)]=k});guardar();cerrar();pintarCal();
     aviso(k==='B'?`Baja apuntada (${r.L.length} ${r.L.length>1?'días':'día'})`:`${TXT[k]}: ${r.L.length} ${r.L.length>1?'servicios':'servicio'} (${r.L.length*12} h)`)};
+  if($('rForm'))$('rForm').onclick=()=>{const r=act();if(!r)return;if(r.L.length){r.L.forEach(d=>{db.dias[str(d)]=k});guardar();pintarCal()}abrirForm(r.a,r.b)};
   act();
+}
+/* ===== Formularios: solicitud de vacaciones (PDF oficial relleno, firma con el dedo, compartir) ===== */
+const fd=n=>{const[y,m,d]=ymd(n);return `${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}/${y}`};
+function lienzoFirma(cv,inicial){
+  const x=cv.getContext('2d'),r=()=>cv.getBoundingClientRect();let pinta=false,toc=false;
+  const aj=()=>{const b=r(),k=devicePixelRatio||1;cv.width=b.width*k;cv.height=b.height*k;x.scale(k,k);x.lineWidth=2.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b2a6b'};
+  aj();if(inicial){const im=new Image();im.onload=()=>{const b=r();x.drawImage(im,0,0,b.width,b.height)};im.src=inicial;toc=true}
+  const p=e=>{const b=r();return[e.clientX-b.left,e.clientY-b.top]};
+  cv.onpointerdown=e=>{pinta=true;toc=true;cv.setPointerCapture(e.pointerId);const[a,c]=p(e);x.beginPath();x.moveTo(a,c)};
+  cv.onpointermove=e=>{if(!pinta)return;const[a,c]=p(e);x.lineTo(a,c);x.stroke()};
+  cv.onpointerup=cv.onpointercancel=()=>{pinta=false};
+  return{borrar:()=>{x.clearRect(0,0,cv.width,cv.height);toc=false},img:()=>toc?cv.toDataURL('image/png'):null};
+}
+function abrirForm(a,b){
+  const h=$('hForm'),P=db.perfil||{};
+  const fila=(i,d1,d2)=>`<div class="m2" style="margin-top:6px"><input type="date" class="ftxt" id="fD${i}" value="${d1!=null?str(d1):''}" aria-label="Del (${i+1})"><input type="date" class="ftxt" id="fA${i}" value="${d2!=null?str(d2):''}" aria-label="Al (${i+1})"></div>`;
+  h.innerHTML=`<div class="asa"></div><h2>Solicitud de vacaciones</h2>
+  <p class="sub">Se rellena el formulario oficial con tus datos de Ajustes → Formularios${P.nom?'':' (aún no los has puesto)'}.</p>
+  <div class="lbl" style="margin-top:2px">A. Vacaciones · Del / Al</div>${fila(0,a,b)}${fila(1)}${fila(2)}
+  <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="fVer" style="width:22px;height:22px"> No disfruté vacaciones en verano por servicios específicos</label>
+  <div class="lbl">Documentos que acompaña (opcional)</div><input class="ftxt" id="fDoc" maxlength="120">
+  <div class="lbl">Firma</div><canvas class="firma" id="fFirma"></canvas>
+  <div class="m2" style="margin-top:6px"><button class="bt" id="fBorrar">Borrar firma</button><button class="bt" id="fCerrar">Cancelar</button></div>
+  <div style="height:8px"></div><button class="bt pri" id="fOk">Crear PDF y enviar</button>
+  <p class="nota">La firma con el dedo es una imagen, no una firma con certificado. Si la unidad la pide con certificado, firma después el PDF con Autofirma o la app de la FNMT.</p>`;
+  abrir(h);
+  const F=lienzoFirma($('fFirma'),db.firma||null);
+  $('fBorrar').onclick=F.borrar;$('fCerrar').onclick=cerrar;
+  $('fOk').onclick=async()=>{
+    const filas=[0,1,2].map(i=>[$('fD'+i).value,$('fA'+i).value]).filter(([x,y])=>x||y);
+    if(!filas.length){aviso('Pon al menos un periodo Del / Al');return}
+    $('fOk').textContent='Creando…';
+    try{await crearPdfVac({filas,ver:$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()})}
+    catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.')}
+    $('fOk').textContent='Crear PDF y enviar';
+  };
+}
+function cargarPdfLib(){return window.PDFLib?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='pdf-lib.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
+async function crearPdfVac(o){
+  await cargarPdfLib();const{PDFDocument,PDFName,StandardFonts,rgb}=PDFLib,P=db.perfil||{};
+  const base=await (await fetch('form-vacaciones.pdf')).arrayBuffer();
+  const doc=await PDFDocument.load(base,{ignoreEncryption:true});doc.catalog.delete(PDFName.of('AcroForm'));
+  const pg=doc.getPages()[0];pg.node.delete(PDFName.of('Annots'));const f=await doc.embedFont(StandardFonts.Helvetica);
+  const T=(t,r,s=10)=>{if(t)pg.drawText(String(t).slice(0,90),{x:r[0]+3,y:r[1]+(r[3]-r[1]-s)/2+2,size:s,font:f,color:rgb(0,0,.35)})};
+  const iso=v=>v?v.split('-').reverse().join('/'):'';
+  T(P.nom,[149,703,538,726]);T(P.emp,[89,677,381,700]);T(P.tip,[410,677,538,700]);T(P.uni,[90,651,538,674]);T(P.loc,[47,613,538,634]);
+  const RD=[[69,527,291,547],[69,505,291,525],[69,483,291,503]],RA=[[316,526,542,546],[316,504,542,524],[316,482,542,503]];
+  o.filas.forEach(([x,y],i)=>{T(iso(x),RD[i]);T(iso(y),RA[i])});
+  if(o.ver)pg.drawText('X',{x:53,y:455,size:14,font:f,color:rgb(0,0,.35)});
+  T(o.doc,[46,226,540,246],9);T(fd(hoyN()),[189,127,289,152]);
+  if(o.firma){const im=await doc.embedPng(o.firma);const w=128,hh=w*im.height/im.width;pg.drawImage(im,{x:50,y:110,width:w,height:Math.min(hh,36)})}
+  const bytes=await doc.save(),nombre=`solicitud-vacaciones-${o.filas[0][0]||str(hoyN())}.pdf`,file=new File([bytes],nombre,{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Solicitud de vacaciones'});aviso('Solicitud lista');return}catch(e){if(e.name==='AbortError')return}}
+  const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=nombre;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);aviso('PDF descargado: '+nombre);
 }
 
 /* estadísticas */
@@ -640,6 +699,13 @@ function abrirAju(irCopia){
   <div class="lbl">Tema</div>
   <div class="chips" id="ajTema">${[['auto','Como el móvil'],['claro','Claro'],['gris','Gris'],['negro','Negro']].map(([k,t])=>`<button data-t="${k}" class="${(db.tema||'auto')===k?'sel':''}">${t}</button>`).join('')}</div>
   <div class="fila"><label for="ajEmp">Empleo (para el plus de Nochebuena y Nochevieja)</label><select id="ajEmp" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;max-width:52%">${EMPLEOS.map(([k,t,v])=>`<option value="${k}" ${(db.empleo||'gc')===k?'selected':''}>${t} · ${v} €</option>`).join('')}</select></div>
+  <div class="sep"></div><h2 style="font-size:16px">Formularios</h2>
+  <p class="nota">Tus datos para la solicitud de vacaciones. Se guardan solo en este móvil.</p>
+  ${[['nom','Apellidos y nombre'],['emp','Empleo'],['tip','TIP'],['uni','Unidad'],['loc','Localización (teléfono, domicilio)']].map(([k,t])=>`<input class="ftxt pf" data-k="${k}" placeholder="${t}" aria-label="${t}" value="${esc((db.perfil||{})[k]||'')}" style="margin-top:6px">`).join('')}
+  <div class="lbl">Mi firma (se pone sola en las solicitudes)</div><canvas class="firma" id="ajFirma"></canvas>
+  <div class="m2" style="margin-top:6px"><button class="bt" id="ajFB">Borrar</button><button class="bt pri" id="ajFG">Guardar firma</button></div>
+  <div style="height:8px"></div><button class="bt" id="ajSol">Nueva solicitud de vacaciones</button>
+  <div class="sep"></div>
   <div class="lbl">Datos para la hoja impresa (opcional)</div>
   <div class="fila" style="margin-top:0"><label for="ajNom">Nombre</label><input type="text" id="ajNom" value="${esc(db.impNom||'')}" placeholder="Nombre y apellidos" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
   <div class="fila"><label for="ajUni">Unidad</label><input type="text" id="ajUni" value="${esc(db.impUni||'')}" placeholder="Unidad o destino" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
@@ -664,6 +730,10 @@ function abrirAju(irCopia){
   <p class="nota" style="text-align:center;margin:12px 0 0">Versión ${VERSION} · ${VFECHA}</p>`;
   h.querySelectorAll('#ajTema button').forEach(b=>b.onclick=()=>{db.tema=b.dataset.t;guardar();tema();h.querySelectorAll('#ajTema button').forEach(x=>x.classList.toggle('sel',x===b))});
   $('ajHasta').onchange=e=>{if(e.target.value){db.hasta=e.target.value;guardar();pintarCal();aviso('Cuadrante hasta el '+corta(num(db.hasta))+'/'+db.hasta.slice(0,4))}};
+  h.querySelectorAll('.pf').forEach(i=>i.onchange=()=>{db.perfil=db.perfil||{};db.perfil[i.dataset.k]=i.value.trim();guardar()});
+  const AF=lienzoFirma($('ajFirma'),db.firma||null);$('ajFB').onclick=()=>{AF.borrar();delete db.firma;guardar()};
+  $('ajFG').onclick=()=>{const im=AF.img();if(!im){aviso('Firma primero en el recuadro');return}db.firma=im;guardar();aviso('Firma guardada')};
+  $('ajSol').onclick=()=>{cerrar();setTimeout(()=>abrirForm(null,null),250)};
   $('ajEmp').onchange=e=>{db.empleo=e.target.value;guardar();pintarCal();aviso('Empleo guardado')};
   $('ajNom').onchange=e=>{db.impNom=e.target.value.trim();guardar()};
   $('ajUni').onchange=e=>{db.impUni=e.target.value.trim();guardar()};
