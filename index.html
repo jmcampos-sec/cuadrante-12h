@@ -254,7 +254,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='2.6',VFECHA='09/12/2026';
+const VERSION='2.7',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -982,7 +982,7 @@ function abrirAyu(){
   <div class="ay-r" id="ayR"></div><div style="height:10px"></div><button class="bt" id="ayC">Cerrar</button>`;
   const responder=q=>{let html='';try{const d=ayDatos(q);if(d)html+=`<div class="ay-a">${d}</div>`}catch(e){}
     const r=ayBuscar(q).filter((x,i)=>!html||x.sc>=2||i===0&&!html);html+=r.map(x=>`<div class="ay-a"><b class="t">${esc(x.ti)}</b>${x.tx}</div>`).join('');
-    $('ayR').innerHTML=html||'<div class="ay-a">Ahora mismo no sé cómo hacerlo, estoy aprendiendo. Pronto sabré hacerlo.<br><small>Prueba también con otras palabras.</small></div>'};
+    $('ayQ').blur();setTimeout(()=>$('ayR').scrollIntoView({behavior:'smooth',block:'start'}),120);$('ayR').innerHTML=html||'<div class="ay-a">Ahora mismo no sé cómo hacerlo, estoy aprendiendo. Pronto sabré hacerlo.<br><small>Prueba también con otras palabras.</small></div>'};
   $('ayF').onsubmit=e=>{e.preventDefault();const q=$('ayQ').value.trim();if(q)responder(q)};
   h.querySelectorAll('.ay-s button').forEach(b=>b.onclick=()=>{$('ayQ').value=b.textContent;responder(b.textContent)});
   $('ayC').onclick=cerrar;abrir(h);setTimeout(()=>$('ayQ').focus(),250);
