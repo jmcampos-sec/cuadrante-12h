@@ -68,6 +68,7 @@ button{cursor:pointer;border:0;background:none}
 .ntab{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}.ntab td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}.ntab td:first-child{white-space:nowrap;color:var(--muted);width:4.6em}.ntab td:last-child{overflow-wrap:anywhere}
 .firma{width:100%;height:150px;background:#fff;border:1px dashed var(--line);border-radius:10px;touch-action:none;display:block}
 .ftxt{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
+.c.sol{outline:2px dashed var(--Vi);outline-offset:-3px}
 .c.hoy{outline:2px solid var(--hoy);outline-offset:-1px}
 .c.mod::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
 .k-D{background:var(--D);color:var(--Di);border-color:transparent}.k-N{background:var(--N);color:var(--Ni);border-color:transparent}.k-S{background:var(--S);color:var(--Si);border-color:transparent}
@@ -246,7 +247,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='2.2',VFECHA='09/12/2026';
+const VERSION='2.3',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -388,6 +389,7 @@ function pintarCal(){
     cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(o&&(o==='D'||o==='N'||o==='L'))cl.push('mod');
     const hx=db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
     const hh=horas(n),lab=db.verHoras?(hh?f1(hh):'–'):k+(typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
+    if(pendSol().has(n))cl.push('sol');
     if(esFest(n))cl.push('fest');
     h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n)+(esFest(n)?' (festivo)':'')+': '+TXT[k]+', '+f1(hh)+' h')}"><span class="dn">${d}</span><b>${lab}</b></button>`;
   }
@@ -542,10 +544,32 @@ function abrirForm(a,b){
     const filas=[0,1,2].map(i=>[$('fD'+i).value,$('fA'+i).value]).filter(([x,y])=>x||y);
     if(!filas.length){aviso('Pon al menos un periodo Del / Al');return}
     $('fOk').textContent='Creando…';
-    try{await crearPdfVac({filas,ver:$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()})}
-    catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.')}
-    $('fOk').textContent='Crear PDF y enviar';
+    const r={id:Date.now(),tipo:'VA',env:str(hoyN()),filas,ver:$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()};
+    try{await crearPdfVac(r)}
+    catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('fOk').textContent='Crear PDF y enviar';return}
+    db.solic=db.solic||[];db.solic.push(r);guardar();pintarCal();
+    const L=faltan(r);
+    if(!L.length){cerrar();return}
+    h.innerHTML=`<div class="asa"></div><h2>¿Apunto estas vacaciones?</h2><p class="sub">La solicitud está guardada en Ajustes → Formularios → Mis solicitudes. En el calendario faltan <b>${L.length} ${L.length===1?'servicio':'servicios'} (${L.length*12} h)</b>: ${L.slice(0,12).map(d=>ymd(d)[2]+'/'+(ymd(d)[1]+1)).join(' · ')}${L.length>12?' …':''}</p>
+    <div class="m2"><button class="bt" id="sNo">Ahora no</button><button class="bt pri" id="sSi">Apuntar</button></div>`;
+    $('sNo').onclick=()=>{cerrar();aviso('Quedan marcados con borde discontinuo')};
+    $('sSi').onclick=()=>{const c=apuntarSol(r);cerrar();aviso(`Vacaciones: ${c} ${c===1?'servicio':'servicios'} apuntados`)};
   };
+}
+/* registro de solicitudes */
+const TIPO_SOL={VA:'V',PA:'AP',FS:'FS'};
+function diasSol(r){const k=TIPO_SOL[r.tipo]||'V',out=[];r.filas.forEach(([x,y])=>{if(!x)return;const a=num(x),b=num(y||x);for(let d=a;d<=b&&d-a<400;d++){const e=db.dias[str(d)];if(trab(base(d))||trab(e||'')||e===k)out.push(d)}});return out}
+const faltan=r=>{const k=TIPO_SOL[r.tipo]||'V';return diasSol(r).filter(d=>db.dias[str(d)]!==k)};
+function pendSol(){const S=new Set();(db.solic||[]).forEach(r=>faltan(r).forEach(d=>S.add(d)));return S}
+function apuntarSol(r){const k=TIPO_SOL[r.tipo]||'V',L=faltan(r);L.forEach(d=>{db.dias[str(d)]=k});guardar();pintarCal();return L.length}
+function nombreSol(r,P){
+  const t=(P.nom||'').split(','),ap=(t.length>1?t[0]:'').trim(),no=(t.length>1?t[1]:t[0]).trim();
+  const cap=w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+  const n=no.split(/\s+/).filter(Boolean).map(cap).join('').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z]/g,'');
+  const ini=ap.split(/\s+/).filter(w=>w&&!/^(de|del|la|las|los|y)$/i.test(w)).map(w=>w[0].toUpperCase()).join('').normalize('NFD').replace(/[^A-Z]/g,'');
+  const f=v=>v?v.slice(8,10)+'-'+v.slice(5,7)+'-'+v.slice(2,4):'';
+  const ds=r.filas.map(x=>x[0]).filter(Boolean).sort(),as=r.filas.map(x=>x[1]||x[0]).filter(Boolean).sort();
+  return `${n||'Solicitud'}${ini}_${f(ds[0])}_${f(as[as.length-1])}_${r.tipo}.pdf`;
 }
 function cargarPdfLib(){return window.PDFLib?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='pdf-lib.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
 async function crearPdfVac(o){
@@ -561,7 +585,7 @@ async function crearPdfVac(o){
   if(o.ver)pg.drawText('X',{x:53,y:455,size:14,font:f,color:rgb(0,0,.35)});
   T(o.doc,[46,226,540,246],9);T(fd(hoyN()),[189,127,289,152]);
   if(o.firma){const im=await doc.embedPng(o.firma);const w=128,hh=w*im.height/im.width;pg.drawImage(im,{x:50,y:110,width:w,height:Math.min(hh,36)})}
-  const bytes=await doc.save(),nombre=`solicitud-vacaciones-${o.filas[0][0]||str(hoyN())}.pdf`,file=new File([bytes],nombre,{type:'application/pdf'});
+  const bytes=await doc.save(),nombre=nombreSol(o,P),file=new File([bytes],nombre,{type:'application/pdf'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Solicitud de vacaciones'});aviso('Solicitud lista');return}catch(e){if(e.name==='AbortError')return}}
   const u=URL.createObjectURL(file),l=document.createElement('a');l.href=u;l.download=nombre;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);aviso('PDF descargado: '+nombre);
 }
@@ -705,6 +729,10 @@ function abrirAju(irCopia){
   <div class="lbl">Mi firma (se pone sola en las solicitudes)</div><canvas class="firma" id="ajFirma"></canvas>
   <div class="m2" style="margin-top:6px"><button class="bt" id="ajFB">Borrar</button><button class="bt pri" id="ajFG">Guardar firma</button></div>
   <div style="height:8px"></div><button class="bt" id="ajSol">Nueva solicitud de vacaciones</button>
+  <div class="lbl">Mis solicitudes</div>
+  ${(db.solic||[]).length?[...db.solic].reverse().map(r=>{const fl=faltan(r).length,per=r.filas.filter(x=>x[0]).map(([x,y])=>x.slice(8,10)+'/'+x.slice(5,7)+'–'+(y||x).slice(8,10)+'/'+(y||x).slice(5,7)).join(', ');
+    return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400">${r.tipo} · ${esc(per)}<br><small class="nota">Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:' · apuntada ✓'}</small></span>
+    <span style="display:flex;gap:6px">${fl?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sa="${r.id}">Apuntar</button>`:''}<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sd="${r.id}">PDF</button></span></div>`}).join(''):'<p class="nota" style="margin:0">Aún no has hecho ninguna.</p>'}
   <div class="sep"></div>
   <div class="lbl">Datos para la hoja impresa (opcional)</div>
   <div class="fila" style="margin-top:0"><label for="ajNom">Nombre</label><input type="text" id="ajNom" value="${esc(db.impNom||'')}" placeholder="Nombre y apellidos" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
@@ -733,6 +761,8 @@ function abrirAju(irCopia){
   h.querySelectorAll('.pf').forEach(i=>i.onchange=()=>{db.perfil=db.perfil||{};db.perfil[i.dataset.k]=i.value.trim();guardar()});
   const AF=lienzoFirma($('ajFirma'),db.firma||null);$('ajFB').onclick=()=>{AF.borrar();delete db.firma;guardar()};
   $('ajFG').onclick=()=>{const im=AF.img();if(!im){aviso('Firma primero en el recuadro');return}db.firma=im;guardar();aviso('Firma guardada')};
+  h.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const r=db.solic.find(x=>x.id==b.dataset.sa);const c=apuntarSol(r);aviso(`${c} ${c===1?'servicio apuntado':'servicios apuntados'}`);abrirAju(true)});
+  h.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const r=db.solic.find(x=>x.id==b.dataset.sd);try{await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF')}});
   $('ajSol').onclick=()=>{cerrar();setTimeout(()=>abrirForm(null,null),250)};
   $('ajEmp').onchange=e=>{db.empleo=e.target.value;guardar();pintarCal();aviso('Empleo guardado')};
   $('ajNom').onchange=e=>{db.impNom=e.target.value.trim();guardar()};
