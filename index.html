@@ -91,7 +91,8 @@ button{cursor:pointer;border:0;background:none}
 .k-D{background:var(--D);color:var(--Di);border-color:transparent}.k-N{background:var(--N);color:var(--Ni);border-color:transparent}.k-S{background:var(--S);color:var(--Si);border-color:transparent}
 .k-L{background:var(--card);color:var(--ink);border:1px solid var(--line)}.c.k-L{color:var(--muted)}
 .k-V{background:var(--V);color:var(--Vi);border-color:transparent}.k-AP{background:var(--AP);color:var(--APi);border-color:transparent}.k-FS{background:var(--FS);color:var(--FSi);border-color:transparent}
-.k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-DF,.k-DAS{background:var(--P);color:var(--Pi);border-color:transparent}
+.k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-DS{background:var(--soft);color:var(--acc);border:1px solid var(--line)}.c.av{box-shadow:inset 0 0 0 2px var(--warn)}
+.k-DF,.k-DAS{background:var(--P);color:var(--Pi);border-color:transparent}
 .k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA,.k-TI,.k-DEX{background:var(--C);color:var(--Ci);border-color:transparent}
 .lg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);margin:10px 2px 2px}
 .lg i{font-style:normal;display:inline-block;padding:0 6px;border-radius:5px;margin-right:4px;font-weight:600}
@@ -167,7 +168,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .papel .ley i{display:inline-block;width:10px;height:10px;border:1px solid rgba(0,0,0,.35);vertical-align:-1px;margin-right:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .papel .rs{font-size:10.5px;line-height:1.5;color:#111}
 .papel .fin{margin-top:8px;font-size:8.5px;color:#888;display:flex;justify-content:space-between}
-.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pDF,.papel .pDAS{background:#E7DBFB}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
+.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pDS{background:#F2F4F8}.papel .pDF,.papel .pDAS{background:#E7DBFB}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
 .papel .pV{background:#D5EDC9}.papel .pAP{background:#FDDAB6}.papel .pFS{background:#F8D7E8}.papel .pP{background:#E7DBFB}.papel .pB{background:#F8C6C2}.papel .pC{background:#DDF1E6}
 .papel.bn .t,.papel.bn .ley i{background:#fff!important}
 @page{size:A4 portrait;margin:8mm}
@@ -213,6 +214,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
       <div class="m"><div class="k">Al acabar el cuatrimestre</div><div class="v" id="cuFin"></div></div>
     </div>
     <div class="res solo-conf" id="resMes"></div>
+    <div class="solo-conf" id="avis8"></div>
     <div class="icr solo-conf" id="icrMes"></div>
   </div>
 </section>
@@ -304,7 +306,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.3',VFECHA='09/12/2026';
+const VERSION='3.4',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -312,7 +314,7 @@ const TXT={D:'Día',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos 
 const HOR={D:'07:30–19:30',N:'19:30–07:30'};
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
 /* ===== Turno de 8 h (régimen general, modalidad de actividad: 37,5 h/semana, cómputo mensual) ===== */
-Object.assign(TXT,{M:'Mañana',T:'Tarde',O:'Oficina',DF:'Descanso festivo',DAS:'Día singularizado (DAS)'});
+Object.assign(TXT,{DS:'Descanso semanal',M:'Mañana',T:'Tarde',O:'Oficina',DF:'Descanso festivo',DAS:'Día singularizado (DAS)'});
 const AUS8=['V','AP','FS','P','B','DF','DAS'],TRAB8=['M','T','N','O'];
 const PUESTOS={grupo:{t:'Grupos de 8 h',s:'mañana, tarde y noche',cod:['M','T','N'],h:{M:'06:00-14:00',T:'14:00-22:00',N:'22:00-06:00'}},
  cond:{t:'Conducciones',s:'mañana o tarde, de lunes a viernes',cod:['M','T'],h:{M:'07:30-15:00',T:'13:00-20:30'}},
@@ -352,9 +354,9 @@ const f1=x=>(Math.round(x*10)/10).toLocaleString('es-ES');
 /* datos */
 let mem=null,db;
 function cargar(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return mem}}
-function guardar(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
+function guardar(){memoDS={};try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
 db=cargar()||{v:1,seg:[],hasta:null,tema:'auto',dias:{},cred:{},copia:null};
-db.dias=db.dias||{};db.hdia=db.hdia||{};db.horas=db.horas||{};db.notas=db.notas||{};db.cred=db.cred||{};db.seg=db.seg||[];
+db.dias=db.dias||{};db.hdia=db.hdia||{};db.sinDS=db.sinDS||{};db.okAv=db.okAv||{};db.horas=db.horas||{};db.notas=db.notas||{};db.cred=db.cred||{};db.seg=db.seg||[];
 
 /* turno del cuadrante */
 function base(n){
@@ -457,7 +459,7 @@ function pintarCal(){
   const ini=p-dow(p),fin=u+(6-dow(u));
   $('mTit').textContent=`${MES[vMes]} ${vAno}`;
   $('bInicio').textContent=M8()?'Cuadrante 8 h':'Cuadrante 12 h';pintarPin();
-  const sin=!db.seg.length;document.body.classList.toggle('sinconf',sin);$('bConf').hidden=!sin;$('bConfNota').hidden=!sin;
+  memoDS={};const sin=!db.seg.length;document.body.classList.toggle('sinconf',sin);$('bConf').hidden=!sin;$('bConfNota').hidden=!sin;
   if(sin){let h='';for(let n=ini;n<=fin;n++){const[,m,d]=ymd(n);h+=`<button class="c sin${m!==vMes?' fuera':''}${n===hoy?' hoy':''}" data-n="${n}" aria-label="${esc(larga(n))}: configurar turno">${d}<b>·</b></button>`}
     $('cal').innerHTML=h;$('avisoCopia').innerHTML='';$('bHor').classList.remove('sel');return}
   let h='';
@@ -474,6 +476,7 @@ function pintarCal(){
     h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n)+(esFest(n)?' (festivo)':'')+': '+TXT[k]+', '+f1(hh)+' h')}"><span class="dn">${d}</span><b>${lab}</b></button>`;
   }
   $('cal').innerHTML=h;
+  {const S=pintarAvisos8(p,u);if(S.size)$('cal').querySelectorAll('[data-n]').forEach(c=>{if(S.has(+c.dataset.n))c.classList.add('av')})}
   /* leyenda solo con lo que aparece este mes */
   const usados=new Set(M8()?[...PU().cod,'L']:['D','N','S','L']);
   for(let n=p;n<=u;n++)if(n<=hasta)usados.add(etiqueta(n));
@@ -1127,7 +1130,7 @@ $('aOk').onclick=()=>{
 };
 
 /* hoja para imprimir */
-const TIMP={M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
+const TIMP={DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
 const CIMP=k=>COM.includes(k)?'pC':'p'+k;
 function hoja(){
   const hoy=hoyN(),hasta=db.hasta?num(db.hasta):Infinity;
@@ -1174,6 +1177,7 @@ const AYUDA=[
 ['Mis solicitudes y borde discontinuo','solicitudes registro discontinuo borde pendiente apuntada constancia','Cada solicitud se guarda (fecha, periodos) y entra en la copia de seguridad. Si no apuntas las fechas, esos días salen con <b>borde discontinuo</b>. En Ajustes → Formularios → Mis solicitudes puedes <b>Apuntar</b> o volver a sacar el <b>PDF</b>.'],
 ['No hay cupo: borrar una solicitud','cupo denegada deniegan rechazan borrar quitar anular solicitud no conceden oficina devolver horas','Ajustes → Formularios → <b>Mis solicitudes</b> → <b>Borrar</b> en esa solicitud. Te dice cuántos servicios tiene apuntados; con «Borrar solicitud y quitar los días» se quitan del calendario, vuelves a tu turno y esas horas <b>vuelven a tu crédito</b>. Si no hiciste solicitud en la app, toca el día → «Quitar lo apuntado».'],
 ['Turno de 8 h','8 horas ocho oficina centralita conducciones grupos mañana tarde 37,5 semanal referencia descanso festivo','Al configurar elige <b>Turno de 8 h</b> y tu puesto. Referencia: <b>37,5 h por semana</b> en cómputo mensual (en Estadísticas → Horas salen los meses). Ausencias: 7,5 h de lunes a viernes; vacaciones en días hábiles. Cada festivo da un <b>descanso festivo</b> y hay <b>DAS</b> (1 por cada 3 servicios en festivo y 1 por cada 6 noches). Oficina y centralita se rellenan solas.'],
+['Descanso semanal y descanso diario','descanso semanal 48 horas ds fin de semana descanso diario once doce horas aviso tarde noche antes','En turno de 8 h el descanso semanal son tus <b>dos días libres seguidos</b> de cada semana: 48 h (OG 11/2014, art. 15). La app <b>avisa</b> (con un borde naranja en el día y una lista bajo el calendario) si una semana no tiene dos libres seguidos, si haces tarde o noche justo antes de esos libres (deben quedar 8 h de descanso, art. 14.1.c) o si entre dos servicios hay menos de 11 h (12 h tras una noche). Son solo avisos: pulsa <b>Aceptar</b> y no vuelve a salir.'],
 ['Pintar varios días (pincel)','pintar pincel varios dias rapido rellenar mes turnos apuntar','Encima del calendario pulsa <b>✎ Pintar</b>, elige un turno (M, T, N, L…) y toca los días. «Borrar» los deja como estaban. Pulsa <b>Hecho</b> al acabar.'],
 ['Horario de un día (6 h, 16 h…)','horario dia cambiar seis dieciseis horas mas menos entrada salida','En turno de 8 h toca el día → <b>Horario de este día</b> → pon entrada y salida → Guardar. Cuenta esas horas y el ICRES se calcula con ese horario. El horario normal de cada turno se cambia en Ajustes → Tipo de turno.'],
 ['Firma con el dedo','firma dedo certificado autofirma fnmt valida legal digital','La firma con el dedo se pone tal cual en «Firma del solicitante», pero es una imagen. Si la unidad la pide con <b>certificado</b>, firma el PDF después con <b>Cliente móvil @firma</b> (Autofirma) o la <b>app de la FNMT</b>, con el certificado instalado en el móvil.'],
@@ -1223,7 +1227,7 @@ function ayDatos(q){
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);return{ti,tx,sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
  ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Solicitud de vacaciones (formulario)','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
- ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
+ ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES y festivos','eur',['ICRES: qué es','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
 const AYRAP=[['cal','¿Qué me toca mañana?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
@@ -1269,6 +1273,29 @@ function atras(){
 }
 addEventListener('popstate',()=>{if(ignorar){ignorar=false;return}centinela=false;atras();if(hojaAbierta||!enCal()){try{history.pushState({c:1},'')}catch(e){}centinela=true}});
 
+/* ===== Descanso semanal (OG 11/2014 art. 15: 48 h seguidas = dos días naturales) y descanso diario (art. 14) — solo 8 h ===== */
+var memoDS={};
+const lunes=n=>n-dow(n);
+const libre8=n=>{const o=db.dias[str(n)];return o==='L'||(!o&&base(n)==='L')};
+function dsSemana(m){if(m in memoDS)return memoDS[m];let r;
+  if(libre8(m+5)&&libre8(m+6))r=[m+5,m+6];
+  else{r=null;for(let i=0;i<6;i++)if(libre8(m+i)&&libre8(m+i+1)){r=[m+i,m+i+1];break}}
+  return memoDS[m]=r}
+const esDS=n=>{const w=dsSemana(lunes(n));return!!w&&w.includes(n)};
+const conAus=m=>[0,1,2,3,4,5,6].some(i=>AUS8.includes(db.dias[str(m+i)]));
+function nocT(T){let x=0;for(let t=T[0];t<T[1];t+=PASO){const h=((t%24)+24)%24;if(h>=22||h<8)x+=PASO}return x>=3}
+function avisos8(a,b){if(!M8())return[];const L=[];
+  for(let m=lunes(a);m<=b;m+=7){const w=dsSemana(m);
+    if(w===null&&!conAus(m))L.push({k:'S'+m,n:m,t:`Semana del ${corta(m)}: no tienes 48 h de descanso seguidas (dos días libres seguidos).`});
+    if(w&&w.length){const f=Math.min(...w),T=tramo(f-1);if(T&&T[1]>f*24-8)L.push({k:'P'+f,n:f-1,t:`${corta(f-1)}: ${TXT[efec(f-1)].toLowerCase()} justo antes de tus libres (descanso semanal): deben quedar 8 h de descanso antes (art. 14.1.c).`})}}
+  for(let d=a-1;d<=b;d++){const T=tramo(d),T2=tramo(d+1);if(!T||!T2)continue;const g=T2[0]-T[1],min=nocT(T)?12:11;
+    if(g<min&&d+1>=a)L.push({k:'D'+(d+1),n:d+1,t:`${corta(d)} → ${corta(d+1)}: solo ${f1(Math.max(0,g))} h de descanso entre servicios (mínimo ${min} h${min===12?' tras una noche':''}).`})}
+  return L.filter(x=>!db.okAv[x.k])}
+function pintarAvisos8(p,u){const box=$('avis8');if(!box)return new Set();const L=M8()?avisos8(p,u):[];
+  box.innerHTML=L.length?`<div class="sc" style="border-color:var(--warn);margin:10px 0 0"><h3 style="font-size:15px;color:var(--warn)">⚠️ Descansos (${L.length})</h3>${L.map(x=>`<div class="lin" style="align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="font-weight:400;font-size:13.5px">${x.t}</span><button class="bt" style="width:auto;min-height:34px;padding:4px 10px;font-size:13px" data-okav="${x.k}">Aceptar</button></div>`).join('')}<div class="fechas">Son avisos: la planificación la hace la unidad. «Aceptar» lo deja apuntado como visto.</div></div>`:'';
+  box.querySelectorAll('[data-okav]').forEach(b=>b.onclick=()=>{db.okAv[b.dataset.okav]=1;guardar();pintarCal()});
+  return new Set(L.map(x=>x.n))}
+
 /* modo pincel: elegir un turno y tocar días */
 let pin=null;
 const pinCods=()=>M8()?[...PU().cod,'L','DF','DAS']:['D','N','L'];
@@ -1280,8 +1307,10 @@ function pintarPin(){const bar=$('pinBar');if(!bar)return;TXT.O=db.puesto==='cen
   bar.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{pin=b.dataset.pc;pintarPin()});
   $('pinFin').onclick=()=>{pin=null;pintarCal()}}
 function pintarDia(n){const d=str(n);if(db.hasta&&n>num(db.hasta))return;
+  const m=lunes(n),antes=M8()?new Set(avisos8(m-1,m+7).map(x=>x.k)):null;
   if(pin==='X'||pin===base(n)){delete db.dias[d];delete db.hdia[d]}else{db.dias[d]=pin;if(!TRAB8.includes(pin))delete db.hdia[d]}
-  guardar();pintarCal()}
+  guardar();pintarCal();
+  if(antes){const nv=avisos8(m-1,m+7).filter(x=>!antes.has(x.k));if(nv.length)aviso('⚠️ '+nv[0].t)}}
 $('mPin').onclick=()=>{pin=pin||pinCods()[0];pintarCal();aviso('Elige un turno y toca los días')};
 
 /* avisos */
