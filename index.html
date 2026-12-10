@@ -287,7 +287,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.0',VFECHA='09/12/2026';
+const VERSION='3.1',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -399,7 +399,7 @@ function cuatri(n){
 
 /* vista */
 let vMes,vAno,eAno,estSub='';
-function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');$('bAju').classList.toggle('sel',id==='vAju');$('bImp').style.display=id==='vCal'?'':'none';$('bAyu').style.display=id==='vImp'?'none':'';window.scrollTo(0,0)}
+function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');$('bAju').classList.toggle('sel',id==='vAju');$('bImp').style.display=id==='vCal'?'':'none';sincNav();$('bAyu').style.display=id==='vImp'?'none':'';window.scrollTo(0,0)}
 const enEst=()=>$('vEst').classList.contains('on');
 function inicio(){ver('vCal');pintarCal()}
 function tema(){
@@ -466,8 +466,8 @@ function pintarCal(){
 
 /* hoja de un día */
 const vel=$('vel');let hojaAbierta=null;
-function abrir(h){hojaAbierta=h;vel.classList.add('on');h.classList.add('on')}
-function cerrar(){if($('vCal').classList.contains('on')&&hojaAbierta&&hojaAbierta.id==='hDia')pintarCal();if(hojaAbierta)hojaAbierta.classList.remove('on');vel.classList.remove('on');hojaAbierta=null}
+function abrir(h){hojaAbierta=h;vel.classList.add('on');h.classList.add('on');sincNav()}
+function cerrar(){if($('vCal').classList.contains('on')&&hojaAbierta&&hojaAbierta.id==='hDia')pintarCal();if(hojaAbierta)hojaAbierta.classList.remove('on');vel.classList.remove('on');hojaAbierta=null;sincNav()}
 vel.onclick=cerrar;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 
@@ -886,7 +886,7 @@ function menuAju(sub){
   <p class="nota" style="text-align:center;margin:14px 0 0">Versión ${VERSION} · ${VFECHA}</p></div>`;
 }
 function abrirAju(sub){
-  sub=sub===true?'copia':(sub||'');const h=$('hAju');if(hojaAbierta)cerrar();ver('vAju');
+  sub=sub===true?'copia':(sub||'');ajSub=sub;const h=$('hAju');if(hojaAbierta)cerrar();ver('vAju');
   h.innerHTML=`${menuAju(sub)}<div class="ajs" data-s="apar">
   <div class="lbl" style="margin-top:0">Tema</div>
   <div class="chips" id="ajTema">${[['auto','Como el móvil'],['claro','Claro'],['gris','Gris'],['negro','Negro']].map(([k,t])=>`<button data-t="${k}" class="${(db.tema||'auto')===k?'sel':''}">${t}</button>`).join('')}</div>
@@ -1122,6 +1122,20 @@ function abrirAyu(){
   $('ayF').onsubmit=e=>{e.preventDefault();const q=$('ayQ').value.trim();if(q)responder(q)};
   inicioL();$('ayC').onclick=cerrar;abrir(h);
 }
+
+/* tecla «atrás» del móvil: un paso atrás dentro de la app (hoja → submenú → menú → calendario) */
+let centinela=false,ignorar=false,ajSub='';
+const enCal=()=>$('vCal').classList.contains('on');
+function sincNav(){setTimeout(()=>{const n=!!hojaAbierta||!enCal();
+  if(n&&!centinela){try{history.pushState({c:1},'')}catch(e){}centinela=true}
+  else if(!n&&centinela){centinela=false;ignorar=true;history.back()}},0)}
+function atras(){
+  if(hojaAbierta){if(hojaAbierta.id==='hAyu'){const v=hojaAbierta.querySelector('#ayL .volver');if(v){v.click();return}}cerrar();return}
+  if($('vAju').classList.contains('on')){if(ajSub){abrirAju('');return}inicio();return}
+  if(enEst()&&estSub){estSub='';pintarEst();return}
+  if(!enCal())inicio();
+}
+addEventListener('popstate',()=>{if(ignorar){ignorar=false;return}centinela=false;atras();sincNav()});
 
 /* avisos */
 let tT;function aviso(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2600)}
