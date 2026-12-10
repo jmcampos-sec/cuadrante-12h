@@ -306,7 +306,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.7.0',VFECHA='09/12/2026';
+const VERSION='3.7.1',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -785,7 +785,7 @@ function pdfListo(file,nombre){
   ${comp?'<button class="bt" id="pdfComp">Compartir (email, WhatsApp…)</button><div style="height:8px"></div>':''}
   <a class="bt" id="pdfDesc" href="${u}" download="${esc(nombre)}" style="text-decoration:none;color:inherit">Descargar PDF</a>
   <div style="height:8px"></div><button class="bt" id="pdfCerrar">Cerrar</button>
-  <p class="nota" style="margin:10px 0 0">Si lo descargas, lo tienes en la carpeta Descargas del móvil para adjuntarlo a un correo.</p></div></div>`;
+  <p class="nota" style="margin:10px 0 0">Si lo descargas, lo tienes en la carpeta Descargas del móvil para adjuntarlo a un correo.${comp?'':' Este navegador no deja compartir archivos: si la descarga no funciona desde la app instalada, ábrela en el navegador (menú ⋮ → «Abrir en…») o usa Chrome.'}</p></div></div>`;
   const fin=()=>{box.innerHTML='';setTimeout(()=>URL.revokeObjectURL(u),60000)};
   if(comp)$('pdfComp').onclick=async()=>{try{await navigator.share({files:[file],title:'Solicitud de vacaciones'});fin();aviso('Solicitud lista')}catch(e){if(e.name!=='AbortError')aviso('No se pudo compartir: usa «Descargar PDF»')}};
   $('pdfDesc').onclick=()=>{setTimeout(()=>{fin();aviso('PDF descargado: '+nombre)},400)};
