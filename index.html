@@ -306,7 +306,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.6.1',VFECHA='09/12/2026';
+const VERSION='3.7.0',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -781,14 +781,34 @@ function pdfListo(file,nombre){
   const u=URL.createObjectURL(file),comp=!!(navigator.canShare&&navigator.canShare({files:[file]}));
   box.innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center"><div class="sc" style="width:100%;max-width:520px;margin:0;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))">
   <h3>📄 PDF listo</h3><p class="nota" style="margin:0 0 12px;overflow-wrap:anywhere">${esc(nombre)}</p>
-  ${comp?'<button class="bt pri" id="pdfComp">Compartir (email, WhatsApp…)</button><div style="height:8px"></div>':''}
-  <a class="bt${comp?'':' pri'}" id="pdfDesc" href="${u}" download="${esc(nombre)}" style="text-decoration:none;color:inherit">Descargar PDF</a>
+  <button class="bt pri" id="pdfVer">Ver PDF</button><div style="height:8px"></div>
+  ${comp?'<button class="bt" id="pdfComp">Compartir (email, WhatsApp…)</button><div style="height:8px"></div>':''}
+  <a class="bt" id="pdfDesc" href="${u}" download="${esc(nombre)}" style="text-decoration:none;color:inherit">Descargar PDF</a>
   <div style="height:8px"></div><button class="bt" id="pdfCerrar">Cerrar</button>
   <p class="nota" style="margin:10px 0 0">Si lo descargas, lo tienes en la carpeta Descargas del móvil para adjuntarlo a un correo.</p></div></div>`;
   const fin=()=>{box.innerHTML='';setTimeout(()=>URL.revokeObjectURL(u),60000)};
   if(comp)$('pdfComp').onclick=async()=>{try{await navigator.share({files:[file],title:'Solicitud de vacaciones'});fin();aviso('Solicitud lista')}catch(e){if(e.name!=='AbortError')aviso('No se pudo compartir: usa «Descargar PDF»')}};
   $('pdfDesc').onclick=()=>{setTimeout(()=>{fin();aviso('PDF descargado: '+nombre)},400)};
   $('pdfCerrar').onclick=fin;
+  $('pdfVer').onclick=()=>verPdf(file);
+}
+/* visor de PDF dentro de la app (pdf.js de Mozilla, se descarga la primera vez que se usa) */
+function cargarPdfJs(){return window.pdfjsLib?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='pdfjs.min.js';sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='pdfjs.worker.min.js';ok()};sc.onerror=ko;document.head.appendChild(sc)})}
+async function verPdf(file){
+  let v=$('pdfVisor');if(!v){v=document.createElement('div');v.id='pdfVisor';document.body.appendChild(v)}
+  v.innerHTML=`<div style="position:fixed;inset:0;background:#2b2b2b;z-index:60;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><b style="flex:1">Vista del PDF</b><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 14px">Ampliar</button><button class="bt pri" id="pvC" style="width:auto;min-height:40px;padding:4px 14px">Cerrar</button></div>
+  <div id="pvCaja" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"><p class="nota" style="color:#ddd;text-align:center">Cargando…</p></div></div>`;
+  $('pvC').onclick=()=>{v.innerHTML=''};
+  try{
+    await cargarPdfJs();
+    const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pg=await pdf.getPage(1);
+    const W=Math.min(innerWidth,900)*2.5,vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/vp0.width});
+    const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.cssText='width:100%;display:block;margin:0 auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)';
+    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    const caja=$('pvCaja');caja.innerHTML='';caja.appendChild(cv);let z=false;
+    $('pvZ').onclick=()=>{z=!z;cv.style.width=z?'220%':'100%';$('pvZ').textContent=z?'Reducir':'Ampliar'};
+  }catch(e){$('pvCaja').innerHTML='<p class="nota" style="color:#ddd;text-align:center">No se pudo mostrar. Abre la app con internet una vez y vuelve a probar, o usa «Descargar PDF».</p>'}
 }
 function cargarPdfLib(){return window.PDFLib?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='pdf-lib.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
 async function crearPdfVac(o){
