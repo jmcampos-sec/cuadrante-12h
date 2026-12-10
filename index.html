@@ -306,7 +306,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.7.1',VFECHA='09/12/2026';
+const VERSION='3.8.0',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -598,6 +598,7 @@ function rango(n,k){
   <p class="sub">${M8()?(k==='B'?'La baja ocupa todos los días del periodo.':'Se apuntan todos los días del periodo; solo gastan los días hábiles (de lunes a viernes no festivos).'):(k==='B'?'La baja ocupa todos los días del periodo.':'Solo se apuntan tus días de servicio; salientes y libres no gastan.')}</p>
   <div class="fila"><label for="rDesde">Desde</label><input type="date" id="rDesde" value="${str(n)}"></div>
   <div class="fila"><label for="rHasta">Hasta</label><input type="date" id="rHasta" value="${str(n)}" min="${str(n)}"></div>
+  ${k==='FS'&&temporadaCerca(n)?(()=>{const x=temporadaCerca(n),f=v=>v.slice(8,10)+'/'+v.slice(5,7);return `<div class="lbl">Turnos de ${x.p} ${x.ano}</div><div class="chips">${x.t.map((t,i)=>`<button type="button" data-tfs="${t[0]}|${t[1]}">${ordT(i)} ${f(t[0])}–${f(t[1])}</button>`).join('')}</div><p class="nota" style="margin:6px 2px 0">Son 3 días seguidos dentro del turno: ajusta «Desde» y «Hasta» si hace falta.</p>`})():''}
   <div class="sc" id="rRes" style="margin:8px 0 12px"></div>
   <div class="m2"><button class="bt" id="rAtras">Atrás</button><button class="bt pri" id="rOk">Apuntar</button></div>
   ${k==='V'?'<div style="height:8px"></div><button class="bt" id="rForm">Apuntar y rellenar la solicitud</button>':''}`;
@@ -625,6 +626,7 @@ function rango(n,k){
     $('rRes').innerHTML=t;return{a,b,L};
   };
   $('rDesde').onchange=act;$('rHasta').onchange=act;$('rHasta').oninput=act;
+  h.querySelectorAll('[data-tfs]').forEach(b=>b.onclick=()=>{const[a]=b.dataset.tfs.split('|');$('rDesde').value=a;$('rHasta').value=str(num(a)+2);h.querySelectorAll('[data-tfs]').forEach(x=>x.classList.toggle('sel',x===b));act()});
   $('rAtras').onclick=()=>abrirDia(n);
   $('rOk').onclick=()=>{const r=act();if(!r)return;if(!r.L.length){aviso('No hay días de servicio en esas fechas');return}
     r.L.forEach(d=>{db.dias[str(d)]=k});guardar();cerrar();pintarCal();
@@ -644,6 +646,16 @@ function lienzoFirma(cv,inicial){
   cv.onpointerup=cv.onpointercancel=()=>{pinta=false};
   return{borrar:()=>{x.clearRect(0,0,cv.width,cv.height);toc=false;bloq=false;cv.classList.remove('bloq')},img:()=>toc?cv.toDataURL('image/png'):null,bloquear:()=>{bloq=true;cv.classList.add('bloq')}};
 }
+/* turnos de fechas señaladas (OG 1/2016 art. 14). Se añaden según los publique la DAO. */
+const TURNOS_FS=[
+ {p:'Navidad',ano:'2026/27',t:[['2026-12-21','2026-12-27'],['2026-12-28','2027-01-03'],['2027-01-04','2027-01-10']]}];
+const ordT=i=>['1.º','2.º','3.º','4.º'][i]||(i+1)+'.º';
+function temporadaCerca(n){for(const x of TURNOS_FS){const a=num(x.t[0][0])-30,b=num(x.t[x.t.length-1][1])+5;if(n>=a&&n<=b)return x}return null}
+/* historial: qué turno se disfrutó en cada temporada (según los días FS apuntados) y prioridad para la próxima */
+function historialFS(per){const H=TURNOS_FS.filter(x=>x.p===per).map(x=>{let i=null;x.t.forEach(([a,b],j)=>{for(let d=num(a);d<=num(b);d++)if(db.dias[str(d)]==='FS'){i=j;break}});return{ano:x.ano,i,n:x.t.length}});
+  if(!H.length)return null;const nt=Math.max(...H.map(h=>h.n)),ult={};H.forEach((h,k)=>{if(h.i!=null)ult[h.i]=k});
+  const desde=[...Array(nt).keys()].map(i=>ult[i]==null?-1:ult[i]),min=Math.min(...desde),pri=desde.map((v,i)=>v===min?i:null).filter(v=>v!=null);
+  return{H,pri}}
 /* turnos de verano (OG 1/2016 art. 9) */
 const TURNOS_V=[['06-15','07-15'],['07-16','08-15'],['08-16','09-15']];
 function esVerano(a,b){const[y]=ymd(a);return a>=num(y+'-06-15')&&b<=num(y+'-09-15')}
@@ -912,6 +924,12 @@ function bloqueDesc(Y,L){const x=calcDesc(Y,L);
   <div class="lin"><span>Generados</span><span>${x.dasG}</span></div><div class="lin"><span>Disfrutados</span><span>${x.dasD}</span></div>
   <div class="lin"><span>Pendientes</span><span style="color:var(--ok)">${x.dasP}</span></div>
   <div class="fechas">Cuenta desde que usas la app${db.desde8?' ('+db.desde8.split('-').reverse().join('/')+')':''} hasta hoy. Un servicio es festivo si tiene 3 h o más festivas o de especial significación; si no, es nocturno si tiene 3 h o más entre las 22:00 y las 06:00. Cada DF o DAS que disfrutes cuenta 7,5 h. Se disfrutan desde el mes siguiente, como mucho 2 al mes.</div></div>`}
+function bloqueHistFS(){
+  const per=[...new Set(TURNOS_FS.map(x=>x.p))];if(!per.length)return'';
+  return `<div class="sc"><h3>Turnos de fechas señaladas</h3>${per.map(p=>{const r=historialFS(p);if(!r)return'';
+    return `<div class="lbl" style="margin:6px 0 4px">${p}</div>${r.H.map(h=>`<div class="lin"><span>${p} ${h.ano}</span><span>${h.i==null?'<span style="color:var(--muted);font-weight:400">sin apuntar</span>':ordT(h.i)+' turno'}</span></div>`).join('')}
+    <div class="fechas">Próxima vez, más prioridad en: <b>${r.pri.map(i=>ordT(i)+' turno').join(' o ')}</b> (el que más tiempo llevas sin disfrutar). Solo es una recomendación.</div>`}).join('')}
+  <div class="fechas">Según la OG 1/2016 (art. 14.3), si coinciden peticiones tiene prioridad quien lleve más tiempo sin disfrutar ese turno; después, la antigüedad. Semana Santa y Navidad van por separado. La app lo saca de tus días FS apuntados.</div></div>`}
 function bloqueIcres(Y){
   const hoy=hoyN();let tot=0,fil='';
   for(let i=0;i<12;i++){const m=(1+i)%12,y=m===0?Y+1:Y,r=icresMes(y,m);tot+=r.tot;
@@ -959,7 +977,7 @@ function pintarEst(){
     ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${f1(q)} h${q>0?' → '+servDe(q)+(servDe(q)===1?' servicio':' servicios'):''}</span></div>`:''}
     ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}</div>`;
   };
-  const P={};P.cred=bloque('V',1)+bloque('AP',1)+bloque('FS',1);P.bajas=bloque('P',0)+`<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
+  const P={};P.cred=bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloqueHistFS();P.bajas=bloque('P',0)+`<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
    <div class="lin"><span>Días de baja</span><span>${L.B.length}</span></div>
    ${M8()?`<div class="lin"><span>Horas computadas</span><span>${f1(L.B.reduce((x,d)=>x+(dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0))} h</span></div>`:`<div class="lin"><span>Servicios que tocaban</span><span>${bajaSv}</span></div>
    <div class="lin"><span>Horas computadas</span><span>${bajaSv*12} h</span></div>`}
@@ -1259,6 +1277,7 @@ const AYUDA=[
 ['No hay cupo: borrar una solicitud','cupo denegada deniegan rechazan borrar quitar anular solicitud no conceden oficina devolver horas','Ajustes → Formularios → <b>Mis solicitudes</b> → <b>Borrar</b> en esa solicitud. Te dice cuántos servicios tiene apuntados; con «Borrar solicitud y quitar los días» se quitan del calendario, vuelves a tu turno y esas horas <b>vuelven a tu crédito</b>. Si no hiciste solicitud en la app, toca el día → «Quitar lo apuntado».'],
 ['Turno de 8 h','8 horas ocho oficina centralita conducciones grupos mañana tarde 37,5 semanal referencia descanso festivo','Al configurar elige <b>Turno de 8 h</b> y tu puesto. Referencia: <b>37,5 h por semana</b> en cómputo mensual (en Estadísticas → Horas salen los meses). Ausencias: 7,5 h de lunes a viernes; vacaciones en días hábiles. Cada festivo da un <b>descanso festivo</b> y hay <b>DAS</b> (1 por cada 3 servicios en festivo y 1 por cada 6 noches). Oficina y centralita se rellenan solas.'],
 ['Descanso semanal y descanso diario','descanso semanal 48 horas ds fin de semana descanso diario once doce horas aviso tarde noche antes','En turno de 8 h el descanso semanal son tus <b>dos días libres seguidos</b> de cada semana: 48 h (OG 11/2014, art. 15). La app <b>avisa</b> (con un borde naranja en el día y una lista bajo el calendario) si una semana no tiene dos libres seguidos, si haces tarde o noche justo antes de esos libres (deben quedar 8 h de descanso, art. 14.1.c) o si entre dos servicios hay menos de 11 h (12 h tras una noche). Son solo avisos: pulsa <b>Aceptar</b> y no vuelve a salir.'],
+['Turnos de Navidad y Semana Santa','navidad semana santa turnos fechas senaladas fs prioridad historial que turno me toca recomendacion','Al apuntar <b>Fechas señaladas</b> en esas fechas salen botones con los turnos (Navidad 2026/27: 1.º 21–27/12, 2.º 28/12–3/1, 3.º 4–10/1). En Estadísticas → Vacaciones, AP y fechas verás qué turno disfrutaste cada año y en cuál tienes más prioridad la próxima vez (OG 1/2016 art. 14.3). Es solo una recomendación.'],
 ['Pintar varios días (pincel)','pintar pincel varios dias rapido rellenar mes turnos apuntar','Encima del calendario pulsa <b>✎ Pintar</b>, elige un turno (M, T, N, L…) y toca los días. «Borrar» los deja como estaban. Pulsa <b>Hecho</b> al acabar.'],
 ['Doblete y saliente (8 h)','doblete mañana y noche mn dos turnos mismo dia saliente despues noche','Para hacer <b>mañana y noche el mismo día</b> elige <b>MN</b> (en el pincel o tocando el día): cuenta las dos (16 h) y el ICRES se calcula con cada tramo. Después de una noche, el día siguiente sale solo como <b>S (saliente)</b> si no tiene nada pintado; el saliente no cuenta como libre para el descanso semanal.'],
 ['Horario de un día (6 h, 16 h…)','horario dia cambiar seis dieciseis horas mas menos entrada salida','En turno de 8 h toca el día → <b>Horario de este día</b> → pon entrada y salida → Guardar. Cuenta esas horas y el ICRES se calcula con ese horario. El horario normal de cada turno se cambia en Ajustes → Tipo de turno.'],
@@ -1308,7 +1327,7 @@ function ayDatos(q){
   return null}
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);return{ti,tx,sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
- ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
+ ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Turnos de Navidad y Semana Santa','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
  ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES y festivos','eur',['ICRES: qué es','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
