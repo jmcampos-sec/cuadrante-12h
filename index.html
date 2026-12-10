@@ -26,7 +26,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
-.app{max-width:520px;margin:0 auto;padding:10px 12px 28px}
+.app{max-width:520px;margin:0 auto;padding:10px 12px 90px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .top{display:flex;align-items:center;gap:6px;padding:4px 2px 10px}
@@ -69,6 +69,16 @@ button{cursor:pointer;border:0;background:none}
 .firma{width:100%;height:150px;background:#fff;border:1px dashed var(--line);border-radius:10px;touch-action:none;display:block}
 .ftxt{width:100%;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px}
 .firma.bloq{border-style:solid;opacity:.92}.fnota{font-size:12px;color:var(--muted);margin-top:4px}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.gt{margin:16px 4px 8px;font-size:16px;font-weight:650}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 14px}
+.row{display:flex;width:100%;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px;text-align:left;color:var(--ink);min-height:52px}
+.grp>.row:last-child{border-bottom:0}.row span{flex:1}.row small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.row .ar{color:var(--acc)}.row.peli,.row.peli .ar{color:var(--bad)}
+.volver{display:flex;align-items:center;gap:6px;color:var(--acc);font-weight:600;font-size:15px;padding:4px 2px;min-height:40px}
+.volver .ic{width:20px;height:20px}
+.subt{font-size:18px;font-weight:650;margin:2px 2px 10px}
+.ajs{display:block}
 .c.sol{outline:2px dashed var(--Vi);outline-offset:-3px}
 .ayb{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--card);font-size:24px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:15}
 .sinconf .ayb{display:none}
@@ -211,6 +221,9 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
   <div class="papel-caja"><div class="papel" id="papel"></div></div>
 </section>
 
+<!-- Ajustes -->
+<section class="vista" id="vAju"><div id="hAju"></div></section>
+
 <!-- Estadísticas -->
 <section class="vista" id="vEst">
   <h2 style="font-size:18px;margin:2px 2px 10px">Estadísticas</h2>
@@ -220,11 +233,31 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
     <button class="ib" id="eSig" aria-label="Año siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
   </div>
   <div id="eCont"></div>
-  <p class="nota">Cada servicio de 12 h que dejas de hacer gasta 12 h. El crédito lo pones tú en horas; si lo dejas vacío, solo se ve lo gastado. La baja no gasta crédito: cuenta como horas hechas.</p>
+  <p class="nota" id="eNota">Cada servicio de 12 h que dejas de hacer gasta 12 h. El crédito lo pones tú en horas; si lo dejas vacío, solo se ve lo gastado. La baja no gasta crédito: cuenta como horas hechas.</p>
 </section>
 
 </div>
 
+<svg style="display:none" aria-hidden="true"><defs>
+<symbol id="i-arr" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-clk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M3 20h18M6 20a6 6 0 0 1 12 0M12 8V5M5.6 10.6 3.5 8.5M18.4 10.6l2.1-2.1"/></symbol>
+<symbol id="i-eur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15 8.6a4 4 0 1 0 0 6.8M7.5 11h5M7.5 13.2h5"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h4"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/></symbol>
+<symbol id="i-pal" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.6-1 1.2-1.9-.5-1 .1-2.1 1.3-2.1H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9.5-8.5-9.5z"/><circle cx="8" cy="11" r=".8"/><circle cx="11" cy="7.5" r=".8"/><circle cx="15.5" cy="8.5" r=".8"/></symbol>
+<symbol id="i-med" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M9 13.7 7.5 21l4.5-2.5 4.5 2.5-1.5-7.3"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M8.5 16.5c1.5-2.5 2.5.5 4-1.5s1.5.5 3 0"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h2M12 14h2M8 17h2"/></symbol>
+<symbol id="i-prn" viewBox="0 0 24 24"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M7 14h10v6.5H7z"/></symbol>
+<symbol id="i-cld" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a4 4 0 0 1 0 10"/><path d="M12 12v8M9 15l3-3 3 3"/></symbol>
+<symbol id="i-phn" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-trs" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
+<symbol id="i-sw" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+<symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.5a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.5v.4M12 16.8h.01"/></symbol>
+<symbol id="i-srch" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+</defs></svg>
 <div class="vel" id="vel"></div>
 <div class="hoja" id="hDia" role="dialog" aria-modal="true" aria-labelledby="hdTit"></div>
 <div class="hoja" id="hConf" role="dialog" aria-modal="true" aria-labelledby="aTit"><div class="asa"></div>
@@ -249,13 +282,12 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 <div class="hoja" id="hForm" role="dialog" aria-modal="true" aria-label="Solicitud de vacaciones"></div>
 <div class="hoja" id="hAyu" role="dialog" aria-modal="true" aria-label="Ayudante"></div>
 <button class="ayb" id="bAyu" aria-label="Ayudante: pregúntame lo que quieras">?</button>
-<div class="hoja" id="hAju" role="dialog" aria-modal="true" aria-label="Ajustes"></div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fImp" accept=".json,application/json,text/plain" hidden>
 
 <script>
 {
-const VERSION='2.9',VFECHA='09/12/2026';
+const VERSION='3.0',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -366,8 +398,8 @@ function cuatri(n){
 }
 
 /* vista */
-let vMes,vAno,eAno;
-function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');$('bImp').style.display=id==='vCal'?'':'none';$('bAyu').style.display=id==='vImp'?'none':'';window.scrollTo(0,0)}
+let vMes,vAno,eAno,estSub='';
+function ver(id){for(const v of document.querySelectorAll('.vista'))v.classList.toggle('on',v.id===id);$('bEst').classList.toggle('sel',id==='vEst');$('bAju').classList.toggle('sel',id==='vAju');$('bImp').style.display=id==='vCal'?'':'none';$('bAyu').style.display=id==='vImp'?'none':'';window.scrollTo(0,0)}
 const enEst=()=>$('vEst').classList.contains('on');
 function inicio(){ver('vCal');pintarCal()}
 function tema(){
@@ -610,10 +642,10 @@ function borrarSol(r){
   <button class="bt peli" id="bsSi">${L.length?'Borrar solicitud y quitar los días':'Borrar solicitud'}</button>
   ${L.length?'<div style="height:8px"></div><button class="bt" id="bsSolo">Borrar solo la solicitud (dejar los días)</button>':''}
   <div style="height:8px"></div><button class="bt" id="bsNo">Cancelar</button>`;
-  const fin=t=>{db.solic=db.solic.filter(x=>x!==r);guardar();pintarCal();if(enEst())pintarEst();cerrar();aviso(t);setTimeout(()=>abrirAju(),260)};
+  const fin=t=>{db.solic=db.solic.filter(x=>x!==r);guardar();pintarCal();if(enEst())pintarEst();cerrar();aviso(t);setTimeout(()=>abrirAju('form'),260)};
   $('bsSi').onclick=()=>{L.forEach(d=>{delete db.dias[str(d)]});fin(L.length?`Solicitud borrada · ${L.length} ${L.length===1?'servicio quitado':'servicios quitados'} · +${L.length*12} h de crédito`:'Solicitud borrada')};
   if($('bsSolo'))$('bsSolo').onclick=()=>fin('Solicitud borrada (los días siguen apuntados)');
-  $('bsNo').onclick=()=>{cerrar();setTimeout(()=>abrirAju(),260)};
+  $('bsNo').onclick=()=>{cerrar();setTimeout(()=>abrirAju('form'),260)};
   cerrar();setTimeout(()=>abrir(h),260);
 }
 function nombreSol(r,P){
@@ -701,7 +733,7 @@ function bloqueCuatris(Y){
    <div class="lin" style="color:var(--muted)"><span>Trabajadas</span><span style="font-weight:500">${f1(tR)} h</span></div>
    <div class="lin" style="color:var(--muted)"><span>Deducibles</span><span style="font-weight:500">${f1(tC-tR)} h</span></div>
    <div class="fechas">Solo las computadas se comparan con las exigidas: los días deducibles cuentan como hechos para llegar. Incluye lo previsto del cuadrante hasta el 31 de enero.</div></div>
-  <div class="lbl">Créditos y bajas</div>`;
+`;
 }
 function bloqueIcres(Y){
   const hoy=hoyN();let tot=0,fil='';
@@ -743,19 +775,36 @@ function pintarEst(){
     ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${f1(q)} h${q>0?' → '+servDe(q)+(servDe(q)===1?' servicio':' servicios'):''}</span></div>`:''}
     ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}</div>`;
   };
-  $('eCont').innerHTML=bloqueCuatris(eAno)+bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloque('P',0)+
-  `<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
+  const P={};P.cred=bloque('V',1)+bloque('AP',1)+bloque('FS',1);P.bajas=bloque('P',0)+`<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
    <div class="lin"><span>Días de baja</span><span>${L.B.length}</span></div>
    <div class="lin"><span>Servicios que tocaban</span><span>${bajaSv}</span></div>
    <div class="lin"><span>Horas computadas</span><span>${bajaSv*12} h</span></div>
-   ${L.B.length?`<div class="fechas">${rangos(L.B)}</div>`:''}</div>
-   <div class="sc"><h3>Hasta hoy en este año</h3>
+   ${L.B.length?`<div class="fechas">${rangos(L.B)}</div>`:''}</div>`;
+  P.horas=bloqueCuatris(eAno)+`<div class="sc"><h3>Hasta hoy en este año</h3>
    <div class="lin"><span>Servicios hechos</span><span>${sv}</span></div>
    <div class="lin"><span>Noches</span><span>${no}</span></div>
    <div class="lin"><span>Horas computadas</span><span>${f1(suma(a,Math.min(b,hoy)))} h</span></div>
    <div class="lin" style="color:var(--muted)"><span>Trabajadas</span><span style="font-weight:500">${f1(sumaReal(a,Math.min(b,hoy)))} h</span></div>
    <div class="lin" style="color:var(--muted)"><span>Deducibles</span><span style="font-weight:500">${f1(suma(a,Math.min(b,hoy))-sumaReal(a,Math.min(b,hoy)))} h</span></div>
-   <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`+bloqueIcres(eAno)+bloqueNotas(a,b);
+   <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`;
+  P.icres=bloqueIcres(eAno);P.notas=bloqueNotas(a,b);
+  const EST={horas:'Horas y cuatrimestres',cred:'Vacaciones, AP y fechas',bajas:'Bajas y permisos',icres:'ICRES por meses',notas:'Notas'};
+  let html;
+  if(estSub)html=`<button class="volver" data-eg="">${IC('back')}Estadísticas</button><h2 class="subt">${EST[estSub]}</h2>`+P[estSub];
+  else{
+    let tC=0,tQ=0;[mk(eAno,2,15),mk(eAno,6,15),mk(eAno,10,15)].forEach(r=>{const c=cuatri(r);tC+=suma(c.a,c.b);tQ+=c.req});
+    const dq=tC-tQ,qd=['V','AP','FS'].map(k=>{const c=credito(eAno,k);return c?servDe(c-L[k].length*12):null});
+    let ti=0;for(let i=0;i<12;i++){const m=(1+i)%12;ti+=icresMes(m===0?eAno+1:eAno,m).tot}
+    const nn=Object.keys(db.notas).filter(f=>{const n=num(f);return n>=a&&n<=b}).length;
+    html=`<div class="grp">
+    ${fila_('clk','Horas y cuatrimestres',`año: ${dq>0?'+':''}${f1(dq)} h sobre ${tQ} h`,'data-eg="horas"')}
+    ${fila_('sun','Vacaciones, AP y fechas',qd.some(x=>x!=null)?'quedan '+[['V',qd[0]],['AP',qd[1]],['FS',qd[2]]].filter(x=>x[1]!=null).map(([k,v])=>`${k} ${v}`).join(' · ')+' servicios':`gastado ${L.V.length+L.AP.length+L.FS.length} servicios`,'data-eg="cred"')}
+    ${fila_('bed','Bajas y permisos',`${L.B.length} ${L.B.length===1?'día':'días'} de baja · ${L.P.length} ${L.P.length===1?'permiso':'permisos'}`,'data-eg="bajas"')}
+    ${fila_('eur','ICRES por meses',`≈ ${eur(ti)} en el año`,'data-eg="icres"')}
+    ${fila_('note','Notas',`${nn} ${nn===1?'nota':'notas'}`,'data-eg="notas"')}</div>`;
+  }
+  $('eCont').innerHTML=html;$('eNota').style.display=estSub==='cred'?'':'none';
+  $('eCont').querySelectorAll('[data-eg]').forEach(x=>x.onclick=()=>{estSub=x.dataset.eg;pintarEst();window.scrollTo(0,0)});
   $('eCont').querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{
     const v=parseFloat(i.value.replace(',','.'));db.cred[eAno]=db.cred[eAno]||{};
     if(isNaN(v)||v<=0)delete db.cred[eAno][i.dataset.k];else db.cred[eAno][i.dataset.k]=v;
@@ -815,16 +864,38 @@ function pintarAnt(){
     $('antSi').onclick=()=>{db.antig=o;guardar();delete $('ajAnt').dataset.ed;pintarAnt();aviso('Antigüedad guardada')};
   };
 }
-function abrirAju(irCopia){
-  const h=$('hAju');
-  h.innerHTML=`<div class="asa"></div><h2>Ajustes</h2>
-  <div class="lbl">Tema</div>
+const IC=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+const fila_=(ic,t,sm,attr,cl)=>`<button class="row${cl?' '+cl:''}" ${attr}>${IC(ic)}<span>${t}${sm?`<small>${sm}</small>`:''}</span><svg class="ic ar"><use href="#i-arr"/></svg></button>`;
+const AJT={apar:'Apariencia',antig:'Antigüedad y empleo',form:'Formularios y firma',imp:'Hoja impresa',cuad:'Cuadrante generado',copia:'Copia de seguridad',inst:'Instalar en el móvil',borrar:'Borrar mis datos'};
+function menuAju(sub){
+  if(sub)return `<button class="volver" data-go="">${IC('back')}Ajustes</button><h2 class="subt">${AJT[sub]}</h2>`;
+  const t=antigEn(hoyN()),emp=(EMPLEOS.find(e=>e[0]===(db.empleo||'gc'))||EMPLEOS[0])[1],ns=(db.solic||[]).length;
+  return `<div class="ajs" data-s=""><h2 class="subt">Ajustes</h2>
+  <div class="gt">Mi turno</div><div class="grp">
+  ${fila_('cal','Cuadrante generado',db.hasta?'hasta el '+db.hasta.split('-').reverse().join('/'):'','data-go="cuad"')}
+  ${fila_('sw','He cambiado de turno','rehacer desde un día','id="ajMFase"')}
+  ${fila_('med','Antigüedad y empleo',(t?t.a+' años · ':'')+emp.toLowerCase(),'data-go="antig"')}</div>
+  <div class="gt">Documentos</div><div class="grp">
+  ${fila_('doc','Formularios y firma',ns?ns+(ns===1?' solicitud':' solicitudes'):'solicitud de vacaciones','data-go="form"')}
+  ${fila_('prn','Hoja impresa',db.impNom||'','data-go="imp"')}</div>
+  <div class="gt">Configuración</div><div class="grp">
+  ${fila_('pal','Apariencia',{auto:'como el móvil',claro:'claro',gris:'gris',negro:'negro'}[db.tema||'auto'],'data-go="apar"')}
+  ${fila_('cld','Copia de seguridad',db.copia?'última: '+db.copia.split('-').reverse().join('/'):'aún no has hecho ninguna','data-go="copia"')}
+  ${fila_('phn','Instalar en el móvil','','data-go="inst"')}</div>
+  <div class="gt">Mis datos</div><div class="grp">${fila_('trs','Borrar todos mis datos','','data-go="borrar"','peli')}</div>
+  <p class="nota" style="text-align:center;margin:14px 0 0">Versión ${VERSION} · ${VFECHA}</p></div>`;
+}
+function abrirAju(sub){
+  sub=sub===true?'copia':(sub||'');const h=$('hAju');if(hojaAbierta)cerrar();ver('vAju');
+  h.innerHTML=`${menuAju(sub)}<div class="ajs" data-s="apar">
+  <div class="lbl" style="margin-top:0">Tema</div>
   <div class="chips" id="ajTema">${[['auto','Como el móvil'],['claro','Claro'],['gris','Gris'],['negro','Negro']].map(([k,t])=>`<button data-t="${k}" class="${(db.tema||'auto')===k?'sel':''}">${t}</button>`).join('')}</div>
-  <div class="fila"><label for="ajEmp">Empleo (para el plus de Nochebuena y Nochevieja)</label><select id="ajEmp" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;max-width:52%">${EMPLEOS.map(([k,t,v])=>`<option value="${k}" ${(db.empleo||'gc')===k?'selected':''}>${t} · ${v} €</option>`).join('')}</select></div>
-  <div class="sep"></div><h2 style="font-size:16px">Antigüedad</h2>
+  </div><div class="ajs" data-s="antig">
+  <div class="fila" style="margin-top:0"><label for="ajEmp">Empleo (para el plus de Nochebuena y Nochevieja)</label><select id="ajEmp" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;max-width:52%">${EMPLEOS.map(([k,t,v])=>`<option value="${k}" ${(db.empleo||'gc')===k?'selected':''}>${t} · ${v} €</option>`).join('')}</select></div>
+  <div class="lbl">Antigüedad</div>
   <div id="ajAnt"></div>
-  <div class="sep"></div><h2 style="font-size:16px">Formularios</h2>
-  <p class="nota">Tus datos para la solicitud de vacaciones. Se guardan solo en este móvil.</p>
+  </div><div class="ajs" data-s="form">
+  <p class="nota" style="margin-top:0">Tus datos para la solicitud de vacaciones. Se guardan solo en este móvil.</p>
   ${[['nom','Apellidos y nombre'],['emp','Empleo'],['tip','TIP'],['uni','Unidad'],['loc','Localización (teléfono, domicilio)']].map(([k,t])=>`<input class="ftxt pf" data-k="${k}" placeholder="${t}" aria-label="${t}" value="${esc((db.perfil||{})[k]||'')}" style="margin-top:6px">`).join('')}
   <div class="lbl">Mi firma (se pone sola en las solicitudes)</div><canvas class="firma" id="ajFirma"></canvas>
   <div class="fnota" id="ajFN"></div><div class="m2" style="margin-top:6px"><button class="bt" id="ajFB">Borrar</button><button class="bt pri" id="ajFG">Guardar firma</button></div><div id="ajFC"></div>
@@ -836,29 +907,31 @@ function abrirAju(irCopia){
     return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400">${B?'Verano':r.tipo} · ${esc(per)}<br><small class="nota">Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${pend?' · <span style="color:var(--warn)">pendiente de concesión</span>':`${B?' · concedida la '+(r.conc+1)+'.ª':''}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:' · apuntada ✓'}`}</small>
     ${pend?`<span style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><small class="nota">Me han dado:</small>${r.filas.map((f,i)=>f[0]?`<button class="bt" style="${bs}" data-sc="${r.id}:${i}">${i+1}.ª</button>`:'').join('')}</span>`:''}</span>
     <span style="display:flex;gap:6px">${fl?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sa="${r.id}">Apuntar</button>`:''}<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sd="${r.id}">PDF</button><button class="bt peli" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sb="${r.id}">Borrar</button></span></div>`}).join(''):'<p class="nota" style="margin:0">Aún no has hecho ninguna.</p>'}
-  <div class="sep"></div>
-  <div class="lbl">Datos para la hoja impresa (opcional)</div>
+  </div><div class="ajs" data-s="imp">
+  <div class="lbl" style="margin-top:0">Datos para la hoja impresa (opcional)</div>
   <div class="fila" style="margin-top:0"><label for="ajNom">Nombre</label><input type="text" id="ajNom" value="${esc(db.impNom||'')}" placeholder="Nombre y apellidos" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
   <div class="fila"><label for="ajUni">Unidad</label><input type="text" id="ajUni" value="${esc(db.impUni||'')}" placeholder="Unidad o destino" style="background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;min-height:44px;width:60%"></div>
   <div class="fila"><label for="ajBN">Imprimir en blanco y negro</label><input type="checkbox" id="ajBN" ${db.impBN?'checked':''} style="width:24px;height:24px"></div>
-  <div class="fila"><label for="ajHasta">Cuadrante generado hasta</label><input type="date" id="ajHasta" value="${db.hasta||''}"></div>
+  </div><div class="ajs" data-s="cuad">
+  <div class="fila" style="margin-top:0"><label for="ajHasta">Cuadrante generado hasta</label><input type="date" id="ajHasta" value="${db.hasta||''}"></div>
   <button class="bt" id="ajFase">He cambiado de turno (rehacer desde un día)</button>
-  <div class="sep" id="ajCopiaSec"></div>
-  <h2 style="font-size:16px">Copia de seguridad</h2>
-  <p class="nota">Tus datos solo están en este móvil. Guarda una copia de vez en cuando y siempre antes de cambiar de teléfono.${db.copia?' Última copia: <b>'+corta(num(db.copia))+'/'+db.copia.slice(0,4)+'</b>.':''}</p>
+  </div><div class="ajs" data-s="copia" id="ajCopiaSec">
+  <p class="nota" style="margin-top:0">Tus datos solo están en este móvil. Guarda una copia de vez en cuando y siempre antes de cambiar de teléfono.${db.copia?' Última copia: <b>'+corta(num(db.copia))+'/'+db.copia.slice(0,4)+'</b>.':''}</p>
   ${enMarco?'<p class="nota">Pulsa «Copiar copia» y pégala donde quieras guardarla: un chat de WhatsApp contigo mismo, Notas o un correo.</p><button class="bt pri" id="ajCopiar">Copiar copia</button>':'<div class="m2"><button class="bt pri" id="ajGuardar">Guardar archivo</button><button class="bt" id="ajCopiar">Copiar texto</button></div>'}
   <div style="height:8px"></div>
   <div class="m2"><button class="bt" id="ajAbrir">Restaurar archivo</button><button class="bt" id="ajPegar">Restaurar texto</button></div>
   <div id="ajRest" style="display:none;margin-top:8px"><p class="nota" style="margin:0 0 6px">Pega aquí el texto de una copia que guardaste antes y pulsa Restaurar.</p><textarea id="ajTxt" placeholder="Pega aquí tu copia"></textarea><div style="height:8px"></div><button class="bt pri" id="ajRestOk">Restaurar</button></div>
   <div id="ajVer" style="display:none;margin-top:8px"><p class="nota" style="margin:0 0 6px">No se pudo copiar solo. Mantén pulsado el texto, «Seleccionar todo» y «Copiar».</p><textarea id="ajVerTxt" readonly></textarea></div>
   <div id="ajConf"></div>
-  <div class="sep"></div>
-  <h2 style="font-size:16px">Instalar en el móvil</h2>
-  <p class="nota"><b>iPhone</b> (Safari): botón Compartir → «Añadir a pantalla de inicio».<br><b>Android</b> (Chrome): menú ⋮ → «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
-  <div class="sep"></div>
+  </div><div class="ajs" data-s="inst">
+  <p class="nota" style="margin-top:0"><b>iPhone</b> (Safari): botón Compartir → «Añadir a pantalla de inicio».<br><b>Android</b> (Chrome): menú ⋮ → «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
+  </div><div class="ajs" data-s="borrar">
+  <p class="nota" style="margin-top:0">Borra el cuadrante, lo apuntado, las notas, las solicitudes y los créditos de este móvil. Haz antes una copia de seguridad.</p>
   <div id="ajBorrarZona"><button class="bt peli" id="ajBorrar">Borrar todos mis datos</button></div>
-  <div style="height:8px"></div><button class="bt" id="ajCerrar">Cerrar</button>
-  <p class="nota" style="text-align:center;margin:12px 0 0">Versión ${VERSION} · ${VFECHA}</p>`;
+  </div><button id="ajCerrar" hidden></button>`;
+  h.querySelectorAll('.ajs').forEach(x=>x.style.display=x.dataset.s===sub?'':'none');
+  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{abrirAju(b.dataset.go);window.scrollTo(0,0)});
+  if($('ajMFase'))$('ajMFase').onclick=()=>asistente(true);
   h.querySelectorAll('#ajTema button').forEach(b=>b.onclick=()=>{db.tema=b.dataset.t;guardar();tema();h.querySelectorAll('#ajTema button').forEach(x=>x.classList.toggle('sel',x===b))});
   $('ajHasta').onchange=e=>{if(e.target.value){db.hasta=e.target.value;guardar();pintarCal();aviso('Cuadrante hasta el '+corta(num(db.hasta))+'/'+db.hasta.slice(0,4))}};
   h.querySelectorAll('.pf').forEach(i=>i.onchange=()=>{db.perfil=db.perfil||{};db.perfil[i.dataset.k]=i.value.trim();guardar()});
@@ -871,9 +944,9 @@ function abrirAju(irCopia){
     $('fcSi').onclick=()=>{AF.borrar();delete db.firma;guardar();$('ajFC').innerHTML='';fEst();aviso('Firma borrada')};
   };
   $('ajFG').onclick=()=>{const im=AF.img();if(!im){aviso('Firma primero en el recuadro');return}db.firma=im;guardar();AF.bloquear();fEst();aviso('Firma guardada')};
-  h.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const r=db.solic.find(x=>x.id==b.dataset.sa);const c=apuntarSol(r);aviso(`${c} ${c===1?'servicio apuntado':'servicios apuntados'}`);abrirAju(true)});
+  h.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const r=db.solic.find(x=>x.id==b.dataset.sa);const c=apuntarSol(r);aviso(`${c} ${c===1?'servicio apuntado':'servicios apuntados'}`);abrirAju('form')});
   h.querySelectorAll('[data-sd]').forEach(b=>b.onclick=async()=>{const r=db.solic.find(x=>x.id==b.dataset.sd);try{await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF')}});
-  h.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const[id,i]=b.dataset.sc.split(':'),r=db.solic.find(x=>x.id==id);r.conc=+i;const c=apuntarSol(r);aviso(`Turno ${+i+1}.º concedido: ${c} ${c===1?'servicio apuntado':'servicios apuntados'}`);abrirAju(true)});
+  h.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const[id,i]=b.dataset.sc.split(':'),r=db.solic.find(x=>x.id==id);r.conc=+i;const c=apuntarSol(r);aviso(`Turno ${+i+1}.º concedido: ${c} ${c===1?'servicio apuntado':'servicios apuntados'}`);abrirAju('form')});
   h.querySelectorAll('[data-sb]').forEach(b=>b.onclick=()=>borrarSol(db.solic.find(x=>x.id==b.dataset.sb)));
   $('ajSol').onclick=()=>{cerrar();setTimeout(()=>abrirForm(null,null),250)};
   pintarAnt();
@@ -888,10 +961,8 @@ function abrirAju(irCopia){
   $('ajPegar').onclick=()=>{$('ajRest').style.display='block';$('ajTxt').focus()};
   $('ajRestOk').onclick=()=>{const t=$('ajTxt').value.trim();if(!t){aviso('Primero pega el texto de la copia');$('ajTxt').focus();return}restaurar(t)};
   $('ajBorrar').onclick=()=>{$('ajBorrarZona').innerHTML=`<p class="nota">Se borra el cuadrante, lo apuntado y los créditos de este móvil. No se puede deshacer.</p><div class="m2"><button class="bt" id="bNo">Cancelar</button><button class="bt peli" id="bSi">Borrar</button></div>`;
-    $('bNo').onclick=()=>abrirAju();$('bSi').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}mem=null;db={v:1,seg:[],hasta:null,tema:db.tema,dias:{},horas:{},notas:{},cred:{},copia:null};cerrar();arrancar()}};
+    $('bNo').onclick=()=>abrirAju('borrar');$('bSi').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}mem=null;db={v:1,seg:[],hasta:null,tema:db.tema,dias:{},horas:{},notas:{},cred:{},copia:null};cerrar();arrancar()}};
   $('ajCerrar').onclick=cerrar;
-  abrir(h);
-  if(irCopia)setTimeout(()=>$('ajCopiaSec').scrollIntoView({behavior:'smooth'}),250);
 }
 $('fImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restaurar(String(r.result));r.readAsText(f);e.target.value=''};
 
@@ -1018,18 +1089,38 @@ function ayDatos(q){
   if(/baja/.test(s)&&/cuant|llevo|dias/.test(s)){const Y=anoServ(h);let d=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]==='B')d++;return `Días de baja en el año ${Y}–${Y+1}: <b>${d}</b>.`}
   return null}
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);return{ti,tx,sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,3)}
+const AYCAT=[
+ ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Solicitud de vacaciones (formulario)','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
+ ['hor','Horas, turnos y bajas','clk',['Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
+ ['icr','ICRES y festivos','eur',['ICRES: qué es','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
+ ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
+const AYRAP=[['cal','¿Qué me toca mañana?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
 function abrirAyu(){
   const h=$('hAyu');
-  h.innerHTML=`<div class="asa"></div><h2>Ayudante</h2><p class="sub">Escribe tu duda. También sé contestar con tus datos.</p>
-  <form id="ayF"><input class="ftxt" id="ayQ" placeholder="Ej.: qué me toca el 24, cuántas horas llevo" autocomplete="off" enterkeyhint="search"></form>
-  <div class="ay-s">${['¿Qué me toca mañana?','¿Cuántas horas llevo?','¿Cuánto ICRES este mes?','¿Cómo pido vacaciones?','¿Cuántas horas cuenta la baja?','Próximos libres'].map(x=>`<button type="button">${x}</button>`).join('')}</div>
-  <div class="ay-r" id="ayR"></div><div style="height:10px"></div><button class="bt" id="ayC">Cerrar</button>`;
-  const responder=q=>{let html='';try{const d=ayDatos(q);if(d)html+=`<div class="ay-a">${d}</div>`}catch(e){}
+  h.innerHTML=`<div class="asa"></div><h2>Ayudante</h2>
+  <form id="ayF" style="position:relative;margin-top:8px"><input class="ftxt" id="ayQ" placeholder="¿En qué te ayudo?" autocomplete="off" enterkeyhint="search" style="padding-right:46px;border-radius:14px;min-height:50px"><button type="submit" aria-label="Buscar" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;color:var(--muted)">${IC('srch')}</button></form>
+  <div class="ay-r" id="ayR"></div><div id="ayL"></div>
+  <div style="height:12px"></div><button class="bt" id="ayC">Cerrar</button>`;
+  const L=$('ayL'),R_=$('ayR');
+  const resp=q=>{let html='';try{const d=ayDatos(q);if(d)html+=`<div class="ay-a">${d}</div>`}catch(e){}
     const r=ayBuscar(q).filter((x,i)=>!html||x.sc>=2||i===0&&!html);html+=r.map(x=>`<div class="ay-a"><b class="t">${esc(x.ti)}</b>${x.tx}</div>`).join('');
-    $('ayQ').blur();setTimeout(()=>$('ayR').scrollIntoView({behavior:'smooth',block:'start'}),120);$('ayR').innerHTML=html||'<div class="ay-a">Ahora mismo no sé cómo hacerlo, estoy aprendiendo. Pronto sabré hacerlo.<br><small>Prueba también con otras palabras.</small></div>'};
+    return html||'<div class="ay-a">Ahora mismo no sé cómo hacerlo, estoy aprendiendo. Pronto sabré hacerlo.<br><small>Prueba también con otras palabras.</small></div>'};
+  const responder=q=>{$('ayQ').blur();R_.innerHTML=resp(q);setTimeout(()=>R_.scrollIntoView({behavior:'smooth',block:'start'}),120)};
+  const inicioL=()=>{L.innerHTML=`<div class="gt">Ayuda rápida</div><div class="grp">${AYRAP.map(([i,t])=>fila_(i,t,'',`data-aq="${esc(t)}"`)).join('')}</div>
+    <div class="gt">Preguntas frecuentes</div><div class="grp">${AYCAT.map(([k,t,i])=>fila_(i,t,'',`data-ac="${k}"`)).join('')}</div>`;enl()};
+  const cat=k=>{const c=AYCAT.find(x=>x[0]===k);R_.innerHTML='';
+    L.innerHTML=`<button class="volver" data-ab="1">${IC('back')}Preguntas frecuentes</button><div class="gt" style="margin-top:4px">${c[1]}</div><div class="grp">${c[3].map(t=>fila_('q',t,'',`data-at="${esc(t)}" data-k="${k}"`)).join('')}</div>`;enl()};
+  const preg=(t,k)=>{const e=AYUDA.find(x=>x[0]===t);if(!e)return;R_.innerHTML='';
+    L.innerHTML=`<button class="volver" data-ak="${k}">${IC('back')}${AYCAT.find(x=>x[0]===k)[1]}</button><div class="ay-a" style="margin-top:6px"><b class="t">${esc(e[0])}</b>${e[2]}</div>`;enl()};
+  function enl(){
+    L.querySelectorAll('[data-aq]').forEach(b=>b.onclick=()=>{$('ayQ').value=b.dataset.aq;responder(b.dataset.aq)});
+    L.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>cat(b.dataset.ac));
+    L.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>preg(b.dataset.at,b.dataset.k));
+    L.querySelectorAll('[data-ab]').forEach(b=>b.onclick=inicioL);
+    L.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>cat(b.dataset.ak));
+  }
   $('ayF').onsubmit=e=>{e.preventDefault();const q=$('ayQ').value.trim();if(q)responder(q)};
-  h.querySelectorAll('.ay-s button').forEach(b=>b.onclick=()=>{$('ayQ').value=b.textContent;responder(b.textContent)});
-  $('ayC').onclick=cerrar;abrir(h);setTimeout(()=>$('ayQ').focus(),250);
+  inicioL();$('ayC').onclick=cerrar;abrir(h);
 }
 
 /* avisos */
@@ -1049,12 +1140,12 @@ $('bAyu').onclick=abrirAyu;
 $('bImp').onclick=abrirImp;
 $('iVolver').onclick=inicio;
 $('iImprimir').onclick=()=>{try{window.print()}catch(e){aviso('Este navegador no deja imprimir desde aquí')}};
-$('bEst').onclick=()=>{if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}if(enEst())return;eAno=anoServ(hoyN());pintarEst();ver('vEst')};
+$('bEst').onclick=()=>{if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}estSub='';if(!enEst())eAno=anoServ(hoyN());pintarEst();ver('vEst')};
 $('bInicio').onclick=inicio;
 $('eAnt').onclick=()=>{eAno--;pintarEst()};
 $('eSig').onclick=()=>{eAno++;pintarEst()};
-$('bAju').onclick=()=>abrirAju(false);
-$('bHor').onclick=()=>{if(enEst()){inicio();return}if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}db.verHoras=!db.verHoras;guardar();pintarCal();aviso(db.verHoras?'Viendo horas de cada día':'Viendo turnos')};
+$('bAju').onclick=()=>abrirAju('');
+$('bHor').onclick=()=>{if(enEst()||$('vAju').classList.contains('on')){inicio();return}if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}db.verHoras=!db.verHoras;guardar();pintarCal();aviso(db.verHoras?'Viendo horas de cada día':'Viendo turnos')};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema);
 
 function arrancar(){const[y,m]=ymd(hoyN());vAno=y;vMes=m;ver('vCal');pintarCal()}
