@@ -91,7 +91,7 @@ button{cursor:pointer;border:0;background:none}
 .k-D{background:var(--D);color:var(--Di);border-color:transparent}.k-N{background:var(--N);color:var(--Ni);border-color:transparent}.k-S{background:var(--S);color:var(--Si);border-color:transparent}
 .k-L{background:var(--card);color:var(--ink);border:1px solid var(--line)}.c.k-L{color:var(--muted)}
 .k-V{background:var(--V);color:var(--Vi);border-color:transparent}.k-AP{background:var(--AP);color:var(--APi);border-color:transparent}.k-FS{background:var(--FS);color:var(--FSi);border-color:transparent}
-.k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-DS{background:var(--soft);color:var(--acc);border:1px solid var(--line)}.c.av{box-shadow:inset 0 0 0 2px var(--warn)}
+.k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-MN{background:linear-gradient(135deg,var(--D) 50%,var(--N) 50%);color:var(--Ni);border-color:transparent}.k-DS{background:var(--soft);color:var(--acc);border:1px solid var(--line)}.c.av{box-shadow:inset 0 0 0 2px var(--warn)}
 .k-DF,.k-DAS{background:var(--P);color:var(--Pi);border-color:transparent}
 .k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA,.k-TI,.k-DEX{background:var(--C);color:var(--Ci);border-color:transparent}
 .lg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);margin:10px 2px 2px}
@@ -168,7 +168,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .papel .ley i{display:inline-block;width:10px;height:10px;border:1px solid rgba(0,0,0,.35);vertical-align:-1px;margin-right:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .papel .rs{font-size:10.5px;line-height:1.5;color:#111}
 .papel .fin{margin-top:8px;font-size:8.5px;color:#888;display:flex;justify-content:space-between}
-.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pDS{background:#F2F4F8}.papel .pDF,.papel .pDAS{background:#E7DBFB}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
+.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pMN{background:linear-gradient(135deg,#D7EAFB 50%,#DCDBFB 50%)}.papel .pDS{background:#F2F4F8}.papel .pDF,.papel .pDAS{background:#E7DBFB}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
 .papel .pV{background:#D5EDC9}.papel .pAP{background:#FDDAB6}.papel .pFS{background:#F8D7E8}.papel .pP{background:#E7DBFB}.papel .pB{background:#F8C6C2}.papel .pC{background:#DDF1E6}
 .papel.bn .t,.papel.bn .ley i{background:#fff!important}
 @page{size:A4 portrait;margin:8mm}
@@ -306,7 +306,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.5',VFECHA='09/12/2026';
+const VERSION='3.6',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -314,8 +314,8 @@ const TXT={D:'Día',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos 
 const HOR={D:'07:30–19:30',N:'19:30–07:30'};
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
 /* ===== Turno de 8 h (régimen general, modalidad de actividad: 37,5 h/semana, cómputo mensual) ===== */
-Object.assign(TXT,{DS:'Descanso semanal',M:'Mañana',T:'Tarde',O:'Oficina',DF:'Descanso festivo',DAS:'Día singularizado (DAS)'});
-const AUS8=['V','AP','FS','P','B','DF','DAS'],TRAB8=['M','T','N','O'];
+Object.assign(TXT,{MN:'Doblete mañana y noche',DS:'Descanso semanal',M:'Mañana',T:'Tarde',O:'Oficina',DF:'Descanso festivo',DAS:'Día singularizado (DAS)'});
+const AUS8=['V','AP','FS','P','B','DF','DAS'],TRAB8=['M','T','N','O','MN'];
 const PUESTOS={grupo:{t:'Grupos de 8 h',s:'mañana, tarde y noche',cod:['M','T','N'],h:{M:'06:00-14:00',T:'14:00-22:00',N:'22:00-06:00'}},
  cond:{t:'Conducciones',s:'mañana o tarde, de lunes a viernes',cod:['M','T'],h:{M:'07:30-15:00',T:'13:00-20:30'}},
  ofi:{t:'Oficina',s:'de lunes a viernes no festivos',cod:['O'],h:{O:'07:30-15:00'},fijo:1},
@@ -325,7 +325,9 @@ const ini8=()=>M8()&&!PU().fijo&&db.desde8?num(db.desde8):-1e9;
 const M8=()=>db.modo==='8',PU=()=>PUESTOS[db.puesto]||PUESTOS.grupo,fijo8=()=>M8()&&!!PU().fijo;
 const hdef=k=>(db.hdef&&db.hdef[k])||PU().h[k]||'07:30-15:00';
 function parseH(t){const[a,b]=String(t).split('-'),f=x=>{const[h,m]=x.split(':').map(Number);return h+(m||0)/60},i=f(a);let e=f(b);if(e<=i)e+=24;return[i,e-i]}
-const horTxt=(n,k)=>M8()?(TRAB8.includes(k)?(db.hdia[str(n)]||hdef(k)).replace('-','–'):''):(HOR[k]||'');
+const horTxt=(n,k)=>M8()?(k==='MN'?hdef('M').replace('-','–')+' y '+hdef('N').replace('-','–'):TRAB8.includes(k)?(db.hdia[str(n)]||hdef(k)).replace('-','–'):''):(HOR[k]||'');
+const doblete=()=>PU().cod.includes('M')&&PU().cod.includes('N');
+const nocheAntes=n=>{const e=efec(n-1);return e==='N'||e==='MN'};
 /* Festivos de la ciudad de Alicante (nacionales, Comunitat Valenciana y locales). Cada uno puede marcar o desmarcar días en la hoja del día. */
 const FESTIVOS=new Set([
  '2026-01-01','2026-01-06','2026-03-19','2026-04-03','2026-04-06','2026-04-16','2026-05-01','2026-06-23','2026-06-24','2026-08-15','2026-10-09','2026-10-12','2026-12-08','2026-12-25',
@@ -365,9 +367,10 @@ function base(n){
   let a=s[0];for(const x of s){if(num(x.desde)<=n)a=x}
   return CIC[(((n-num(a.ancla))%5)+5)%5];
 }
-const trab=k=>k==='D'||k==='N'||k==='M'||k==='T'||k==='O';
+const trab=k=>k==='D'||k==='N'||k==='M'||k==='T'||k==='O'||k==='MN';
 function efec(n){return db.dias[str(n)]||base(n)}
 function horas8(n){const k=efec(n);
+  if(k==='MN')return parseH(hdef('M'))[1]+parseH(hdef('N'))[1];
   if(TRAB8.includes(k))return parseH(db.hdia[str(n)]||hdef(k))[1];
   if(k==='DF'||k==='DAS')return 7.5;
   if(AUS8.includes(k))return dow(n)<5&&!(fijo8()&&esFest(n))?7.5:0;
@@ -387,6 +390,10 @@ function horasNorm(n){
 }
 function esFest(n){const k=str(n);if(db.fest&&k in db.fest)return db.fest[k];return FESTIVOS.has(k)}
 /* tramo horario del servicio de ese día (en horas absolutas), o null */
+function tramos(n){
+  if(M8()&&efec(n)==='MN')return['M','N'].map(c=>{const[i,d]=parseH(hdef(c));return[n*24+i,n*24+i+d]});
+  const T=tramo(n);return T?[T]:[];
+}
 function tramo(n){
   if(M8()){const k=efec(n);if(TRAB8.includes(k)){const[i,d]=parseH(db.hdia[str(n)]||hdef(k));return[n*24+i,n*24+i+d]}if(COM.includes(k))return[n*24+7.5,n*24+15];return null}
   const e=efec(n);let ini,len=horas(n);
@@ -403,8 +410,7 @@ function clase(t){
 const PASO=0.25;
 function icresMes(y,m){
   const a=mk(y,m,1),b=mk(y,m+1,0),r={E:0,F:0,N:0,x3:0};
-  for(let n=a-1;n<=b;n++){
-    const T=tramo(n);if(!T)continue;
+  for(let n=a-1;n<=b;n++)for(const T of tramos(n)){
     let noc=0;for(let t=T[0];t<T[1];t+=PASO){const h=((t%24)+24)%24;if(h>=22||h<8)noc+=PASO}
     const esNoc=noc>=3;let x24=0,x31=0;
     for(let t=T[0];t<T[1];t+=PASO){
@@ -450,7 +456,7 @@ function tema(){
   document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#1f2230';
 }
 /* turno del día con la regla del saliente: solo hay saliente si el día anterior se hizo noche */
-function turno(n){if(M8())return base(n);const b=base(n),pn=efec(n-1)==='N';if(b==='S'&&!pn)return'L';if(b==='L'&&pn)return'S';return b}
+function turno(n){if(M8()){const b=base(n);return b==='L'&&nocheAntes(n)?'S':b}const b=base(n),pn=efec(n-1)==='N';if(b==='S'&&!pn)return'L';if(b==='L'&&pn)return'S';return b}
 function etiqueta(n){const o=db.dias[str(n)];return o||turno(n)}
 
 function pintarCal(){
@@ -557,13 +563,13 @@ function abrirDia(n){
   abrir(hDia);
 }
 function abrirDia8(n){
-  const d=str(n),k=etiqueta(n),o=db.dias[d],h=$('hDia'),tr=TRAB8.includes(k),ht=tr?(db.hdia[d]||hdef(k)).split('-'):null;
+  const d=str(n),k=etiqueta(n),o=db.dias[d],h=$('hDia'),tr=TRAB8.includes(k)&&k!=='MN',ht=tr?(db.hdia[d]||hdef(k)).split('-'):null;
   const op=(arr,ex)=>arr.map(c=>`<button data-k="${c}"${ex||''}><i class="k-${c}">${c}</i>${TXT[c]}</button>`).join('');
   h.innerHTML=`<div class="asa"></div><h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
-  <p class="sub">${tr?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:`<b>${TXT[k]}</b>${horas(n)?' · cuenta '+f1(horas(n))+' h':''}`}</p>
+  <p class="sub">${k==='MN'?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:tr?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:`<b>${TXT[k]}</b>${horas(n)?' · cuenta '+f1(horas(n))+' h':''}`}</p>
   ${cajaNota(n)}
   <div class="fila"><label for="dFest">Festivo${FESTIVOS.has(d)?' (calendario de Alicante)':''}</label><input type="checkbox" id="dFest" ${esFest(n)?'checked':''} style="width:24px;height:24px"></div>
-  <div class="lbl" style="margin-top:4px">Turno</div><div class="op">${op([...PU().cod,'L'],' data-cambio="1"')}</div>
+  <div class="lbl" style="margin-top:4px">Turno</div><div class="op">${op([...PU().cod,...(doblete()?['MN']:[]),'L'],' data-cambio="1"')}</div>
   ${tr?`<div class="lbl">Horario de este día</div><div class="m2"><input type="time" class="ftxt" id="dHi" value="${ht[0]}" aria-label="Entrada"><input type="time" class="ftxt" id="dHf" value="${ht[1]}" aria-label="Salida"></div>
   <div class="m2" style="margin-top:6px"><button class="bt pri" id="dHG">Guardar horario</button>${db.hdia[d]?'<button class="bt" id="dHN">Horario normal</button>':'<span></span>'}</div>`:''}
   <div class="lbl">Ausencias</div><div class="op">${op(AUS8)}</div>
@@ -857,8 +863,8 @@ function bloqueCuatris(Y){
 /* descansos festivos (cada festivo del año, si no estás de baja; no en oficina/centralita) y DAS (OG 11/2014 art. 25: 1 por 3 servicios en festivo, 1 por 6 nocturnos) */
 function calcDesc(Y,L){const hoy=hoyN(),a=Math.max(mk(Y,1,1),db.desde8?num(db.desde8):-1e9),b=Math.min(mk(Y+1,1,0),hoy);let dfG=0,fs=0,ns=0;
   for(let d=a;d<=b;d++){if(!fijo8()&&esFest(d)&&efec(d)!=='B')dfG++;
-    const T=tramo(d);if(!T)continue;let hf=0,hn=0;for(let t=T[0];t<T[1];t+=PASO){const c=clase(t),h=((t%24)+24)%24;if(c)hf+=PASO;else if(h>=22||h<6)hn+=PASO}
-    if(hf>=3)fs++;else if(hn>=3)ns++}
+    for(const T of tramos(d)){let hf=0,hn=0;for(let t=T[0];t<T[1];t+=PASO){const c=clase(t),h=((t%24)+24)%24;if(c)hf+=PASO;else if(h>=22||h<6)hn+=PASO}
+    if(hf>=3)fs++;else if(hn>=3)ns++}}
   const dasG=Math.floor(fs/3)+Math.floor(ns/6),dfD=L.DF.length,dasD=L.DAS.length;
   return{dfG,dfD,dfP:Math.max(0,dfG-dfD),fs,ns,dasG,dasD,dasP:Math.max(0,dasG-dasD)}}
 function bloqueDesc(Y,L){const x=calcDesc(Y,L);
@@ -1169,7 +1175,7 @@ $('aOk').onclick=()=>{
 };
 
 /* hoja para imprimir */
-const TIMP={DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
+const TIMP={MN:'MN',DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
 const CIMP=k=>COM.includes(k)?'pC':'p'+k;
 function hoja(){
   const hoy=hoyN(),hasta=db.hasta?num(db.hasta):Infinity;
@@ -1190,7 +1196,7 @@ function hoja(){
   }
   const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
   const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja',DF:'descansos festivos',DAS:'DAS'};
-  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF / DAS descansos'],['pB','B baja'],['pC','PA / TI / DEX cometidos']]:[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA / TI / DEX cometidos']];
+  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF / DAS descansos'],['pB','B baja'],['pC','PA / TI / DEX cometidos']]:[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA / TI / DEX cometidos']];
   const nm=MES[vMes].replace(/^./,x=>x.toUpperCase());
   $('papel').className='papel'+(db.impBN?' bn':'');$('papel').style.setProperty('--alto',Math.floor(190/((fin-ini+1)/7))+'mm');
   $('papel').innerHTML=`<h1>Mi cuadrante</h1>
@@ -1219,6 +1225,7 @@ const AYUDA=[
 ['Turno de 8 h','8 horas ocho oficina centralita conducciones grupos mañana tarde 37,5 semanal referencia descanso festivo','Al configurar elige <b>Turno de 8 h</b> y tu puesto. Referencia: <b>37,5 h por semana</b> en cómputo mensual (en Estadísticas → Horas salen los meses). Ausencias: 7,5 h de lunes a viernes; vacaciones en días hábiles. Cada festivo da un <b>descanso festivo</b> y hay <b>DAS</b> (1 por cada 3 servicios en festivo y 1 por cada 6 noches). Oficina y centralita se rellenan solas.'],
 ['Descanso semanal y descanso diario','descanso semanal 48 horas ds fin de semana descanso diario once doce horas aviso tarde noche antes','En turno de 8 h el descanso semanal son tus <b>dos días libres seguidos</b> de cada semana: 48 h (OG 11/2014, art. 15). La app <b>avisa</b> (con un borde naranja en el día y una lista bajo el calendario) si una semana no tiene dos libres seguidos, si haces tarde o noche justo antes de esos libres (deben quedar 8 h de descanso, art. 14.1.c) o si entre dos servicios hay menos de 11 h (12 h tras una noche). Son solo avisos: pulsa <b>Aceptar</b> y no vuelve a salir.'],
 ['Pintar varios días (pincel)','pintar pincel varios dias rapido rellenar mes turnos apuntar','Encima del calendario pulsa <b>✎ Pintar</b>, elige un turno (M, T, N, L…) y toca los días. «Borrar» los deja como estaban. Pulsa <b>Hecho</b> al acabar.'],
+['Doblete y saliente (8 h)','doblete mañana y noche mn dos turnos mismo dia saliente despues noche','Para hacer <b>mañana y noche el mismo día</b> elige <b>MN</b> (en el pincel o tocando el día): cuenta las dos (16 h) y el ICRES se calcula con cada tramo. Después de una noche, el día siguiente sale solo como <b>S (saliente)</b> si no tiene nada pintado; el saliente no cuenta como libre para el descanso semanal.'],
 ['Horario de un día (6 h, 16 h…)','horario dia cambiar seis dieciseis horas mas menos entrada salida','En turno de 8 h toca el día → <b>Horario de este día</b> → pon entrada y salida → Guardar. Cuenta esas horas y el ICRES se calcula con ese horario. El horario normal de cada turno se cambia en Ajustes → Tipo de turno.'],
 ['Firma con el dedo','firma dedo certificado autofirma fnmt valida legal digital','La firma con el dedo se pone tal cual en «Firma del solicitante», pero es una imagen. Si la unidad la pide con <b>certificado</b>, firma el PDF después con <b>Cliente móvil @firma</b> (Autofirma) o la <b>app de la FNMT</b>, con el certificado instalado en el móvil.'],
 ['Horas computadas y exigidas','horas computadas exigidas cuatrimestre 559 592 referencia llegar','Por cuatrimestre (feb–may, jun–sep, oct–ene) se exigen <b>559 h</b> (17 semanas) o <b>592 h</b> (18). Las semanas van de lunes a domingo y cada una cuenta para el mes de su jueves. Solo las <b>computadas</b> se comparan con las exigidas.'],
@@ -1267,7 +1274,7 @@ function ayDatos(q){
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);return{ti,tx,sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
  ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
- ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
+ ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES y festivos','eur',['ICRES: qué es','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
 const AYRAP=[['cal','¿Qué me toca mañana?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
@@ -1316,7 +1323,7 @@ addEventListener('popstate',()=>{if(ignorar){ignorar=false;return}centinela=fals
 /* ===== Descanso semanal (OG 11/2014 art. 15: 48 h seguidas = dos días naturales) y descanso diario (art. 14) — solo 8 h ===== */
 var memoDS={};
 const lunes=n=>n-dow(n);
-const libre8=n=>{const o=db.dias[str(n)];return o==='L'||(!o&&base(n)==='L')};
+const libre8=n=>{const o=db.dias[str(n)];return(o==='L'||(!o&&base(n)==='L'))&&!nocheAntes(n)};
 function dsSemana(m){if(m in memoDS)return memoDS[m];let r;
   if(libre8(m+5)&&libre8(m+6))r=[m+5,m+6];
   else{r=null;for(let i=0;i<6;i++)if(libre8(m+i)&&libre8(m+i+1)){r=[m+i,m+i+1];break}}
@@ -1327,8 +1334,8 @@ function nocT(T){let x=0;for(let t=T[0];t<T[1];t+=PASO){const h=((t%24)+24)%24;i
 function avisos8(a,b){if(!M8())return[];const L=[];
   for(let m=lunes(a);m<=b;m+=7){const w=dsSemana(m);
     if(w===null&&!conAus(m))L.push({k:'S'+m,n:m,t:`Semana del ${corta(m)}: no tienes 48 h de descanso seguidas (dos días libres seguidos).`});
-    if(w&&w.length){const f=Math.min(...w),T=tramo(f-1);if(T&&T[1]>f*24-8)L.push({k:'P'+f,n:f-1,t:`${corta(f-1)}: ${TXT[efec(f-1)].toLowerCase()} justo antes de tus libres (descanso semanal): deben quedar 8 h de descanso antes (art. 14.1.c).`})}}
-  for(let d=a-1;d<=b;d++){const T=tramo(d),T2=tramo(d+1);if(!T||!T2)continue;const g=T2[0]-T[1],min=nocT(T)?12:11;
+    if(w&&w.length){const f=Math.min(...w),T=tramos(f-1).slice(-1)[0];if(T&&T[1]>f*24-8)L.push({k:'P'+f,n:f-1,t:`${corta(f-1)}: ${TXT[efec(f-1)].toLowerCase()} justo antes de tus libres (descanso semanal): deben quedar 8 h de descanso antes (art. 14.1.c).`})}}
+  for(let d=a-1;d<=b;d++){const T=tramos(d).slice(-1)[0],T2=tramos(d+1)[0];if(!T||!T2)continue;const g=T2[0]-T[1],min=nocT(T)?12:11;
     if(g<min&&d+1>=a)L.push({k:'D'+(d+1),n:d+1,t:`${corta(d)} → ${corta(d+1)}: solo ${f1(Math.max(0,g))} h de descanso entre servicios (mínimo ${min} h${min===12?' tras una noche':''}).`})}
   return L.filter(x=>!db.okAv[x.k])}
 function pintarAvisos8(p,u){const box=$('avis8');if(!box)return new Set();const L=M8()?avisos8(p,u):[];
@@ -1338,7 +1345,7 @@ function pintarAvisos8(p,u){const box=$('avis8');if(!box)return new Set();const 
 
 /* modo pincel: elegir un turno y tocar días */
 let pin=null;
-const pinCods=()=>M8()?[...PU().cod,'L','DF','DAS']:['D','N','L'];
+const pinCods=()=>M8()?[...PU().cod,...(doblete()?['MN']:[]),'L','DF','DAS']:['D','N','L'];
 function pintarPin(){const bar=$('pinBar');if(!bar)return;TXT.O=db.puesto==='cent'?'Centralita':'Oficina';
   $('mPin').style.display=db.seg.length?'':'none';
   if(!pin){bar.hidden=true;$('mPin').textContent='✎ Pintar';return}
