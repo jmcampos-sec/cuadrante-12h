@@ -306,7 +306,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.10.0',VFECHA='09/12/2026';
+const VERSION='3.10.1',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -783,7 +783,7 @@ function abrirFormDes(){
   <div class="fila"><label for="dMes">Mes</label><input type="month" class="ftxt" id="dMes" value="${sig}" style="width:auto"></div>
   <div class="lbl">Descanso semanal <span id="dSemCnt"></span></div>
   <div id="dSemL" class="chips"></div>
-  <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="date" class="ftxt" id="dSemAdd" style="width:auto"><span class="nota">añade cada día (dos seguidos por semana)</span></div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="date" class="ftxt" id="dSemAdd" style="width:auto"><span class="nota">elige el primer día: se marca también el siguiente (si es domingo, el sábado)</span></div>
   <div class="lbl">Descanso semanal acumulado</div><input class="ftxt" id="dd_acu" placeholder="Fechas (una vez al mes; cuenta como 2)" maxlength="40">
   <div class="lbl">Descanso compensatorio</div><input class="ftxt" id="dd_comp" placeholder="Fechas de disfrute" maxlength="40">
   <div class="lbl">Descanso singularizado adicional (DAS) <span id="dDasCnt"></span></div>
@@ -805,11 +805,9 @@ function abrirFormDes(){
     $('dAv').innerHTML=n+acuN()>max?`<div class="aviso" style="margin:10px 0 0">El acumulado cuenta como 2: pasas de ${max} descansos semanales este mes.</div>`:dasP!=null&&das.length>dasP?`<div class="aviso" style="margin:10px 0 0">Pides más DAS de los que tienes pendientes (${dasP}).</div>`:''};
   $('dSemAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const d=num(v),w=lunes(d);
     if(!W().includes(w)){aviso('Ese día no es de una semana de este mes (cuenta la semana del jueves)');return}
-    if(sem.includes(d))return;const ya=sem.filter(x=>lunes(x)===w);
-    if(ya.length>=2){aviso('Ya tienes el descanso de esa semana');return}
-    if(ya.length===1&&Math.abs(ya[0]-d)!==1){aviso('Tienen que ser dos días seguidos de la misma semana');return}
-    if(!ya.length&&pares().length+acuN()>=W().length){aviso(`Máximo ${W().length} descansos semanales este mes`);return}
-    sem.push(d);pinta()};
+    if(sem.some(x=>lunes(x)===w)){aviso('Ya tienes el descanso de esa semana: quítalo para cambiarlo');return}
+    if(pares().length+acuN()>=W().length){aviso(`Máximo ${W().length} descansos semanales este mes`);return}
+    const par=dow(d)<6?[d,d+1]:[d-1,d];sem.push(...par);pinta();aviso(`Descanso semanal: ${par.map(dm).join(' y ')}`)};
   $('dDasAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const d=num(v);if(das.includes(d))return;if(das.length>=2){aviso('Como mucho 2 DAS al mes (OG 11/2014 art. 25)');return}das.push(d);das.sort((a,b)=>a-b);pinta()};
   $('dMes').onchange=()=>{sem=[];das=[];pinta()};$('dd_acu').oninput=pinta;
   pinta();abrir(h);const F=lienzoFirma($('dFirma'),db.firma||null);$('dBorrarF').onclick=F.borrar;$('dCerrarF').onclick=cerrar;
