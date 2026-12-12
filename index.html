@@ -312,7 +312,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.15.3',VFECHA='12/12/2026';
+const VERSION='3.16.0',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -387,7 +387,7 @@ function efec(n){return db.dias[str(n)]||base(n)}
 function horas8(n){const k=efec(n);
   if(TRAB8.includes(k))return horarios8(n,k).reduce((a,t)=>a+parseH(t)[1],0);
   if(k==='DF'||k==='DAS')return 7.5;
-  if((k==='V'||k==='AP')&&!fijo8())return gastaDia8(n,k)||(k==='V'&&esFest(n)&&dow(n)<5)?7.5:0;
+  if((k==='V'||k==='AP')&&!fijo8())return horaDia8(n)?7.5:0;
   if(AUS8.includes(k))return dow(n)<5&&!(fijo8()&&esFest(n))?7.5:0;
   if(COM.includes(k))return 7.5;return 0}
 function horas(n){
@@ -637,7 +637,7 @@ function rango(n,k,b0){
     const L=diasRango(a,b,k),sv=L.filter(d=>trab(base(d))||trab(db.dias[str(d)]||'')).length;
     const per=a===b?`El ${larga(a)}`:`Del ${corta(a)} al ${corta(b)}`;
     if(M8()){const Y0=Ya!=null?Ya:anoServ(a),otros=['V','AP','FS'].includes(k)?usados(Y0,k,d=>d<a||d>b):[],hb=['V','AP','FS'].includes(k)?cuenta8(k,[...otros,...L]).length-cuenta8(k,otros).length:L.filter(hab).length;
-      const hh=['V','AP'].includes(k)&&!fijo8()?hb*7.5:L.reduce((x,d)=>x+(k==='DF'||k==='DAS'?7.5:dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0);
+      const hh=['V','AP'].includes(k)&&!fijo8()?(cuenta8(k,[...otros,...L],1).length-cuenta8(k,otros,1).length)*7.5:L.reduce((x,d)=>x+(k==='DF'||k==='DAS'?7.5:dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0);
       let t8=`<b>${per}</b>: ${L.length} ${L.length===1?'día':'días'}${k!=='B'?` · <b>${['V','AP','FS'].includes(k)&&!fijo8()?'gastan '+hb:hb+' '+(hb===1?'hábil':'hábiles')}</b>`:''} · cuentan ${f1(hh)} h`;
       const Y=Ya!=null?Ya:anoServ(a),cr=['V','AP'].includes(k)?cred8(Y,k):0;if(k==='FS')t8+=lineaTempFS(a,b,L);
       if(cr){const q=cr-cuenta8(k,[...usados(Y,k,d=>d<a||d>b),...L]).length;t8+=`<div class="lin" style="margin-top:8px"><span>${TXT[k]} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${q} ${q===1?'día':'días'}</span></div>`}
@@ -1126,9 +1126,18 @@ function lineaTempFS(a,b,L){const T=tempFS(a),otros=fsTemp(T.k,d=>d>=a&&d<=b),to
 function bloqueTempFS(Y){const T=[['S'+Y,`Semana Santa ${Y}`],['N'+Y,`Navidad ${Y}/${String(Y+1).slice(2)}`]];
   return `<div class="sc"><h3><i class="k-FS">FS</i>Por temporada</h3>${T.map(([k,t])=>{const L=fsTemp(k),max=M8()?3:servDe(24);return `<div class="lin"><span>${t}</span><span style="color:${L.length>max?'var(--bad)':'inherit'}">${L.length} de ${max} ${M8()?'días':'servicios'}</span></div>${L.length?`<div class="fechas" style="margin:0 0 6px">${rangos(L)}</div>`:''}`}).join('')}
   <div class="fechas">3 días consecutivos en cada temporada (OG 1/2016, art. 14.1)${M8()?'':'; a turnos cuentan 8 h por día: 24 h, es decir, 2 servicios'}. Navidad va de diciembre a mediados de enero y pertenece al año de servicio en que empieza (de febrero a enero).</div></div>`}
-function cuenta8(k,L){L=[...new Set(L)].sort((a,b)=>a-b);if(k==='FS')return L;if(fijo8())return L.filter(hab);if(k==='AP')return L;
-  const W={};L.filter(d=>!esFest(d)).forEach(d=>{(W[lunes(d)]=W[lunes(d)]||[]).push(d)});return Object.values(W).flatMap(x=>x.slice(0,5))}
-function gastaDia8(n,k){const m=lunes(n),L=[];for(let d=m;d<m+7;d++)if(db.dias[str(d)]===k)L.push(d);return cuenta8(k,L).includes(n)}
+/* 8 h (grupos, conducciones, otro) — regla de Juan, 12/12/2026: cada semana (lunes a domingo) tiene 5 jornadas (37,5 h) y 2 días de descanso semanal.
+   Primero ocupan jornada los días trabajados (M, T, N, O; MN = 2), cometidos, DF, DAS y la baja de lunes a viernes.
+   Las jornadas que quedan las gastan los días pedidos de V y AP por orden de fecha (V en festivo ocupa jornada pero no gasta crédito).
+   Los días pedidos que sobran son descanso semanal: no gastan y cuentan 0 h. */
+function semana8(m,ov){const cod=d=>ov&&d in ov?ov[d]:efec(d);let J=5;const P=[];
+  for(let d=m;d<m+7;d++){const c=cod(d);if(c==='V'||c==='AP')P.push(d);else if(c==='MN')J-=2;else if(TRAB8.includes(c)||COM.includes(c)||c==='DF'||c==='DAS'||(c==='B'&&dow(d)<5))J--}
+  const G=new Set(),H=new Set();P.forEach(d=>{if(J>0){J--;H.add(d);if(!(cod(d)==='V'&&esFest(d)))G.add(d)}});return{G,H}}
+function cuenta8(k,L,conH){L=[...new Set(L)].sort((a,b)=>a-b);if(k==='FS')return L;if(fijo8())return L.filter(hab);
+  const S=new Set(L),out=[];new Set(L.map(lunes)).forEach(m=>{const ov={};for(let d=m;d<m+7;d++){if(S.has(d))ov[d]=k;else if(db.dias[str(d)]===k)ov[d]='L'}
+    const X=semana8(m,ov)[conH?'H':'G'];for(let d=m;d<m+7;d++)if(S.has(d)&&X.has(d))out.push(d)});return out}
+function gastaDia8(n,k){return efec(n)===k&&semana8(lunes(n)).G.has(n)}
+const horaDia8=n=>semana8(lunes(n)).H.has(n);
 const uni8=()=>fijo8()?'días hábiles':'días';
 /* crédito del año anterior (V y AP): lo fija un escrito cada año. Para cambiar la fecha límite, se cambia aquí. */
 const PLAZO_ANT={2026:'2027-03-07'};
@@ -1157,23 +1166,23 @@ function cajaAnt(id,getA,docId,K,ini){
 const servV=d=>M8()?(fijo8()?hab(d):!esFest(d)):trab(base(d));
 /* 8 h (OG 1/2016 arts. 5.1, 5.5 y 6.1): sábados, domingos y festivos son inhábiles; la solicitud no empieza ni acaba en ellos;
    si va de lunes a viernes seguidos, el sábado y el domingo siguientes entran como descanso semanal sin pedirlos */
-function ajusteHab(a,b,k){if(!M8())return null;if(!fijo8())return k==='V'?ajusteSemana(a,b):null;let x=a,y=b;while(x<=b&&!hab(x))x++;if(x>b)return{a2:null,b2:null,msg:'En esas fechas no hay ningún día hábil: no hace falta pedirlas.'};while(!hab(y))y--;
+function ajusteHab(a,b,k){if(!M8())return null;if(!fijo8())return ajusteSemana(a,b,k);let x=a,y=b;while(x<=b&&!hab(x))x++;if(x>b)return{a2:null,b2:null,msg:'En esas fechas no hay ningún día hábil: no hace falta pedirlas.'};while(!hab(y))y--;
   if(x===a&&y===b)return null;const nd=d=>`${DSEM[dow(d)]} ${corta(d)}`,lst=(i,j)=>{const L=[];for(let d=i;d<=j;d++)L.push(nd(d));return L.join(', ')};
   let m=[];if(x>a)m.push(`${lst(a,x-1)}: no hace falta pedirlo; la solicitud no puede empezar en sábado, domingo o festivo.`);
   if(y<b){let semana=dow(y)===4;for(let d=y-dow(y);d<=y&&semana;d++)if(d<x||(!hab(d)&&!esFest(d)))semana=false;
     m.push(`${lst(y+1,b)}: no hace falta pedirlo${semana&&b<=y+2?', se considera descanso semanal (pides de lunes a viernes)':'; la solicitud no puede acabar en sábado, domingo o festivo'}.`)}
   return{a2:x,b2:y,msg:m.join(' ')+' (OG 1/2016, arts. 5.5 y 6.1)'}}
 /* grupos/conducciones/otro: en vacaciones, más de 5 días en una semana sobran (descanso semanal); festivos no gastan */
-function ajusteSemana(a,b){const L=[];for(let d=a;d<=b;d++)L.push(d);const C=new Set(cuenta8('V',L)),x=L.find(d=>C.has(d)),y=[...L].reverse().find(d=>C.has(d));
-  const nd=d=>`${DSEM[dow(d)]} ${corta(d)}`,sob=L.filter(d=>!C.has(d)&&!esFest(d));if(!sob.length)return null;
-  return{a2:x,b2:y,msg:`${sob.map(nd).join(', ')}: no hace falta pedirlo, ya pides 5 días esa semana y el resto se considera descanso semanal (no gasta).`,parcial:sob.some(d=>d>x&&d<y)}}
+function ajusteSemana(a,b,k){k=k||'V';const L=[];for(let d=a;d<=b;d++)L.push(d);const ext=[];new Set(L.map(lunes)).forEach(m=>{for(let d=m;d<m+7;d++)if((d<a||d>b)&&db.dias[str(d)]===k)ext.push(d)});const C=new Set(cuenta8(k,[...L,...ext])),x=L.find(d=>C.has(d)),y=[...L].reverse().find(d=>C.has(d));
+  const nd=d=>`${DSEM[dow(d)]} ${corta(d)}`,sob=L.filter(d=>!C.has(d)&&!(k==='V'&&esFest(d)));if(!sob.length)return null;
+  return{a2:x,b2:y,msg:`${sob.map(nd).join(', ')}: no hace falta pedirlo; con lo que trabajas y lo que pides esa semana ya tienes 5 jornadas (37,5 h) y el resto es tu descanso semanal (no gasta).`,parcial:sob.some(d=>d>x&&d<y)}}
 const notaSemana=(a,b)=>{if(!M8())return'';if(!fijo8()){const L=[];for(let d=a;d<=b;d++)L.push(d);const W={};cuenta8('V',L).forEach(d=>{W[lunes(d)]=(W[lunes(d)]||0)+1});return Object.values(W).some(v=>v===5)?`<div class="fechas">Pides 5 días en la semana: los otros días de esa semana son tu descanso semanal y no gastan.</div>`:''}for(let d=a;d<=b;d++)if(dow(d)===4&&d-4>=a){let ok=true;for(let e=d-4;e<=d;e++)if(!hab(e)&&!esFest(e))ok=false;if(ok&&d===b)return `<div class="fechas">El sábado y el domingo siguientes son tu descanso semanal: no hace falta pedirlos.</div>`}return''};
 function bloquesV(L){const S=new Set(L),B=[];let c=[];L.forEach(d=>{if(c.length){const p=c[c.length-1];for(let x=p+1;x<d;x++)if(servV(x)&&!S.has(x)){B.push(c);c=[];break}}c.push(d)});if(c.length)B.push(c);return B}
 function sueltos(Y,nuevos,ex){const ok=d=>!(ex&&ex.has(d));const L=[...new Set([...usados(Y,'V',d=>servV(d)&&ok(d)),...nuevos.filter(servV)])].sort((a,b)=>a-b);
   const B=bloquesV(L),su=B.filter(x=>x.length<5),N=new Set(nuevos);return{n:su.reduce((a,x)=>a+x.length,0),uno:su.some(x=>x.length===1&&N.has(x[0])),nuevo:su.some(x=>x.some(d=>N.has(d)))}}
 function avisoSueltos(Y,nuevos,ant,ex){if(!nuevos.length)return'';const r=sueltos(Y,nuevos,ex);if(!r.nuevo)return'';
-  if(r.n>6)return `Con estas fechas llevarías <b>${r.n} días sueltos</b> de vacaciones en ${Y}–${Y+1} (bloques de menos de 5 ${M8()?'días hábiles':'servicios'}) y el máximo son 6.`;
-  if(r.uno&&!ant)return `Un día de vacaciones suelto solo se puede pedir si viene de crédito añadido o recuperado. Lo normal son bloques de al menos 2 ${M8()?'días hábiles':'servicios'} seguidos.`;
+  if(r.n>6)return `Con estas fechas llevarías <b>${r.n} días sueltos</b> de vacaciones en ${Y}–${Y+1} (bloques de menos de 5 ${M8()?uni8():'servicios'}) y el máximo son 6.`;
+  if(r.uno&&!ant)return `Un día de vacaciones suelto solo se puede pedir si viene de crédito añadido o recuperado. Lo normal son bloques de al menos 2 ${M8()?uni8():'servicios'} seguidos.`;
   return''}
 
 /* estadísticas */
@@ -1625,7 +1634,7 @@ const AYUDA=[
 ['Ampliar el cuadrante','ampliar hasta 2032 años generar mas','Ajustes → <b>«Cuadrante generado hasta»</b> → pon la fecha (mejor un 31 de enero). Los bisiestos no desfasan.'],
 ['Actualizar la app','actualizar version nueva no sale','Cierra la app del todo y ábrela con internet (a veces dos veces). La versión sale abajo en Ajustes. Tus datos no se tocan.'],
 ['Instalar','instalar icono pantalla inicio iphone android','Android (Chrome): ⋮ → Añadir a pantalla de inicio. iPhone (Safari): Compartir → Añadir a pantalla de inicio.'],
-['Festivos y fines de semana en vacaciones (8 h)','festivo sabado domingo no cuenta computo descanso semanal lunes a viernes sexto dia pedir sabado gasta descuenta ap','En turno de 8 h (grupos, conducciones…): en <b>vacaciones</b> gasta cada día que pides, también sábado o domingo, salvo los <b>festivos</b>. Si en una semana (de lunes a domingo) pides <b>5 días</b>, los otros días de esa semana son tu <b>descanso semanal</b> y no gastan: si pides un 6.º día, la app te avisa de que sobra. Si pides menos de 5, gastan todos (p. ej., de jueves a domingo gastan 4). En <b>AP</b> gasta cada día pedido, también festivos, y cada uno cuenta 7,5 h. En <b>oficina y centralita</b> solo gastan los días de lunes a viernes no festivos. En el turno de 12 h cuentan tus servicios.'],
+['Festivos y fines de semana en vacaciones (8 h)','festivo sabado domingo no cuenta computo descanso semanal lunes a viernes sexto dia pedir sabado gasta descuenta ap','En turno de 8 h (grupos, conducciones…): en <b>vacaciones</b> gasta cada día que pides, también sábado o domingo, salvo los <b>festivos</b>. Cada semana (de lunes a domingo) tiene <b>5 jornadas</b> (37,5 h) y 2 días de <b>descanso semanal</b>. Primero cuentan los días que trabajas (pintados en el calendario); las jornadas que quedan las gastan, por orden de fecha, los días de <b>vacaciones y AP</b> que pidas; los que sobran son tu descanso semanal y no gastan. Ejemplos: AP AP V V V V V → gastan 2 AP y 3 V; de viernes a lunes habiendo trabajado de lunes a jueves → gastan viernes y lunes. En <b>AP</b> también gasta el festivo; en vacaciones, el festivo no gasta. En <b>oficina y centralita</b> solo gastan los días de lunes a viernes no festivos. En el turno de 12 h cuentan tus servicios.'],
 ['Días sueltos de vacaciones','sueltos sueltas dias sueltos dos dias seis minimo cinco bloque corto fraccionar partir vacaciones','Lo normal es pedir las vacaciones en bloques de <b>al menos 5 días seguidos de servicio</b>. Del crédito del año puedes coger <b>como máximo 6 días sueltos</b>, en bloques de <b>al menos 2</b> servicios seguidos. <b>Un día solo</b> se puede únicamente si viene de crédito añadido o recuperado (por ejemplo, del año anterior). La app te avisa al apuntar o pedir si te pasas.'],
 ['Crédito del año anterior','credito anterior año pasado cupo 2026 dias que me quedan del año anterior marzo recuperar sobrantes pendientes','Lo que te quede de vacaciones y AP de un año se puede gastar hasta la fecha que marque el escrito de ese año (crédito 2026: <b>hasta el 7 de marzo de 2027</b>, incluido). Al pedirlas en esas fechas sale la marca <b>«Solicitar días del crédito 2026»</b>: esos días se descuentan del crédito 2026 y en observaciones se pone «Crédito correspondiente al cupo 2026». Aparte, si no pudiste disfrutarlas por necesidades del servicio, se pide la acumulación en febrero y hay hasta el 14 de junio; si fue por baja, hasta 18 meses desde que acabó el año.'],
 ['Permisos por causa justificada','permiso urgente fallecimiento accidente enfermedad grave hospitalizacion operacion familiar grado deber inexcusable citacion juzgado','No hay «permiso urgente» como tal. Por fallecimiento, accidente o enfermedad grave de un familiar: <b>1.er grado</b> 3 días hábiles (5 si es en otra localidad); <b>2.º grado</b> 2 días (4 en otra localidad). Operación de un hijo menor de 12 años sin hospitalización con reposo: 3 días. <b>Deber inexcusable</b> (p. ej. una citación judicial): el tiempo imprescindible. Te pueden pedir justificante. Los AP no sirven para urgencias porque se piden con 72 h de antelación.'],
