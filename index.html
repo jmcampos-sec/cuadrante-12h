@@ -313,7 +313,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.20.0',VFECHA='12/12/2026';
+const VERSION='3.20.1',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -374,7 +374,7 @@ const f1=x=>(Math.round(x*10)/10).toLocaleString('es-ES');
 /* datos */
 let mem=null,db;
 function cargar(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return mem}}
-function guardar(){memoDS={};memoIni=null;for(const k in db.cupo||{})if(!['V','AP'].includes(db.dias[k]))delete db.cupo[k];try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
+function guardar(){memoDS={};memoIni=null;for(const k in db.sehor||{})if(!esSE(db.dias[k]))delete db.sehor[k];for(const k in db.cupo||{})if(!['V','AP'].includes(db.dias[k]))delete db.cupo[k];try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
 db=cargar()||{v:1,seg:[],hasta:null,tema:'auto',dias:{},cred:{},copia:null};
 db.dias=db.dias||{};db.cupo=db.cupo||{};db.hdia=db.hdia||{};db.tcom=db.tcom||{};db.sinDS=db.sinDS||{};db.okAv=db.okAv||{};db.horas=db.horas||{};db.notas=db.notas||{};db.cred=db.cred||{};db.seg=db.seg||[];
 
@@ -415,7 +415,7 @@ function tramos(n){
 }
 function tramo(n){
   if(M8()){const k=efec(n);if(TRAB8.includes(k)||k==='SE'){const[i,d]=parseH(horarios8(n,k)[0]);return[n*24+i,n*24+i+d]}if(COM.includes(k))return[n*24+7.5,n*24+15];return null}
-  const e=efec(n);if(e==='SE'||e==='SEN'){const i=e==='SE'?7.5:19.5;return[n*24+i,n*24+i+12]}let ini,len=horas(n);
+  const e=efec(n);if(e==='SE'||e==='SEN'){const x=(db.sehor||{})[str(n)];if(x){const[i,d]=parseH(x);return[n*24+i,n*24+i+d]}const i=e==='SE'?7.5:19.5;return[n*24+i,n*24+i+12]}let ini,len=horas(n);
   if(e==='D')ini=7.5;else if(e==='N')ini=19.5;else if(COM.includes(e)&&len>0)ini=7.5;else return null;
   if(!(len>0))return null;return[n*24+ini,n*24+ini+len];
 }
@@ -593,7 +593,9 @@ function abrirDia(n){
   <div class="lbl">Cometidos</div>
   <div class="op">${op(COM)}</div>
   <div class="lbl">Servicio extraordinario (en un día libre)</div>
-  <div class="op">${['SE','SEN'].map(c=>`<button data-k="${c}" data-cambio="1"><i class="k-${c}">${c}</i>${c==='SE'?'De día (07:30–19:30)':'De noche (19:30–07:30)'}</button>`).join('')}</div>
+  ${esSE(o)?`<p class="nota" style="margin:0 2px 6px">Apuntado: <b>${(db.sehor||{})[str(n)]?db.sehor[str(n)].replace('-','–'):o==='SE'?'07:30–19:30':'19:30–07:30'}</b>. No cuenta para el cuatrimestre; se paga aparte y sus horas nocturnas o festivas suman al ICRES.</p>`:''}
+  <div class="chips" id="seDur"><button type="button" data-sd="12">12 horas</button><button type="button" data-sd="8">8 horas</button></div>
+  <div id="sePan" style="margin-top:6px"></div>
   ${cajaMod(n)}
   <div class="lbl">Cambio de turno</div>
   <div class="op">${['D','N','L'].map(k=>`<button data-k="${k}" data-cambio="1"><i class="k-${k}">${k}</i>${k==='L'?'Libro':'Hago '+TXT[k].toLowerCase()}</button>`).join('')}</div>
@@ -605,6 +607,13 @@ function abrirDia(n){
   <button class="bt" id="dCerrar">Cerrar</button>`;
   hDia.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>AUS.includes(bt.dataset.k)&&!bt.dataset.cambio?rango(n,bt.dataset.k):apuntar(n,bt.dataset.k,!!bt.dataset.cambio));
   enlazarNota(n);enlazarMod(n,hDia);
+  const ponSE=(t,c)=>{db.dias[str(n)]=c;db.sehor=db.sehor||{};db.sehor[str(n)]=t;guardar();cerrar();pintarCal();aviso(`Servicio extraordinario ${t.replace('-','–')} · ${f1(parseH(t)[1])} h`)};
+  hDia.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{hDia.querySelectorAll('[data-sd]').forEach(y=>y.classList.toggle('sel',y===b));const P=$('sePan');
+    if(b.dataset.sd==='12'){P.innerHTML='<div class="op"><button data-s12="07:30-19:30"><i class="k-SE">SE</i>De día (07:30–19:30)</button><button data-s12="19:30-07:30"><i class="k-SEN">SEN</i>De noche (19:30–07:30)</button></div>';
+      P.querySelectorAll('[data-s12]').forEach(x=>x.onclick=()=>ponSE(x.dataset.s12,x.dataset.s12.startsWith('19')?'SEN':'SE'))}
+    else{P.innerHTML=`<div class="fila" style="margin:4px 0"><label for="seIni">Hora de inicio</label><input type="time" class="ftxt" id="seIni" value="06:00" style="width:7.5em"></div><div class="nota" id="seFin" style="margin:0 2px 6px"></div><button class="bt pri" id="seOk">Apuntar servicio extraordinario de 8 h</button>`;
+      const fin=()=>{const v=$('seIni').value||'06:00',[hh,mm]=v.split(':').map(Number),e=(hh+8)%24;const t=v+'-'+String(e).padStart(2,'0')+':'+String(mm).padStart(2,'0');$('seFin').textContent='De '+t.replace('-',' a ')+'.';return t};
+      $('seIni').oninput=fin;fin();$('seOk').onclick=()=>{const t=fin(),i=parseH(t)[0];ponSE(t,i>=18||i<4?'SEN':'SE')}}})
   $('dFest').onchange=e=>{db.fest=db.fest||{};const k=str(n),v=e.target.checked;if(v===FESTIVOS.has(k))delete db.fest[k];else db.fest[k]=v;guardar();aviso(v?'Marcado como festivo':'Ya no es festivo')};
   $('dCerrar').onclick=cerrar;
   $('dHGuardar').onclick=()=>{const v=parseFloat(String($('dHoras').value).replace(',','.'));
@@ -1707,7 +1716,7 @@ const AYUDA=[
 ['Instalar','instalar icono pantalla inicio iphone android','Android (Chrome): ⋮ → Añadir a pantalla de inicio. iPhone (Safari): Compartir → Añadir a pantalla de inicio.'],
 ['Festivos y fines de semana en vacaciones (8 h)','festivo sabado domingo no cuenta computo descanso semanal lunes a viernes sexto dia pedir sabado gasta descuenta ap','En turno de 8 h (grupos, conducciones…): en <b>vacaciones</b> gasta cada día que pides, también sábado o domingo, salvo los <b>festivos</b>. Cada semana (de lunes a domingo) tiene <b>5 jornadas</b> (37,5 h) y 2 días de <b>descanso semanal</b>. Primero cuentan los días que trabajas (pintados en el calendario), los DF, DAS y DC, y también el saliente y el DND, que ocupan su jornada con 0 h; las jornadas que quedan las gastan, por orden de fecha, los días de <b>vacaciones y AP</b> que pidas; los que sobran son tu descanso semanal y no gastan. Ejemplos: AP AP V V V V V → gastan 2 AP y 3 V; de viernes a lunes habiendo trabajado de lunes a jueves → gastan viernes y lunes. En <b>AP</b> también gasta el festivo; en vacaciones, el festivo no gasta. En <b>oficina y centralita</b> solo gastan los días de lunes a viernes no festivos. En el turno de 12 h cuentan tus servicios.'],
 ['Exceso de jornada pagado (CREX y CREXT)','exceso horas de mas sobreesfuerzo cobrar horas extra crex crext 12 euros 13 horas cuatrimestre mes pagan','Las horas por encima de tu jornada se pagan a <b>12 € cada una, hasta 13</b> (OG 9/2025, anexo VIII). <b>Turno de 12 h (CREXT)</b>: lo que pases de las horas exigidas en el cuatrimestre (vacaciones, AP y fechas señaladas cuentan como hechas); se cobra en el último mes del cuatrimestre y lo que pase de 13 h se compensa con descansos. <b>Turno de 8 h (CREX)</b>: cada mes, las horas entre 37,5 y 40 por semana; lo que pase de 40 se compensa con descansos (OG 11/2014, art. 21). Los decimales se redondean. Lo ves bajo las horas y en la casilla de pluses del mes.'],
-['Servicios extraordinarios (SE)','servicio extraordinario se sen cambiar das df por dinero voluntario 96 euros libre pagado','Son servicios voluntarios retribuidos (OG 9/2025, disp. 5.ª): en 8 h, en lugar de disfrutar un <b>DF o un DAS</b>; en 12 h, en un <b>día libre</b>. Se pagan como el plus de Nochebuena según tu empleo (guardia civil 96 €, cabo 104 €, sargento a subteniente 112 €, oficiales 120 €). Máximo 4 al mes; en turnos, además, 12 por cuatrimestre y 32 al año. Toca el día → <b>Servicio extraordinario</b> (en 8 h eliges a qué descanso sustituye y su horario). No cuentan para tu jornada, pero sus horas nocturnas o festivas sí cuentan para el ICRES.'],
+['Servicios extraordinarios (SE)','servicio extraordinario se sen cambiar das df por dinero voluntario 96 euros libre pagado','Son servicios voluntarios retribuidos (OG 9/2025, disp. 5.ª): en 8 h, en lugar de disfrutar un <b>DF o un DAS</b>; en 12 h, en un <b>día libre</b>. Se pagan como el plus de Nochebuena según tu empleo (guardia civil 96 €, cabo 104 €, sargento a subteniente 112 €, oficiales 120 €). Máximo 4 al mes; en turnos, además, 12 por cuatrimestre y 32 al año. Toca el día → <b>Servicio extraordinario</b>: en 12 h eliges <b>12 h</b> (de día o de noche) u <b>8 h</b> con su hora de inicio; en 8 h eliges a qué descanso sustituye y su horario. No cuentan para tu jornada ni para el cuatrimestre, pero sus horas nocturnas o festivas sí cuentan para el ICRES.'],
 ['ICREM: cambios en el servicio','icrem acex4 modificacion cambio servicio descanso semanal alterado me cambiaron me llamaron cobrar','El ICREM paga las horas trabajadas por <b>modificaciones</b> (OG 9/2025, anexo VI): ×0,75 si te alteran el <b>descanso semanal</b> planificado y ×0,50 si te cambian un <b>servicio ya nombrado</b>. Toca el día → «¿Te modificaron este servicio?» y elige. El día queda con una raya naranja abajo. Es compatible con el ICRES: las mismas horas cuentan para los dos.'],
 ['Trabajador nocturno','trabajador nocturno 58 45 noches reconocimiento medico anual servicios nocturnos','Eres <b>trabajador nocturno</b> si haces al menos <b>58 servicios nocturnos</b> en el año, o <b>45 si has cumplido 50 años</b>; da derecho a un reconocimiento médico anual (OG 11/2014, art. 13.3, según la OG 9/2025). En Estadísticas → Trabajador nocturno ves la cuenta. Para el umbral de 45, pon tu año de nacimiento en Ajustes → Antigüedad y empleo.'],
 ['Descansos compensatorios (DC y DND)','compensatorio compensatorios deducible no deducible dnd dc descanso cambiado trabajar descanso semanal modificacion devolver dia','En turno de 8 h tienes dos tipos: <b>DC, compensatorio deducible</b>, que cuenta 7,5 h como un día deducible; y <b>DND, compensatorio no deducible</b>, que cuenta 0 h. El día que te dan por <b>trabajar un descanso semanal que ya estaba planificado</b> es no deducible: las horas ya las hiciste ese día. Si te cambian un compensatorio, el nuevo conserva el mismo carácter. Se apuntan tocando el día (Ausencias) o con el pincel; en Estadísticas → Descansos tienes el recuento.'],
