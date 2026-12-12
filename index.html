@@ -96,7 +96,7 @@ button{cursor:pointer;border:0;background:none}
 .k-L{background:var(--card);color:var(--ink);border:1px solid var(--line)}.c.k-L{color:var(--muted)}
 .k-V{background:var(--V);color:var(--Vi);border-color:transparent}.k-AP{background:var(--AP);color:var(--APi);border-color:transparent}.k-FS{background:var(--FS);color:var(--FSi);border-color:transparent}
 .k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-MN{background:linear-gradient(135deg,var(--D) 50%,var(--N) 50%);color:var(--Ni);border-color:transparent}.k-DS{background:var(--soft);color:var(--acc);border:1px solid var(--line)}.c.av{box-shadow:inset 0 0 0 2px var(--warn)}
-.k-DF,.k-DAS{background:var(--P);color:var(--Pi);border-color:transparent}
+.k-DF,.k-DAS,.k-DC{background:var(--P);color:var(--Pi);border-color:transparent}.k-DND{background:var(--soft);color:var(--Pi);border:1px dashed var(--Pi)}
 .k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA,.k-TI,.k-DEX{background:var(--C);color:var(--Ci);border-color:transparent}
 .lg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);margin:10px 2px 2px}
 .lg i{font-style:normal;display:inline-block;padding:0 6px;border-radius:5px;margin-right:4px;font-weight:600}
@@ -172,7 +172,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .papel .ley i{display:inline-block;width:10px;height:10px;border:1px solid rgba(0,0,0,.35);vertical-align:-1px;margin-right:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .papel .rs{font-size:10.5px;line-height:1.5;color:#111}
 .papel .fin{margin-top:8px;font-size:8.5px;color:#888;display:flex;justify-content:space-between}
-.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pMN{background:linear-gradient(135deg,#D7EAFB 50%,#DCDBFB 50%)}.papel .pDS{background:#F2F4F8}.papel .pDF,.papel .pDAS{background:#E7DBFB}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
+.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pMN{background:linear-gradient(135deg,#D7EAFB 50%,#DCDBFB 50%)}.papel .pDS{background:#F2F4F8}.papel .pDF,.papel .pDAS,.papel .pDC{background:#E7DBFB}.papel .pDND{background:#F4EEFD}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
 .papel .pV{background:#D5EDC9}.papel .pAP{background:#FDDAB6}.papel .pFS{background:#F8D7E8}.papel .pP{background:#E7DBFB}.papel .pB{background:#F8C6C2}.papel .pC{background:#DDF1E6}
 .papel.bn .t,.papel.bn .ley i{background:#fff!important}
 @page{size:A4 portrait;margin:8mm}
@@ -312,7 +312,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.16.0',VFECHA='12/12/2026';
+const VERSION='3.17.0',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -320,8 +320,8 @@ const TXT={D:'Día',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos 
 const HOR={D:'07:30–19:30',N:'19:30–07:30'};
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
 /* ===== Turno de 8 h (régimen general, modalidad de actividad: 37,5 h/semana, cómputo mensual) ===== */
-Object.assign(TXT,{MN:'Doblete mañana y noche',DS:'Descanso semanal',M:'Mañana',T:'Tarde',O:'Oficina',DF:'Descanso festivo',DAS:'Día singularizado (DAS)'});
-const AUS8=['V','AP','FS','P','B','DF','DAS'],TRAB8=['M','T','N','O','MN'];
+Object.assign(TXT,{MN:'Doblete mañana y noche',DS:'Descanso semanal',M:'Mañana',T:'Tarde',O:'Oficina',DF:'Descanso festivo',DC:'Compensatorio deducible',DND:'Compensatorio no deducible',DAS:'Día singularizado (DAS)'});
+const AUS8=['V','AP','FS','P','B','DF','DAS','DC','DND'],TRAB8=['M','T','N','O','MN'];
 const PUESTOS={grupo:{t:'Grupos de 8 h',s:'mañana, tarde y noche',cod:['M','T','N'],h:{M:'06:00-14:00',T:'14:00-22:00',N:'22:00-06:00'}},
  cond:{t:'Conducciones',s:'mañana o tarde, de lunes a viernes',cod:['M','T'],h:{M:'07:30-15:00',T:'13:00-20:30'}},
  ofi:{t:'Oficina',s:'de lunes a viernes no festivos',cod:['O'],h:{O:'07:30-15:00'},fijo:1},
@@ -386,7 +386,8 @@ const trab=k=>k==='D'||k==='N'||k==='M'||k==='T'||k==='O'||k==='MN';
 function efec(n){return db.dias[str(n)]||base(n)}
 function horas8(n){const k=efec(n);
   if(TRAB8.includes(k))return horarios8(n,k).reduce((a,t)=>a+parseH(t)[1],0);
-  if(k==='DF'||k==='DAS')return 7.5;
+  if(k==='DF'||k==='DAS'||k==='DC')return 7.5;
+  if(k==='DND')return 0;
   if((k==='V'||k==='AP')&&!fijo8())return horaDia8(n)?7.5:0;
   if(AUS8.includes(k))return dow(n)<5&&!(fijo8()&&esFest(n))?7.5:0;
   if(COM.includes(k))return 7.5;return 0}
@@ -506,7 +507,7 @@ function pintarCal(){
   /* resumen del mes */
   let sv=0,no=0,au={},hm=0;
   for(let n=p;n<=Math.min(u,hasta);n++){hm+=horas(n);const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?(AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1}
-  const DE={V:'de vacaciones',AP:'de AP',FS:'de fechas señaladas',P:'de permiso',DF:'descanso festivo',DAS:'DAS'};
+  const DE={V:'de vacaciones',AP:'de AP',FS:'de fechas señaladas',P:'de permiso',DF:'descanso festivo',DAS:'DAS',DC:'compensatorio',DND:'compensatorio no deducible'};
   const ex=Object.entries(au).map(([k,v])=>`${v} ${k==='B'?(v>1?'días de baja':'día de baja'):DE[k]}`);
   {const r=icresMes(vAno,vMes);
    $('icrMes').innerHTML=`<div class="k">ICRES del mes (estimado)</div>
@@ -637,7 +638,7 @@ function rango(n,k,b0){
     const L=diasRango(a,b,k),sv=L.filter(d=>trab(base(d))||trab(db.dias[str(d)]||'')).length;
     const per=a===b?`El ${larga(a)}`:`Del ${corta(a)} al ${corta(b)}`;
     if(M8()){const Y0=Ya!=null?Ya:anoServ(a),otros=['V','AP','FS'].includes(k)?usados(Y0,k,d=>d<a||d>b):[],hb=['V','AP','FS'].includes(k)?cuenta8(k,[...otros,...L]).length-cuenta8(k,otros).length:L.filter(hab).length;
-      const hh=['V','AP'].includes(k)&&!fijo8()?(cuenta8(k,[...otros,...L],1).length-cuenta8(k,otros,1).length)*7.5:L.reduce((x,d)=>x+(k==='DF'||k==='DAS'?7.5:dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0);
+      const hh=['V','AP'].includes(k)&&!fijo8()?(cuenta8(k,[...otros,...L],1).length-cuenta8(k,otros,1).length)*7.5:L.reduce((x,d)=>x+(k==='DND'?0:k==='DF'||k==='DAS'||k==='DC'?7.5:dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0);
       let t8=`<b>${per}</b>: ${L.length} ${L.length===1?'día':'días'}${k!=='B'?` · <b>${['V','AP','FS'].includes(k)&&!fijo8()?'gastan '+hb:hb+' '+(hb===1?'hábil':'hábiles')}</b>`:''} · cuentan ${f1(hh)} h`;
       const Y=Ya!=null?Ya:anoServ(a),cr=['V','AP'].includes(k)?cred8(Y,k):0;if(k==='FS')t8+=lineaTempFS(a,b,L);
       if(cr){const q=cr-cuenta8(k,[...usados(Y,k,d=>d<a||d>b),...L]).length;t8+=`<div class="lin" style="margin-top:8px"><span>${TXT[k]} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${q} ${q===1?'día':'días'}</span></div>`}
@@ -1131,7 +1132,7 @@ function bloqueTempFS(Y){const T=[['S'+Y,`Semana Santa ${Y}`],['N'+Y,`Navidad ${
    Las jornadas que quedan las gastan los días pedidos de V y AP por orden de fecha (V en festivo ocupa jornada pero no gasta crédito).
    Los días pedidos que sobran son descanso semanal: no gastan y cuentan 0 h. */
 function semana8(m,ov){const cod=d=>ov&&d in ov?ov[d]:efec(d);let J=5;const P=[];
-  for(let d=m;d<m+7;d++){const c=cod(d);if(c==='V'||c==='AP')P.push(d);else if(c==='MN')J-=2;else if(TRAB8.includes(c)||COM.includes(c)||c==='DF'||c==='DAS'||(c==='B'&&dow(d)<5))J--}
+  for(let d=m;d<m+7;d++){const c=cod(d);if(c==='V'||c==='AP')P.push(d);else if(c==='MN')J-=2;else if(TRAB8.includes(c)||COM.includes(c)||c==='DF'||c==='DAS'||c==='DC'||(c==='B'&&dow(d)<5))J--}
   const G=new Set(),H=new Set();P.forEach(d=>{if(J>0){J--;H.add(d);if(!(cod(d)==='V'&&esFest(d)))G.add(d)}});return{G,H}}
 function cuenta8(k,L,conH){L=[...new Set(L)].sort((a,b)=>a-b);if(k==='FS')return L;if(fijo8())return L.filter(hab);
   const S=new Set(L),out=[];new Set(L.map(lunes)).forEach(m=>{const ov={};for(let d=m;d<m+7;d++){if(S.has(d))ov[d]=k;else if(db.dias[str(d)]===k)ov[d]='L'}
@@ -1241,7 +1242,11 @@ function calcDesc(Y,L){const hoy=hoyN(),a=Math.max(mk(Y,1,1),db.desde8?num(db.de
   const dasG=Math.floor(fs/3)+Math.floor(ns/6),dfD=L.DF.length,dasD=L.DAS.length;
   return{dfG,dfD,dfP:Math.max(0,dfG-dfD),fs,ns,dasG,dasD,dasP:Math.max(0,dasG-dasD)}}
 function bloqueDesc(Y,L){const x=calcDesc(Y,L);
-  return `<div class="sc"><h3><i class="k-DF">DF</i>Descansos festivos</h3>
+  return `<div class="sc"><h3><i class="k-DC">DC</i>Descansos compensatorios</h3>
+  <div class="lin"><span>Deducibles (DC · cuentan 7,5 h)</span><span>${L.DC.length}</span></div><div class="lin"><span>No deducibles (DND · 0 h)</span><span>${L.DND.length}</span></div>
+  ${L.DC.length+L.DND.length?`<div class="fechas">${L.DC.length?'DC: '+rangos(L.DC):''}${L.DC.length&&L.DND.length?' · ':''}${L.DND.length?'DND: '+rangos(L.DND):''}</div>`:''}
+  <div class="fechas">El compensatorio por trabajar un descanso semanal que ya estaba planificado no es deducible (OG 11/2014, art. 15.4): esas horas ya las hiciste ese día. Si te cambian un compensatorio, el nuevo conserva su carácter (art. 9.9).</div></div>
+  <div class="sc"><h3><i class="k-DF">DF</i>Descansos festivos</h3>
   ${fijo8()?'<div class="nota">En oficina y centralita los festivos no se trabajan, así que no generan descanso festivo.</div>':`<div class="lin"><span>Generados (festivos del año sin baja)</span><span>${x.dfG}</span></div>
   <div class="lin"><span>Disfrutados</span><span>${x.dfD}</span></div><div class="lin"><span>Pendientes</span><span style="color:var(--ok)">${x.dfP}</span></div>`}</div>
   <div class="sc"><h3><i class="k-DAS">DAS</i>Días singularizados</h3>
@@ -1278,7 +1283,7 @@ function pintarEst(){
   const a=mk(eAno,1,1),b=mk(eAno+1,1,0);
   $('eTit').textContent=`${eAno}–${eAno+1}`;
   const cr=db.cred[eAno]||{};
-  const L={V:[],AP:[],FS:[],P:[],B:[],DF:[],DAS:[]};let bajaSv=0,sv=0,no=0;
+  const L={V:[],AP:[],FS:[],P:[],B:[],DF:[],DAS:[],DC:[],DND:[]};let bajaSv=0,sv=0,no=0;
   const hoy=hoyN();
   for(let n=a;n<=b;n++){
     const o=db.dias[str(n)],bs=base(n);
@@ -1317,7 +1322,7 @@ function pintarEst(){
    <div class="lin" style="color:var(--muted)"><span>Deducibles</span><span style="font-weight:500">${f1(suma(a,Math.min(b,hoy))-sumaReal(a,Math.min(b,hoy)))} h</span></div>
    <div class="fechas">Computadas = trabajadas + deducibles (vacaciones, AP, permisos y bajas cuentan como hechas).</div></div>`;
   P.icres=bloqueIcres(eAno);P.notas=bloqueNotas(a,b);if(M8())P.desc=bloqueDesc(eAno,L);
-  const EST={desc:'Descansos festivos y DAS',horas:'Horas y cuatrimestres',cred:'Vacaciones, AP y fechas',bajas:'Bajas y permisos',icres:'ICRES por meses',notas:'Notas'};
+  const EST={desc:'Descansos: festivos, DAS y compensatorios',horas:'Horas y cuatrimestres',cred:'Vacaciones, AP y fechas',bajas:'Bajas y permisos',icres:'ICRES por meses',notas:'Notas'};
   let html;
   if(estSub)html=`<button class="volver" data-eg="">${IC('back')}Estadísticas</button><h2 class="subt">${EST[estSub]}</h2>`+P[estSub];
   else{
@@ -1328,7 +1333,7 @@ function pintarEst(){
     html=`<div class="grp">
     ${fila_('clk','Horas y cuatrimestres',`año: ${dq>0?'+':''}${f1(dq)} h sobre ${f1(tQ)} h`,'data-eg="horas"')}
     ${fila_('sun','Vacaciones, AP y fechas',qd.some(x=>x!=null)?'quedan '+[['V',qd[0]],['AP',qd[1]],['FS',qd[2]]].filter(x=>x[1]!=null).map(([k,v])=>`${k} ${v}`).join(' · ')+(M8()?' días':' servicios'):`gastado ${L.V.length+L.AP.length+L.FS.length} servicios`,'data-eg="cred"')}
-    ${M8()?fila_('cal','Descansos festivos y DAS',(()=>{const x=calcDesc(eAno,L);return `pendientes: ${x.dfP} DF · ${x.dasP} DAS`})(),'data-eg="desc"'):''}
+    ${M8()?fila_('cal','Descansos: festivos, DAS y compensatorios',(()=>{const x=calcDesc(eAno,L);return `pendientes: ${x.dfP} DF · ${x.dasP} DAS · ${L.DC.length+L.DND.length} compensatorios`})(),'data-eg="desc"'):''}
     ${fila_('bed','Bajas y permisos',`${L.B.length} ${L.B.length===1?'día':'días'} de baja · ${L.P.length} ${L.P.length===1?'permiso':'permisos'}`,'data-eg="bajas"')}
     ${fila_('eur','ICRES por meses',`≈ ${eur(ti)} en el año`,'data-eg="icres"')}
     ${fila_('note','Notas',`${nn} ${nn===1?'nota':'notas'}`,'data-eg="notas"')}</div>`;
@@ -1559,7 +1564,7 @@ $('aOk').onclick=()=>{
 };
 
 /* hoja para imprimir */
-const TIMP={MN:'MN',DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
+const TIMP={DC:'DC',DND:'DND',MN:'MN',DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
 const CIMP=k=>COM.includes(k)?'pC':'p'+k;
 function hoja(){
   const hoy=hoyN(),hasta=db.hasta?num(db.hasta):Infinity;
@@ -1579,8 +1584,8 @@ function hoja(){
     if(dow(n)===6)filas+='</tr>';
   }
   const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
-  const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja',DF:'descansos festivos',DAS:'DAS'};
-  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF / DAS descansos'],['pB','B baja'],['pC','PA / TI / DEX cometidos']]:[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA / TI / DEX cometidos']];
+  const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja',DF:'descansos festivos',DAS:'DAS',DC:'compensatorios',DND:'compensatorios no deducibles'};
+  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF / DAS / DC descansos'],['pDND','DND compensatorio no deducible'],['pB','B baja'],['pC','PA / TI / DEX cometidos']]:[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA / TI / DEX cometidos']];
   const nm=MES[vMes].replace(/^./,x=>x.toUpperCase());
   $('papel').className='papel'+(db.impBN?' bn':'');$('papel').style.setProperty('--alto',Math.floor(190/((fin-ini+1)/7))+'mm');
   $('papel').innerHTML=`<h1>Mi cuadrante</h1>
@@ -1635,6 +1640,7 @@ const AYUDA=[
 ['Actualizar la app','actualizar version nueva no sale','Cierra la app del todo y ábrela con internet (a veces dos veces). La versión sale abajo en Ajustes. Tus datos no se tocan.'],
 ['Instalar','instalar icono pantalla inicio iphone android','Android (Chrome): ⋮ → Añadir a pantalla de inicio. iPhone (Safari): Compartir → Añadir a pantalla de inicio.'],
 ['Festivos y fines de semana en vacaciones (8 h)','festivo sabado domingo no cuenta computo descanso semanal lunes a viernes sexto dia pedir sabado gasta descuenta ap','En turno de 8 h (grupos, conducciones…): en <b>vacaciones</b> gasta cada día que pides, también sábado o domingo, salvo los <b>festivos</b>. Cada semana (de lunes a domingo) tiene <b>5 jornadas</b> (37,5 h) y 2 días de <b>descanso semanal</b>. Primero cuentan los días que trabajas (pintados en el calendario); las jornadas que quedan las gastan, por orden de fecha, los días de <b>vacaciones y AP</b> que pidas; los que sobran son tu descanso semanal y no gastan. Ejemplos: AP AP V V V V V → gastan 2 AP y 3 V; de viernes a lunes habiendo trabajado de lunes a jueves → gastan viernes y lunes. En <b>AP</b> también gasta el festivo; en vacaciones, el festivo no gasta. En <b>oficina y centralita</b> solo gastan los días de lunes a viernes no festivos. En el turno de 12 h cuentan tus servicios.'],
+['Descansos compensatorios (DC y DND)','compensatorio compensatorios deducible no deducible dnd dc descanso cambiado trabajar descanso semanal modificacion devolver dia','En turno de 8 h tienes dos tipos: <b>DC, compensatorio deducible</b>, que cuenta 7,5 h como un día deducible; y <b>DND, compensatorio no deducible</b>, que cuenta 0 h. El día que te dan por <b>trabajar un descanso semanal que ya estaba planificado</b> es no deducible: las horas ya las hiciste ese día. Si te cambian un compensatorio, el nuevo conserva el mismo carácter. Se apuntan tocando el día (Ausencias) o con el pincel; en Estadísticas → Descansos tienes el recuento.'],
 ['Días sueltos de vacaciones','sueltos sueltas dias sueltos dos dias seis minimo cinco bloque corto fraccionar partir vacaciones','Lo normal es pedir las vacaciones en bloques de <b>al menos 5 días seguidos de servicio</b>. Del crédito del año puedes coger <b>como máximo 6 días sueltos</b>, en bloques de <b>al menos 2</b> servicios seguidos. <b>Un día solo</b> se puede únicamente si viene de crédito añadido o recuperado (por ejemplo, del año anterior). La app te avisa al apuntar o pedir si te pasas.'],
 ['Crédito del año anterior','credito anterior año pasado cupo 2026 dias que me quedan del año anterior marzo recuperar sobrantes pendientes','Lo que te quede de vacaciones y AP de un año se puede gastar hasta la fecha que marque el escrito de ese año (crédito 2026: <b>hasta el 7 de marzo de 2027</b>, incluido). Al pedirlas en esas fechas sale la marca <b>«Solicitar días del crédito 2026»</b>: esos días se descuentan del crédito 2026 y en observaciones se pone «Crédito correspondiente al cupo 2026». Aparte, si no pudiste disfrutarlas por necesidades del servicio, se pide la acumulación en febrero y hay hasta el 14 de junio; si fue por baja, hasta 18 meses desde que acabó el año.'],
 ['Permisos por causa justificada','permiso urgente fallecimiento accidente enfermedad grave hospitalizacion operacion familiar grado deber inexcusable citacion juzgado','No hay «permiso urgente» como tal. Por fallecimiento, accidente o enfermedad grave de un familiar: <b>1.er grado</b> 3 días hábiles (5 si es en otra localidad); <b>2.º grado</b> 2 días (4 en otra localidad). Operación de un hijo menor de 12 años sin hospitalización con reposo: 3 días. <b>Deber inexcusable</b> (p. ej. una citación judicial): el tiempo imprescindible. Te pueden pedir justificante. Los AP no sirven para urgencias porque se piden con 72 h de antelación.'],
@@ -1645,7 +1651,7 @@ const AYUDA=[
 ['Escrito del crédito 2026','escrito credito 2026 7 marzo plazo año anterior','Según el escrito de este año, las vacaciones y los AP del crédito 2026 se pueden disfrutar <b>hasta el 7 de marzo de 2027, incluido</b>. En la solicitud hay que marcar «Solicitar días del crédito 2026» y poner en observaciones «Crédito correspondiente al cupo 2026» (la app lo pone sola). Cada año el escrito puede cambiar la fecha.'],
 ['Reloj y temas','reloj horas letras tema oscuro claro gris negro','El <b>reloj</b> cambia las letras por las horas de cada día. El tema (claro, gris, negro o como el móvil) está en Ajustes.']
 ];
-const AYREF={'Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16, 17 y 27'};
+const AYREF={'Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Descansos compensatorios (DC y DND)':'OG 11/2014, arts. 3.f, 9.6, 9.9 y 15.4','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16, 17 y 27'};
 const ayRef=t=>AYREF[t]?`<div class="fechas" style="margin-top:6px">📖 Dónde lo dice: ${AYREF[t]}. En «Normativa» tienes cada orden.</div>`:'';
 const ayN=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ/ ]/g,' ');
 const AYSTOP=new Set('el la los las de del a al en un una y o que como se me le lo por para con es son cuando cual hay tengo puedo quiero mi mis su este esta cuanto cuantos cuantas'.split(' '));
@@ -1673,7 +1679,7 @@ function ayDatos(q){
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);const kt=ayT(ti);return{ti,tx:tx+ayRef(ti),sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length+t.filter(w=>kt.some(k=>ayPega(w,k))).length*.5}}).filter(x=>x.sc>=1).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
  ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Festivos y fines de semana en vacaciones (8 h)','Días sueltos de vacaciones','Crédito del año anterior','Permisos por causa justificada','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Pedir asuntos particulares o descansos','Turnos de Navidad y Semana Santa','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
- ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
+ ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES y festivos','eur',['ICRES: qué es','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['nor','Normativa: dónde lo dice','doc',['OG 1/2016: vacaciones, permisos y licencias','OG 27/2023: personal a turnos','OG 11/2014: jornada y horario','OG 9/2025: ICRES','Escrito del crédito 2026']],
  ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
@@ -1780,7 +1786,7 @@ function pintarAvisos8(p,u){const box=$('avis8');if(!box)return new Set();const 
 
 /* modo pincel: elegir un turno y tocar días */
 let pin=null;
-const pinCods=()=>M8()?[...PU().cod,...(doblete()?['MN']:[]),'L','DF','DAS']:['D','N','L'];
+const pinCods=()=>M8()?[...PU().cod,...(doblete()?['MN']:[]),'L','DF','DAS','DC','DND']:['D','N','L'];
 function pintarPin(){const bar=$('pinBar');if(!bar)return;TXT.O=db.puesto==='cent'?'Centralita':'Oficina';
   $('mPin').style.display=db.seg.length?'':'none';
   if(!pin){bar.hidden=true;$('mPin').textContent='✎ Pintar';return}
