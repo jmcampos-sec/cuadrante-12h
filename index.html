@@ -311,7 +311,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.15.0',VFECHA='12/12/2026';
+const VERSION='3.15.1',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -502,7 +502,7 @@ function pintarCal(){
   $('leyenda').innerHTML=(db.verHoras?'<span style="width:100%">Horas que cuentan cada día. Vacaciones, permisos y bajas cuentan como hechas.</span>':'')+[...usados].map(k=>`<span><i class="k-${k}">${k}</i>${TXT[k].toLowerCase()}</span>`).join('');
   /* resumen del mes */
   let sv=0,no=0,au={},hm=0;
-  for(let n=p;n<=Math.min(u,hasta);n++){hm+=horas(n);const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?(AUS8.includes(e)&&(dow(n)<5||e==='B')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1}
+  for(let n=p;n<=Math.min(u,hasta);n++){hm+=horas(n);const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?(AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1}
   const DE={V:'de vacaciones',AP:'de AP',FS:'de fechas señaladas',P:'de permiso',DF:'descanso festivo',DAS:'DAS'};
   const ex=Object.entries(au).map(([k,v])=>`${v} ${k==='B'?(v>1?'días de baja':'día de baja'):DE[k]}`);
   {const r=icresMes(vAno,vMes);
@@ -636,7 +636,7 @@ function rango(n,k,b0){
     if(M8()){const Y0=Ya!=null?Ya:anoServ(a),otros=['V','AP','FS'].includes(k)?usados(Y0,k,d=>d<a||d>b):[],hb=['V','AP','FS'].includes(k)?cuenta8(k,[...otros,...L]).length-cuenta8(k,otros).length:L.filter(hab).length;
       const hh=['V','AP'].includes(k)&&!fijo8()?hb*7.5:L.reduce((x,d)=>x+(k==='DF'||k==='DAS'?7.5:dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0);
       let t8=`<b>${per}</b>: ${L.length} ${L.length===1?'día':'días'}${k!=='B'?` · <b>${['V','AP','FS'].includes(k)&&!fijo8()?'gastan '+hb:hb+' '+(hb===1?'hábil':'hábiles')}</b>`:''} · cuentan ${f1(hh)} h`;
-      const Y=Ya!=null?Ya:anoServ(a),cr=['V','AP','FS'].includes(k)?cred8(Y,k):0;
+      const Y=Ya!=null?Ya:anoServ(a),cr=['V','AP'].includes(k)?cred8(Y,k):0;if(k==='FS')t8+=lineaTempFS(a,b,L);
       if(cr){const q=cr-cuenta8(k,[...usados(Y,k,d=>d<a||d>b),...L]).length;t8+=`<div class="lin" style="margin-top:8px"><span>${TXT[k]} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${q} ${q===1?'día':'días'}</span></div>`}
       t8+=extra(a,b,L,Ya,Y);const aj=(k==='V'||k==='AP')?ajusteHab(a,b,k):null;
       if(aj)t8+=`<div class="nota" style="color:var(--warn);margin-top:8px">⚠️ ${aj.msg}</div>${aj.a2!=null&&!aj.parcial?'<button class="bt" id="rAj" style="margin-top:6px">Ajustar fechas</button>':''}`;else if(k==='V'||k==='AP')t8+=notaSemana(a,b);
@@ -648,7 +648,7 @@ function rango(n,k,b0){
       t=`<b>${per}</b>: ${k==='B'?`${L.length} ${L.length===1?'día':'días'} de baja · ${sv} ${sv===1?'servicio':'servicios'} que tocaban (${sv*12} h)`:`<b>${L.length} ${L.length===1?'servicio':'servicios'} (${L.length*12} h)</b>`}
       <div class="fechas">${lista}</div>`;
       const Y=Ya!=null?Ya:anoServ(a),cr=credito(Y,k);
-      if(k!=='B'&&cr){const ya=usados(Y,k,d=>d<a||d>b).length;
+      if(k==='FS')t+=lineaTempFS(a,b,L);else if(k!=='B'&&cr){const ya=usados(Y,k,d=>d<a||d>b).length;
         const q=cr-ya*12-L.length*12;t+=`<div class="lin" style="margin-top:8px"><span>Crédito de ${TXT[k].toLowerCase()} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${f1(q)} h${q>0?' ('+servDe(q)+' serv.)':''}</span></div>`}
     }
     if(L.length&&k!=='B')t+=extra(a,b,L,Ya,Ya!=null?Ya:anoServ(a));
@@ -1084,6 +1084,7 @@ function antigEn(n){const i=antigIni();if(i==null||n<i)return null;let[y1,m1,d1]
 const txtAntig=t=>`${t.a} ${t.a===1?'año':'años'}${t.m?', '+t.m+(t.m===1?' mes':' meses'):''}${t.d?' y '+t.d+(t.d===1?' día':' días'):''} (${t.tri} ${t.tri===1?'trienio':'trienios'})`;
 const NAC_FIJOS=['01-01','05-01','08-15','10-12','11-01','12-06','12-08','12-25'];
 function creditoAuto(Y,k){
+  if(k==='FS')return{dias:6,h:48,fs:1,nota:'3 días en Semana Santa y 3 en Navidad, a 8 h por día (OG 27/2023)'};
   if(k!=='V'&&k!=='AP')return null;const t=antigEn(mk(Y+1,1,0));if(!t)return null;
   let dias,nota;
   if(k==='V'){const x=t.a>=30?4:t.a>=25?3:t.a>=20?2:t.a>=15?1:0;dias=22+x;nota=`22 días${x?' + '+x+' por '+(t.a>=30?30:t.a>=25?25:t.a>=20?20:15)+' años':''}`}
@@ -1102,6 +1103,18 @@ const servDe=h=>h>0?Math.ceil(h/12-1e-9):0;
    Oficina y centralita: solo días hábiles (de lunes a viernes no festivos).
    Resto de puestos: V = cada día pedido salvo festivos, como mucho 5 por semana (lunes a domingo): el resto de la semana es descanso semanal.
    AP = cada día pedido, también festivos y fines de semana (7,5 h cada uno). FS = cada día. */
+/* fechas señaladas (OG 1/2016 art. 14.1): 3 días consecutivos en Semana Santa y 3 en Navidad. Navidad = diciembre y hasta el 20 de enero. */
+function tempFS(d){const[y,m,dd]=ymd(d);if(m===11)return{k:'N'+y,t:`Navidad ${y}/${String(y+1).slice(2)}`};if(m===0&&dd<=20)return{k:'N'+(y-1),t:`Navidad ${y-1}/${String(y).slice(2)}`};return{k:'S'+y,t:`Semana Santa ${y}`}}
+function fsTemp(key,ex){const out=[];for(const s_ in db.dias)if(db.dias[s_]==='FS'){const d=num(s_);if(tempFS(d).k===key&&!(ex&&ex(d)))out.push(d)}return out.sort((a,b)=>a-b)}
+/* lo que queda de la temporada: 8 h en días (3); 12 h en servicios (3 días × 8 h = 24 h → 2 servicios) */
+function lineaTempFS(a,b,L){const T=tempFS(a),otros=fsTemp(T.k,d=>d>=a&&d<=b),todos=[...new Set([...otros,...L])].sort((x,y)=>x-y);
+  if(M8()){const q=3-todos.length;let t=`<div class="lin" style="margin-top:8px"><span>${T.t} (3 días)</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${q} ${q===1?'día':'días'}</span></div>`;
+    if(todos.length>1&&todos[todos.length-1]-todos[0]!==todos.length-1)t+=`<div class="nota" style="color:var(--warn);margin-top:6px">⚠️ Los 3 días de ${T.t} tienen que ser consecutivos (OG 1/2016, art. 14.1).</div>`;
+    if(q<0)t+=`<div class="nota" style="color:var(--bad);margin-top:6px">Son 3 días por temporada: te pasas en ${-q}.</div>`;return t}
+  const q=servDe(24)-todos.length;return `<div class="lin" style="margin-top:8px"><span>${T.t} (3 días × 8 h = 24 h)</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${q} ${q===1?'servicio':'servicios'}</span></div>${q<0?`<div class="nota" style="color:var(--bad);margin-top:6px">Por temporada son 24 h (2 servicios): te pasas en ${-q}.</div>`:''}`}
+function bloqueTempFS(Y){const T=[['S'+Y,`Semana Santa ${Y}`],['N'+Y,`Navidad ${Y}/${String(Y+1).slice(2)}`]];
+  return `<div class="sc"><h3><i class="k-FS">FS</i>Por temporada</h3>${T.map(([k,t])=>{const L=fsTemp(k),max=M8()?3:servDe(24);return `<div class="lin"><span>${t}</span><span style="color:${L.length>max?'var(--bad)':'inherit'}">${L.length} de ${max} ${M8()?'días':'servicios'}</span></div>${L.length?`<div class="fechas" style="margin:0 0 6px">${rangos(L)}</div>`:''}`}).join('')}
+  <div class="fechas">3 días consecutivos en cada temporada (OG 1/2016, art. 14.1)${M8()?'':'; a turnos cuentan 8 h por día: 24 h, es decir, 2 servicios'}. Navidad va de diciembre a mediados de enero y pertenece al año de servicio en que empieza (de febrero a enero).</div></div>`}
 function cuenta8(k,L){L=[...new Set(L)].sort((a,b)=>a-b);if(k==='FS')return L;if(fijo8())return L.filter(hab);if(k==='AP')return L;
   const W={};L.filter(d=>!esFest(d)).forEach(d=>{(W[lunes(d)]=W[lunes(d)]||[]).push(d)});return Object.values(W).flatMap(x=>x.slice(0,5))}
 function gastaDia8(n,k){const m=lunes(n),L=[];for(let d=m;d<m+7;d++)if(db.dias[str(d)]===k)L.push(d);return cuenta8(k,L).includes(n)}
@@ -1263,7 +1276,7 @@ function pintarEst(){
       ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}${notaAnt(eAno,k)}</div>`}
     const man=Number(cr[k])||0,au=creditoAuto(eAno,k),c=man||(au?au.h:0),g=L[k].length*12,q=c-g;
     const pct=c?Math.min(100,g/c*100):0;
-    const cab=c?`<div class="lin"><span>Crédito${man?' (puesto a mano)':''}</span><span>${f1(c)} h → ${servDe(c)} serv.</span></div>${!man&&au?`<div class="fechas" style="margin:0 0 4px">${au.nota} × 7,5 h · ${au.t.a} años de servicio. La fracción de horas cuenta como un servicio más.</div>`:''}`:'';
+    const cab=c?`<div class="lin"><span>Crédito${man?' (puesto a mano)':''}</span><span>${f1(c)} h → ${servDe(c)} serv.</span></div>${!man&&au?`<div class="fechas" style="margin:0 0 4px">${au.fs?au.nota+'.':au.nota+' × 7,5 h · '+au.t.a+' años de servicio.'} La fracción de horas cuenta como un servicio más.</div>`:''}`:'';
     return `<div class="sc"><h3><i class="k-${k}">${k}</i>${TXT[k]}</h3>
     ${conCred?`<div class="fila" style="margin:4px 0"><label for="cr${k}">${au?'Cambiar a mano (horas)':'Mi crédito (horas)'}</label><input type="number" inputmode="decimal" min="0" step="0.5" id="cr${k}" data-k="${k}" value="${man||''}" placeholder="${au?f1(au.h):'—'}"></div>`:''}${conCred?cab:''}
     ${conCred&&c?`<div class="barra"><span style="width:${pct}%;background:var(--${k}i);opacity:.55"></span></div>`:''}
@@ -1271,7 +1284,7 @@ function pintarEst(){
     ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${f1(q)} h${q>0?' → '+servDe(q)+(servDe(q)===1?' servicio':' servicios'):''}</span></div>`:''}
     ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}${notaAnt(eAno,k)}</div>`;
   };
-  const P={};P.cred=bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloqueHistFS();P.bajas=bloque('P',0)+`<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
+  const P={};P.cred=bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloqueTempFS(eAno)+bloqueHistFS();P.bajas=bloque('P',0)+`<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
    <div class="lin"><span>Días de baja</span><span>${L.B.length}</span></div>
    ${M8()?`<div class="lin"><span>Horas computadas</span><span>${f1(L.B.reduce((x,d)=>x+(dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0))} h</span></div>`:`<div class="lin"><span>Servicios que tocaban</span><span>${bajaSv}</span></div>
    <div class="lin"><span>Horas computadas</span><span>${bajaSv*12} h</span></div>`}
@@ -1539,7 +1552,7 @@ function hoja(){
       const k=etiqueta(n),hx=db.horas[str(n)],hh=horas(n);
       const ht=horTxt(n,k),sub=ht?ht.replace('–',' - '):(TXT[k]&&!['S','L'].includes(k)?TXT[k]:'');
       t=`<div class="t ${CIMP(k)}">${TIMP[k]||k}${typeof hx==='number'?' · '+f1(hx)+' h':''}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
-      hm+=hh;const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?(AUS8.includes(e)&&(dow(n)<5||e==='B')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1;
+      hm+=hh;const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?(AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1;
     }
     const nt=!fuera&&db.notas[str(n)]?`<div class="ntx">${esc(db.notas[str(n)])}</div>`:'';
     filas+=`<td class="${fuera?'fu':''}"><div class="n">${d}</div>${t}${nt}</td>`;
