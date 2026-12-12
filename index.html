@@ -311,7 +311,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.13.0',VFECHA='12/12/2026';
+const VERSION='3.13.1',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -649,6 +649,7 @@ function rango(n,k,b0){
   act();
 }
 /* ===== Formularios: solicitud de vacaciones (PDF oficial relleno, firma con el dedo, compartir) ===== */
+const fSol=o=>fd(o.fsol?num(o.fsol):hoyN());
 const fd=n=>{const[y,m,d]=ymd(n);return `${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}/${y}`};
 function lienzoFirma(cv,inicial){
   const x=cv.getContext('2d'),r=()=>cv.getBoundingClientRect();let pinta=false,toc=false,bloq=!!inicial;cv.classList.toggle('bloq',bloq);
@@ -697,6 +698,7 @@ function abrirForm(a,b,antIni){
   <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="fVer" style="width:22px;height:22px"> No disfruté vacaciones en verano por servicios específicos</label></div>
   <div id="fSB"><p class="nota" style="margin:8px 0 0">Pide hasta 3 turnos por orden de preferencia (del 15/6 al 15/9 de ${yv}). Hasta que te concedan uno, no se apunta nada en el calendario.</p>${[0,1,2].map(filaB).join('')}</div>
   <div class="lbl">Documentos que acompaña (opcional)</div><input class="ftxt" id="fDoc" maxlength="120">
+  <div class="fila"><label for="fFSol">Fecha de la solicitud<br><small class="nota">la que sale en el impreso</small></label><input type="date" id="fFSol" value="${str(hoyN())}"></div>
   <div class="lbl">Firma</div><canvas class="firma" id="fFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="fBorrar">Borrar firma</button><button class="bt" id="fCerrar">Cancelar</button></div>
   <div id="fCred"></div>
@@ -726,7 +728,7 @@ function abrirForm(a,b,antIni){
       if(w){$('fCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ ${w}<div class="m2" style="margin-top:8px"><button class="bt" id="fsRev">Revisar fechas</button><button class="bt" id="fsIg">Enviar igualmente</button></div></div>`;
         $('fsRev').onclick=limpia;$('fsIg').onclick=()=>{okSu=true;$('fCred').innerHTML='';$('fOk').click()};$('fCred').scrollIntoView({behavior:'smooth',block:'center'});return}}
     $('fOk').textContent='Creando…';
-    const r={id:Date.now(),tipo:'VA',sec,env:str(hoyN()),filas,ver:sec==='A'&&$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()};if(Ya!=null)r.cupo=Ya;
+    const r={id:Date.now(),tipo:'VA',sec,env:str(hoyN()),fsol:$('fFSol').value,filas,ver:sec==='A'&&$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()};if(Ya!=null)r.cupo=Ya;
     let res_;try{res_=await crearPdfVac(r)}
     catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('fOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('fOk').textContent='Revisar y enviar';return}
@@ -752,6 +754,7 @@ function abrirFormFS(a,b){
   ${x?`<div class="sc" style="margin:4px 0 0"><b>${x.p} ${x.ano}</b>${rec?`<div class="nota">Tu prioridad recomendada: <b>${rec.pri.map(i=>ordT(i)+' turno').join(' o ')}</b> (el que más tiempo llevas sin disfrutar).</div>`:''}</div>`:'<p class="nota">Aún no tengo las fechas de los turnos de la próxima temporada: escribe tú los días.</p>'}
   ${[0,1,2].map(fila).join('')}
   <div class="lbl">Circunstancias o documentos (opcional)</div><input class="ftxt" id="sDoc" maxlength="120">
+  <div class="fila"><label for="sFSol">Fecha de la solicitud<br><small class="nota">la que sale en el impreso</small></label><input type="date" id="sFSol" value="${str(hoyN())}"></div>
   <div class="lbl">Firma</div><canvas class="firma" id="sFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="sBorrar">Borrar firma</button><button class="bt" id="sCerrar">Cancelar</button></div>
   <div style="height:8px"></div><button class="bt pri" id="sOk">Revisar y enviar</button>
@@ -762,7 +765,7 @@ function abrirFormFS(a,b){
     const filas=[0,1,2].map(i=>[$('sD'+i).value,$('sA'+i).value]);
     if(!filas[0][0]){aviso('Pon al menos la 1.ª preferencia');return}
     $('sOk').textContent='Creando…';
-    const r={id:Date.now(),tipo:'FS',sec:'B',env:str(hoyN()),filas,doc:$('sDoc').value.trim(),firma:F.img()};
+    const r={id:Date.now(),tipo:'FS',sec:'B',env:str(hoyN()),fsol:$('sFSol').value,filas,doc:$('sDoc').value.trim(),firma:F.img()};
     let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('sOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('sOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();setTimeout(()=>aviso('Guardada. Cuando te concedan un turno, apúntalo en Ajustes → Mis solicitudes'),300);
@@ -776,6 +779,7 @@ function abrirFormAP(a,b,antIni){
   <p class="sub">Impreso oficial «Solicitud de permiso · A. Permiso por asuntos particulares», con tus datos de Ajustes → Formularios${P.nom?'':' (aún no los has puesto)'}.</p>
   <div class="lbl">Del / Al</div>${fila(0,a,b)}${fila(1)}${fila(2)}<div id="pAnt" style="margin-top:8px"></div>
   <div class="lbl">Circunstancias o documentos (opcional)</div><input class="ftxt" id="pDoc" maxlength="120">
+  <div class="fila"><label for="pFSol">Fecha de la solicitud<br><small class="nota">la que sale en el impreso</small></label><input type="date" id="pFSol" value="${str(hoyN())}"></div>
   <div class="lbl">Firma</div><canvas class="firma" id="pFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="pBorrar">Borrar firma</button><button class="bt" id="pCerrar">Cancelar</button></div>
   <div id="pCred"></div><div style="height:8px"></div><button class="bt pri" id="pOk">Revisar y enviar</button>`;
@@ -788,7 +792,7 @@ function abrirFormAP(a,b,antIni){
     const Ya=PA_.y();if(Ya!=null&&filas.some(([x,y])=>num(y||x)>plazoAnt(Ya))){aviso(`El crédito ${Ya} solo vale hasta el ${fPl(Ya)}`);return}
     if(!okAP){const pc=pasaCredito(filas,null,'AP',Ya);if(pc){$('pCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ Con esta solicitud usarías <b>${pc.usa} ${pc.u}</b> de AP en ${pc.Y}–${pc.Y+1} y tu crédito da para <b>${pc.max}</b> (${pc.txt}).<div class="m2" style="margin-top:8px"><button class="bt" id="pcRev">Revisar fechas</button><button class="bt" id="pcIg">Enviar igualmente</button></div></div>`;$('pcRev').onclick=()=>{$('pCred').innerHTML=''};$('pcIg').onclick=()=>{okAP=true;$('pOk').click()};return}}
     $('pOk').textContent='Creando…';
-    const r={id:Date.now(),tipo:'PA',sec:'A',env:str(hoyN()),filas,doc:$('pDoc').value.trim(),firma:F.img()};if(Ya!=null)r.cupo=Ya;
+    const r={id:Date.now(),tipo:'PA',sec:'A',env:str(hoyN()),fsol:$('pFSol').value,filas,doc:$('pDoc').value.trim(),firma:F.img()};if(Ya!=null)r.cupo=Ya;
     let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('pOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('pOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);fijaCupo(r);guardar();pintarCal();
@@ -816,6 +820,7 @@ function abrirFormDes(){
   <div id="dDasL" class="chips"></div>
   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="date" class="ftxt" id="dDasAdd" style="width:auto"><span class="nota">añade un día</span></div>
   <div id="dAv"></div>
+  <div class="fila"><label for="dFSol">Fecha de la solicitud<br><small class="nota">la que sale en el impreso</small></label><input type="date" id="dFSol" value="${str(hoyN())}"></div>
   <div class="lbl">Firma</div><canvas class="firma" id="dFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="dBorrarF">Borrar firma</button><button class="bt" id="dCerrarF">Cancelar</button></div>
   <div style="height:8px"></div><button class="bt pri" id="dOk">Revisar y enviar</button>`;
@@ -842,7 +847,7 @@ function abrirFormDes(){
     ['acu','comp'].forEach(k=>{const v=$('dd_'+k).value.trim();if(v)items[k]=v});
     if(!Object.keys(items).length){aviso('Pon al menos una fecha');return}
     $('dOk').textContent='Creando…';
-    const r={id:Date.now(),tipo:'DES',env:str(hoyN()),mes:$('dMes').value,items,sem:sem.map(str),das:das.map(str),filas:[],firma:F.img()};
+    const r={id:Date.now(),tipo:'DES',env:str(hoyN()),fsol:$('dFSol').value,mes:$('dMes').value,items,sem:sem.map(str),das:das.map(str),filas:[],firma:F.img()};
     let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF.');$('dOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('dOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();
@@ -880,11 +885,12 @@ function anularSol(r){
   let modo='anul',okCred=false;
   const fila=(i,f)=>`<div class="m2" style="margin-top:6px"><input type="date" class="ftxt" id="mD${i}" value="${f&&f[0]||''}" aria-label="Del (${i+1})"><input type="date" class="ftxt" id="mA${i}" value="${f&&(f[1]||f[0])||''}" aria-label="Al (${i+1})"></div>`;
   h.innerHTML=`<div class="asa"></div><h2>Anular o modificar</h2>
-  <p class="sub">Solicitud enviada el ${iso(r.env)}: <b>${esc(txt)}</b>. Se rellena el recuadro «Anulación/Modificación» del impreso con esas fechas.</p>
+  <p class="sub">Solicitud enviada el ${iso(r.fsol||r.env)}: <b>${esc(txt)}</b>. Se rellena el recuadro «Anulación/Modificación» del impreso con esas fechas.</p>
   <div class="chips" id="mSel"><button type="button" data-mm="anul">Anular</button><button type="button" data-mm="modi">Modificar fechas</button></div>
   <div id="mNue"><div class="lbl">Nuevas fechas · Del / Al</div>${fila(0,ref[0])}${fila(1,ref[1])}${fila(2,ref[2])}</div>
   <p class="nota" id="mCal"></p>
   <div class="lbl">Documentos que acompaña (opcional)</div><input class="ftxt" id="mDoc" maxlength="120">
+  <div class="fila"><label for="mFSol">Fecha de la solicitud<br><small class="nota">la que sale en el impreso</small></label><input type="date" id="mFSol" value="${str(hoyN())}"></div>
   <div class="lbl">Firma</div><canvas class="firma" id="mFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="mBorrar">Borrar firma</button><button class="bt" id="mCancel">Cancelar</button></div>
   <div id="mCred"></div><div style="height:8px"></div><button class="bt pri" id="mOk">Revisar y enviar</button>`;
@@ -899,7 +905,7 @@ function anularSol(r){
     if(modo==='modi'&&!okCred&&k==='V'){const pc=pasaCredito(filas,new Set(Ld));if(pc){$('mCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ Con las nuevas fechas usarías <b>${pc.usa} ${pc.u}</b> de vacaciones y tu crédito da para <b>${pc.max}</b> (${pc.txt}).<div class="m2" style="margin-top:8px"><button class="bt" id="mcRev">Revisar fechas</button><button class="bt" id="mcIg">Enviar igualmente</button></div></div>`;
       $('mcRev').onclick=()=>{$('mCred').innerHTML=''};$('mcIg').onclick=()=>{okCred=true;$('mCred').innerHTML='';$('mOk').click()};return}}
     $('mOk').textContent='Creando…';
-    const n={cupo:r.cupo!=null&&filas[0]&&antDisp(num(filas[0][0]))===r.cupo&&filas.every(([x,y])=>num(y||x)<=plazoAnt(r.cupo))?r.cupo:undefined,id:Date.now(),tipo:r.tipo,sec:'A',mod:modo,ref:r.id,filasRef:ref,anul:'Solicitud del '+iso(r.env)+': '+txt,env:str(hoyN()),filas,ver:false,doc:$('mDoc').value.trim(),firma:F.img()};
+    const n={cupo:r.cupo!=null&&filas[0]&&antDisp(num(filas[0][0]))===r.cupo&&filas.every(([x,y])=>num(y||x)<=plazoAnt(r.cupo))?r.cupo:undefined,id:Date.now(),fsol:$('mFSol').value,tipo:r.tipo,sec:'A',mod:modo,ref:r.id,filasRef:ref,anul:'Solicitud del '+iso(r.fsol||r.env)+': '+txt,env:str(hoyN()),filas,ver:false,doc:$('mDoc').value.trim(),firma:F.img()};
     let res_;try{res_=await crearPdfVac(n)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('mOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('mOk').textContent='Revisar y enviar';return}
     Ld.forEach(d=>{delete db.dias[str(d)]});if(modo==='anul')r.anulada=n.env;else r.modificada=n.env;
@@ -1012,7 +1018,7 @@ async function crearPdfDes(o){
     tx(t,90,yi,H,10);tx('Fecha de disfrute:',300,yi,H,9);if(v){let z=9.5;while(z>6&&H.widthOfTextAtSize(v,z)>152)z-=.5;tx(v.slice(0,70),375,yi,H,z,AZ)}yi-=17});
   const box=(x,yb,w,h,cab,pie)=>{pg.drawRectangle({x,y:yb,width:w,height:h,borderColor:K,borderWidth:.8});ln(x,yb+h-24,x+w,yb+h-24,.6);tx(cab,x+8,yb+h-14,HB,8.5);tx(pie,x+w/2-HB.widthOfTextAtSize(pie,8.5)/2,yb+14,HB,8.5)};
   box(72,330,215,115,'Fecha entrada:','Firma y sello');box(310,330,215,115,'Fecha solicitud:','Firma solicitante');
-  tx(fd(hoyN()),318+HB.widthOfTextAtSize('Fecha solicitud:',8.5)+6,431,H,10,AZ);
+  tx(fSol(o),318+HB.widthOfTextAtSize('Fecha solicitud:',8.5)+6,431,H,10,AZ);
   if(o.firma){const im=await doc.embedPng(o.firma);const w=130,hh=Math.min(w*im.height/im.width,55);pg.drawImage(im,{x:352,y:356,width:w,height:hh})}
   const bytes=await doc.save(),nombre=nombreSol(o,P),file=new File([bytes],nombre,{type:'application/pdf'});
   return revisarPdf(file,nombre,'Solicitud de descanso');
@@ -1030,7 +1036,7 @@ async function crearPdfVac(o){
     o.filas.forEach(([x,y],i)=>{if(i<3){T(iso(x),L.D[i],9.5);T(iso(y||x),L.A[i],9.5)}});
     if(o.mod){const X=o.mod==='anul'?L.xa:L.xm;pg.drawText('X',{x:X[0]+6,y:X[1]+5,size:13,font:f,color:rgb(0,0,.35)});
       const r0=(o.filasRef||[])[0];if(r0){T(iso(r0[0]),L.ad,9.5);T(iso(r0[1]||r0[0]),L.aa,9.5)}}
-    T(o.doc,L.doc,9);T(fd(hoyN()),L.fe);
+    T(o.doc,L.doc,9);T(fSol(o),L.fe);
     if(o.firma){const im=await doc.embedPng(o.firma);const w=110,hh=w*im.height/im.width;pg.drawImage(im,{x:L.fi[0]+4,y:L.fi[1]+1,width:w,height:Math.min(hh,30)})}
   }else{
   T(P.nom,[149,703,538,726]);T(P.emp,[89,677,381,700]);T(P.tip,[410,677,538,700]);T(P.uni,[90,651,538,674]);T(P.loc,[47,613,538,634]);
@@ -1039,7 +1045,7 @@ async function crearPdfVac(o){
   o.filas.forEach(([x,y],i)=>{if(o.sec==='B'){T(iso(x),BD[i]);T(iso(y),BA[i])}else{T(iso(x),RD[i]);T(iso(y),RA[i])}});
   if(o.ver)pg.drawText('X',{x:53,y:455,size:14,font:f,color:rgb(0,0,.35)});
   if(o.anul)T(o.anul,[44,285,290,309],o.anul.length>44?7.5:9);
-  T(o.doc,[46,226,540,246],9);T(fd(hoyN()),[189,127,289,152]);
+  T(o.doc,[46,226,540,246],9);T(fSol(o),[189,127,289,152]);
   if(o.firma){const im=await doc.embedPng(o.firma);const w=128,hh=w*im.height/im.width;pg.drawImage(im,{x:50,y:110,width:w,height:Math.min(hh,36)})}
   }
   const bytes=await doc.save(),nombre=nombreSol(o,P),file=new File([bytes],nombre,{type:'application/pdf'});
@@ -1083,7 +1089,7 @@ const obsAnt=Y=>`Crédito correspondiente al cupo ${Y}`;
 function cajaAnt(id,getA,docId,K,ini){
   let on=ini===undefined?null:ini;const box=()=>$(id);
   const pinta=()=>{const a=getA(),Y=a!=null?antDisp(a):null,b=box();if(!b)return;
-    if(Y==null){b.innerHTML='';b.dataset.y='';return}const q=quedan(Y,K);if(on===null)on=q==null||q>0;
+    if(Y==null){b.innerHTML='';b.dataset.y='';return}const q=quedan(Y,K);if(on===null)on=q!=null&&q>0;
     b.dataset.y=on?Y:'';b.innerHTML=`<label class="fila" style="font-size:14px;color:var(--ink);background:var(--soft);border-radius:12px;padding:8px 10px"><input type="checkbox" id="${id}C" ${on?'checked':''} style="width:22px;height:22px"><span style="flex:1">Solicitar días del <b>crédito ${Y}</b>${q!=null?` · te quedan <b>${q} ${M8()?(q===1?'día':'días'):(q===1?'servicio':'servicios')}</b>`:''}<br><small class="nota">Se puede gastar hasta el ${fPl(Y)}. En observaciones se pone «${obsAnt(Y)}».</small></span></label>`;
     $(id+'C').onchange=e=>{on=e.target.checked;const d=$(docId);if(d){if(on&&!d.value.trim())d.value=obsAnt(Y);else if(!on&&d.value.trim()===obsAnt(Y))d.value=''}pinta()};
     const d=$(docId);if(d&&on&&!d.value.trim())d.value=obsAnt(Y)};
@@ -1357,7 +1363,7 @@ function abrirAju(sub){
     const DES=r.tipo==='DES',per=DES?`${r.mes?MES[+r.mes.slice(5,7)-1]+' '+r.mes.slice(0,4):''}: ${Object.values(r.items||{}).join(' · ')}`:r.mod?`${r.mod==='anul'?'Anulación':'Modificación'} de ${(r.filasRef||[]).filter(x=>x[0]).map(pr).join(', ')}${r.mod==='modi'?' → '+r.filas.filter(x=>x[0]).map(pr).join(', '):''}`:B?r.filas.map((f,i)=>f[0]?`${i+1}.ª ${pr(f)}`:'').filter(Boolean).join(', '):r.filas.filter(x=>x[0]).map(pr).join(', ');
     const cerr=r.anulada||r.modificada,fe=v=>v.slice(8,10)+'/'+v.slice(5,7);
     const bs='min-height:36px;width:auto;padding:4px 10px;font-size:13px';
-    return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400${cerr?';opacity:.6':''}">${r.mod?'':(DES?'Descanso':r.tipo==='FS'?'Fechas señaladas':r.tipo==='PA'?'AP':B?'Verano':r.tipo)+' · '}${esc(per)}<br><small class="nota">${r.cupo!=null?'Crédito '+r.cupo+' · ':''}Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${r.anulada?' · anulada el '+fe(r.anulada):r.modificada?' · modificada el '+fe(r.modificada):r.mod==='anul'?' · días quitados del calendario':pend?' · <span style="color:var(--warn)">pendiente de concesión</span>':`${B?' · concedida la '+(r.conc+1)+'.ª':''}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:(DES?'':' · apuntada ✓')}`}</small>
+    return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400${cerr?';opacity:.6':''}">${r.mod?'':(DES?'Descanso':r.tipo==='FS'?'Fechas señaladas':r.tipo==='PA'?'AP':B?'Verano':r.tipo)+' · '}${esc(per)}<br><small class="nota">${r.cupo!=null?'Crédito '+r.cupo+' · ':''}Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${r.fsol&&r.fsol!==r.env?' · fecha en el impreso '+r.fsol.split('-').reverse().join('/'):''}${r.anulada?' · anulada el '+fe(r.anulada):r.modificada?' · modificada el '+fe(r.modificada):r.mod==='anul'?' · días quitados del calendario':pend?' · <span style="color:var(--warn)">pendiente de concesión</span>':`${B?' · concedida la '+(r.conc+1)+'.ª':''}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:(DES?'':' · apuntada ✓')}`}</small>
     ${pend?`<span style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><small class="nota">Me han dado:</small>${r.filas.map((f,i)=>f[0]?`<button class="bt" style="${bs}" data-sc="${r.id}:${i}">${i+1}.ª</button>`:'').join('')}</span>`:''}</span>
     <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${fl&&!cerr?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sa="${r.id}">Apuntar</button>`:''}<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sd="${r.id}">PDF</button>${!r.mod&&!cerr&&!DES?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sm="${r.id}">Anular / modificar</button>`:''}<button class="bt peli" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sb="${r.id}">Borrar</button></span></div>`}).join(''):'<p class="nota" style="margin:0">Aún no has hecho ninguna.</p>'}
   </div><div class="ajs" data-s="imp">
@@ -1509,7 +1515,7 @@ function abrirImp(){if(!db.seg.length){aviso('Primero configura tu turno');asist
 /* ===== Ayudante «?»: preguntas frecuentes del hilo + preguntas con tus datos, sin internet ===== */
 const AYUDA=[
 ['Apuntar vacaciones','vacaciones apuntar poner pedir rellenar rango varios dias','Toca el primer día → <b>Vacaciones</b> → elige <b>Desde</b> y <b>Hasta</b>. Antes de apuntar te enseña cuántos servicios son. Solo se apuntan tus días de servicio: salientes y libres no gastan. Cada servicio cuenta 12 h.'],
-['Solicitud de vacaciones (formulario)','solicitud formulario pdf firma firmar email enviar correo rellenar documento','En la ventana de vacaciones pulsa <b>«Apuntar y rellenar la solicitud»</b>. Sale el formulario oficial con tus datos (Ajustes → Formularios), las fechas y tu firma. <b>«Revisar y enviar»</b> te enseña el PDF tal como queda; abajo eliges <b>Corregir</b> (vuelves sin guardar), <b>Imprimir</b>, <b>Descargar</b> o <b>Enviar</b> (email, WhatsApp…). Al enviarla, descargarla o imprimirla queda guardada en <b>Mis solicitudes</b>. Vale igual para todos los formularios.'],
+['Solicitud de vacaciones (formulario)','solicitud formulario pdf firma firmar email enviar correo rellenar documento fecha de la solicitud cambiar fecha impreso entrada oficina plazo','En la ventana de vacaciones pulsa <b>«Apuntar y rellenar la solicitud»</b>. Sale el formulario oficial con tus datos (Ajustes → Formularios), las fechas y tu firma. <b>«Revisar y enviar»</b> te enseña el PDF tal como queda; abajo eliges <b>Corregir</b> (vuelves sin guardar), <b>Imprimir</b>, <b>Descargar</b> o <b>Enviar</b> (email, WhatsApp…). Al enviarla, descargarla o imprimirla queda guardada en <b>Mis solicitudes</b>. La <b>«Fecha de la solicitud»</b> (la que sale en el impreso) es hoy, pero puedes cambiarla, por ejemplo al 1 de enero si la oficina recoge las solicitudes del 1 al 10. Vale igual para todos los formularios.'],
 ['Turnos de verano (apartado B)','verano turnos julio agosto junio septiembre preferencia apartado b concedido','En la solicitud elige <b>B. Turnos de verano</b> (si las fechas están entre el 15/6 y el 15/9 se marca sola). Pon hasta 3 preferencias con los botones de los turnos (15/6–15/7, 16/7–15/8, 16/8–15/9). No se apunta nada hasta que te lo concedan: en Mis solicitudes pulsa <b>«Me han dado: 1.ª / 2.ª / 3.ª»</b> y se apunta ese turno. El archivo termina en _VB.'],
 ['Sin crédito suficiente','credito suficiente pasa paso mas dias de los que tengo no me quedan aviso enviar igualmente','Al crear la solicitud, si con esas fechas pasas de tu crédito de vacaciones (Ajustes → Antigüedad o Estadísticas), te avisa de cuántos servicios te faltan. Puedes <b>revisar las fechas</b> o <b>enviar igualmente</b>.'],
 ['Mis solicitudes y borde discontinuo','solicitudes registro discontinuo borde pendiente apuntada constancia','Cada solicitud se guarda (fecha, periodos) y entra en la copia de seguridad. Si no apuntas las fechas, esos días salen con <b>borde discontinuo</b>. En Ajustes → Formularios → Mis solicitudes puedes <b>Apuntar</b> o volver a sacar el <b>PDF</b>.'],
