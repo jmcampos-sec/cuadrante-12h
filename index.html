@@ -18,11 +18,11 @@
    COLOUR and TYPE: pastel de la app Servicio; gris pizarra y negro de noche; letra del sistema
    LAYOUT: cabecera, calendario, horas del cuatrimestre; hojas que suben desde abajo */
 :root{--bg:#EDF1F7;--card:#fff;--soft:#F6F8FB;--ink:#1F2A44;--muted:#5D6B82;--line:#DDE3EC;--acc:#2766AE;--hoy:#2766AE;--warn:#9A5B00;--ok:#24531A;--bad:#A3271D;
---D:#D7EAFB;--Di:#1D4F7A;--N:#DCDBFB;--Ni:#33309C;--S:#E1E7F0;--Si:#3B4760;--V:#D5EDC9;--Vi:#24531A;--AP:#FDDAB6;--APi:#7A3E00;--FS:#F8D7E8;--FSi:#8A2560;--P:#E7DBFB;--Pi:#6B3FC2;--B:#F8C6C2;--Bi:#7F1D16;--C:#DDF1E6;--Ci:#1E6B45;--T:#FFE9B8;--Ti:#7A5200;color-scheme:light}
+--D:#D7EAFB;--Di:#1D4F7A;--N:#DCDBFB;--Ni:#33309C;--S:#E1E7F0;--Si:#3B4760;--V:#D5EDC9;--Vi:#24531A;--AP:#FDDAB6;--APi:#7A3E00;--FS:#F8D7E8;--FSi:#8A2560;--P:#F3C8EE;--Pi:#7D1C72;--B:#F8C6C2;--Bi:#7F1D16;--C:#DDF1E6;--Ci:#1E6B45;--T:#FFE9B8;--Ti:#7A5200;--R:#B3E9F2;--Ri:#0A5363;--DA:#DCEFA6;--DAi:#45570B;--DC:#E9D8C1;--DCi:#5C4024;--DN:#D3DCE7;--DNi:#24344D;--TI:#4B5563;--TIi:#FFFFFF;--DX:#3949AB;--DXi:#FFFFFF;color-scheme:light}
 :root[data-tema=gris]{--bg:#1f2230;--card:#2c3040;--soft:#3a3f52;--ink:#eceef4;--muted:#9aa0b4;--line:#3e4354;--acc:#8fa8f2;--hoy:#8fa8f2;--warn:#f2c27a;--ok:#9fdcb5;--bad:#f3a29a;
---D:#34496a;--Di:#d4e5fb;--N:#454173;--Ni:#dedbfc;--S:#46464e;--Si:#d8d6ce;--V:#2c5a4e;--Vi:#c3efe0;--AP:#6a4a2a;--APi:#fbdcb8;--FS:#6a3552;--FSi:#f8cfe4;--P:#523f72;--Pi:#e6dbfb;--B:#6e3434;--Bi:#f8c9c5;--C:#2f5a45;--Ci:#cdeedd;--T:#5e4a1f;--Ti:#fbe3b0;color-scheme:dark}
+--D:#34496a;--Di:#d4e5fb;--N:#454173;--Ni:#dedbfc;--S:#46464e;--Si:#d8d6ce;--V:#2c5a4e;--Vi:#c3efe0;--AP:#6a4a2a;--APi:#fbdcb8;--FS:#6a3552;--FSi:#f8cfe4;--P:#642B5E;--Pi:#F8D3F3;--B:#6e3434;--Bi:#f8c9c5;--C:#2f5a45;--Ci:#cdeedd;--T:#5e4a1f;--Ti:#fbe3b0;--R:#136A7A;--Ri:#C6F2FA;--DA:#4B5A17;--DAi:#E8F6B5;--DC:#8C7B63;--DCi:#FFF6E8;--DN:#34435A;--DNi:#D9E3F0;--TI:#CBD2DA;--TIi:#1F2933;--DX:#B8C1F5;--DXi:#1A237E;color-scheme:dark}
 :root[data-tema=negro]{--bg:#000;--card:#121212;--soft:#1e1e1e;--ink:#ececec;--muted:#9a9a9a;--line:#2a2a2a;--acc:#8fa8f2;--hoy:#8fa8f2;--warn:#f2c27a;--ok:#9fdcb5;--bad:#f3a29a;
---D:#34496a;--Di:#d4e5fb;--N:#454173;--Ni:#dedbfc;--S:#3a3a40;--Si:#d8d6ce;--V:#2c5a4e;--Vi:#c3efe0;--AP:#6a4a2a;--APi:#fbdcb8;--FS:#6a3552;--FSi:#f8cfe4;--P:#523f72;--Pi:#e6dbfb;--B:#6e3434;--Bi:#f8c9c5;--C:#2f5a45;--Ci:#cdeedd;--T:#5e4a1f;--Ti:#fbe3b0;color-scheme:dark}
+--D:#34496a;--Di:#d4e5fb;--N:#454173;--Ni:#dedbfc;--S:#3a3a40;--Si:#d8d6ce;--V:#2c5a4e;--Vi:#c3efe0;--AP:#6a4a2a;--APi:#fbdcb8;--FS:#6a3552;--FSi:#f8cfe4;--P:#642B5E;--Pi:#F8D3F3;--B:#6e3434;--Bi:#f8c9c5;--C:#2f5a45;--Ci:#cdeedd;--T:#5e4a1f;--Ti:#fbe3b0;--R:#136A7A;--Ri:#C6F2FA;--DA:#4B5A17;--DAi:#E8F6B5;--DC:#8C7B63;--DCi:#FFF6E8;--DN:#34435A;--DNi:#D9E3F0;--TI:#CBD2DA;--TIi:#1F2933;--DX:#B8C1F5;--DXi:#1A237E;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
@@ -96,8 +96,8 @@ button{cursor:pointer;border:0;background:none}
 .k-L{background:var(--card);color:var(--ink);border:1px solid var(--line)}.c.k-L{color:var(--muted)}
 .k-V{background:var(--V);color:var(--Vi);border-color:transparent}.k-AP{background:var(--AP);color:var(--APi);border-color:transparent}.k-FS{background:var(--FS);color:var(--FSi);border-color:transparent}
 .k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-MN{background:linear-gradient(135deg,var(--D) 50%,var(--N) 50%);color:var(--Ni);border-color:transparent}.k-DS{background:var(--soft);color:var(--acc);border:1px solid var(--line)}.c.av{box-shadow:inset 0 0 0 2px var(--warn)}
-.k-DF,.k-DAS,.k-DC{background:var(--P);color:var(--Pi);border-color:transparent}.k-DND{background:var(--soft);color:var(--Pi);border:1px dashed var(--Pi)}
-.k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA,.k-TI,.k-DEX{background:var(--C);color:var(--Ci);border-color:transparent}
+.k-DF{background:var(--R);color:var(--Ri);border-color:transparent}.k-DAS{background:var(--DA);color:var(--DAi);border-color:transparent}.k-DC{background:var(--DC);color:var(--DCi);border-color:transparent}.k-DND{background:var(--DN);color:var(--DNi);border:1px dashed var(--DNi)}
+.k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA{background:var(--card);color:var(--Ci);border:2px solid var(--Ci)}.k-TI{background:var(--TI);color:var(--TIi);border-color:transparent}.k-DEX{background:var(--DX);color:var(--DXi);border-color:transparent}
 .lg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);margin:10px 2px 2px}
 .lg i{font-style:normal;display:inline-block;padding:0 6px;border-radius:5px;margin-right:4px;font-weight:600}
 .lbl{font-size:13px;color:var(--muted);margin:14px 2px 6px}
@@ -172,8 +172,8 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .papel .ley i{display:inline-block;width:10px;height:10px;border:1px solid rgba(0,0,0,.35);vertical-align:-1px;margin-right:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .papel .rs{font-size:10.5px;line-height:1.5;color:#111}
 .papel .fin{margin-top:8px;font-size:8.5px;color:#888;display:flex;justify-content:space-between}
-.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pMN{background:linear-gradient(135deg,#D7EAFB 50%,#DCDBFB 50%)}.papel .pDS{background:#F2F4F8}.papel .pDF,.papel .pDAS,.papel .pDC{background:#E7DBFB}.papel .pDND{background:#F4EEFD}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
-.papel .pV{background:#D5EDC9}.papel .pAP{background:#FDDAB6}.papel .pFS{background:#F8D7E8}.papel .pP{background:#E7DBFB}.papel .pB{background:#F8C6C2}.papel .pC{background:#DDF1E6}
+.papel .pM{background:#D7EAFB}.papel .pT{background:#FFE9B8}.papel .pO{background:#E6E9EF}.papel .pMN{background:linear-gradient(135deg,#D7EAFB 50%,#DCDBFB 50%)}.papel .pDS{background:#F2F4F8}.papel .pDF{background:#B3E9F2}.papel .pDAS{background:#DCEFA6}.papel .pDC{background:#E9D8C1}.papel .pDND{background:#D3DCE7}.papel .pD{background:#D7EAFB}.papel .pN{background:#DCDBFB}.papel .pS{background:#E6E9EF}.papel .pL{background:#fff}
+.papel .pV{background:#D5EDC9}.papel .pAP{background:#FDDAB6}.papel .pFS{background:#F8D7E8}.papel .pP{background:#F3C8EE}.papel .pB{background:#F8C6C2}.papel .pC{background:#fff;border:1.5px solid #1E6B45!important}.papel .pTI{background:#4B5563;color:#fff}.papel .pDEX{background:#3949AB;color:#fff}
 .papel.bn .t,.papel.bn .ley i{background:#fff!important}
 @page{size:A4 portrait;margin:8mm}
 @media print{
@@ -312,11 +312,11 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.17.0',VFECHA='12/12/2026';
+const VERSION='3.17.1',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
-const TXT={D:'Día',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos particulares',FS:'Fechas señaladas',P:'Otro permiso',B:'Baja',PA:'Patio',TI:'Tiro',DEX:'Reciclaje DEX'};
+const TXT={D:'Día',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos particulares',FS:'Fechas señaladas',P:'Otro permiso',B:'Baja',PA:'Patio',TI:'Tiro',DEX:'Defensa extensible'};
 const HOR={D:'07:30–19:30',N:'19:30–07:30'};
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
 /* ===== Turno de 8 h (régimen general, modalidad de actividad: 37,5 h/semana, cómputo mensual) ===== */
@@ -492,7 +492,7 @@ function pintarCal(){
     if(n>hasta){cl.push('nada');h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n))}: sin generar">${d}<b>·</b></button>`;continue}
     cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(!M8()&&o&&(o==='D'||o==='N'||o==='L'))cl.push('mod');
     const hx=M8()?(db.hdia[str(n)]&&TRAB8.includes(k)?horas8(n):undefined):db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
-    const hh=horas(n),lab=db.verHoras?(hh?f1(hh):'–'):k+(typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
+    const hh=horas(n),lab=db.verHoras?(hh?f1(hh):(k==='L'||!k?'–':k)):k+(typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
     if(pendSol().has(n))cl.push('sol');
     if(esFest(n))cl.push('fest');
     h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n)+(esFest(n)?' (festivo)':'')+': '+TXT[k]+', '+f1(hh)+' h')}"><span class="dn">${d}</span><b>${lab}</b></button>`;
@@ -506,7 +506,7 @@ function pintarCal(){
   $('leyenda').innerHTML=(db.verHoras?'<span style="width:100%">Horas que cuentan cada día. Vacaciones, permisos y bajas cuentan como hechas.</span>':'')+[...usados].map(k=>`<span><i class="k-${k}">${k}</i>${TXT[k].toLowerCase()}</span>`).join('');
   /* resumen del mes */
   let sv=0,no=0,au={},hm=0;
-  for(let n=p;n<=Math.min(u,hasta);n++){hm+=horas(n);const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?(AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1}
+  for(let n=p;n<=Math.min(u,hasta);n++){hm+=horas(n);const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?((e==='V'||e==='AP')&&!fijo8()?gastaDia8(n,e):AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS'||e==='DND')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1}
   const DE={V:'de vacaciones',AP:'de AP',FS:'de fechas señaladas',P:'de permiso',DF:'descanso festivo',DAS:'DAS',DC:'compensatorio',DND:'compensatorio no deducible'};
   const ex=Object.entries(au).map(([k,v])=>`${v} ${k==='B'?(v>1?'días de baja':'día de baja'):DE[k]}`);
   {const r=icresMes(vAno,vMes);
@@ -1565,7 +1565,7 @@ $('aOk').onclick=()=>{
 
 /* hoja para imprimir */
 const TIMP={DC:'DC',DND:'DND',MN:'MN',DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
-const CIMP=k=>COM.includes(k)?'pC':'p'+k;
+const CIMP=k=>k==='PA'?'pC':'p'+k;
 function hoja(){
   const hoy=hoyN(),hasta=db.hasta?num(db.hasta):Infinity;
   const p=mk(vAno,vMes,1),u=mk(vAno,vMes+1,0),ini=p-dow(p),fin=u+(6-dow(u));
@@ -1577,7 +1577,7 @@ function hoja(){
       const k=etiqueta(n),hx=db.horas[str(n)],hh=horas(n);
       const ht=horTxt(n,k),sub=ht?ht.replace('–',' - '):(TXT[k]&&!['S','L'].includes(k)?TXT[k]:'');
       t=`<div class="t ${CIMP(k)}">${TIMP[k]||k}${typeof hx==='number'?' · '+f1(hx)+' h':''}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
-      hm+=hh;const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?(AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1;
+      hm+=hh;const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?((e==='V'||e==='AP')&&!fijo8()?gastaDia8(n,e):AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS'||e==='DND')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1;
     }
     const nt=!fuera&&db.notas[str(n)]?`<div class="ntx">${esc(db.notas[str(n)])}</div>`:'';
     filas+=`<td class="${fuera?'fu':''}"><div class="n">${d}</div>${t}${nt}</td>`;
@@ -1585,7 +1585,7 @@ function hoja(){
   }
   const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
   const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja',DF:'descansos festivos',DAS:'DAS',DC:'compensatorios',DND:'compensatorios no deducibles'};
-  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF / DAS / DC descansos'],['pDND','DND compensatorio no deducible'],['pB','B baja'],['pC','PA / TI / DEX cometidos']]:[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA / TI / DEX cometidos']];
+  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF descanso festivo'],['pDAS','DAS singularizado'],['pDC','DC compensatorio'],['pDND','DND comp. no deducible'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible']]:[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible']];
   const nm=MES[vMes].replace(/^./,x=>x.toUpperCase());
   $('papel').className='papel'+(db.impBN?' bn':'');$('papel').style.setProperty('--alto',Math.floor(190/((fin-ini+1)/7))+'mm');
   $('papel').innerHTML=`<h1>Mi cuadrante</h1>
@@ -1624,7 +1624,7 @@ const AYUDA=[
 ['Horas de la baja','baja bajas cuenta horas computa enfermedad','La baja ocupa todos los días del periodo y <b>no gasta crédito</b>. Para horas cuenta <b>12 h los días que te tocaba día o noche</b> y 0 los salientes y libres.'],
 ['Antigüedad: vacaciones y AP que te tocan','antiguedad trienios ejercito años servicio corresponden cuantos dias vacaciones ap tocan credito','Ajustes → <b>Antigüedad</b>: pon el tiempo en el Ejército y tu fecha de ingreso en la Guardia Civil. Cuentan como para trienios. Vacaciones: 22 días (+1 a los 15 años, +2 a los 20, +3 a los 25, +4 a los 30). AP: 6 días (+2 con el 6.º trienio y +1 por trienio desde el 8.º), +1 por cada 24 o 31 de diciembre en sábado, domingo o festivo y +1 si un festivo nacional cae en sábado. Cada día son <b>7,5 h</b> y la fracción que sobra cuenta como un servicio más.'],
 ['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
-['Patio, tiro y DEX','patio tiro dex reciclaje cometido cuenta horas','Toca el día → Patio / Tiro / DEX. En un día de servicio cuenta <b>12 h</b>; si ese día solo haces el cometido, <b>7,5 h</b>.'],
+['Patio, tiro y DEX','patio tiro dex defensa extensible porra reciclaje cometido cuenta horas','Toca el día → Patio / Tiro / Defensa extensible (DEX). En un día de servicio cuenta <b>12 h</b>; si ese día solo haces el cometido, <b>7,5 h</b>.'],
 ['Horas reales de un día','horas mano once 11 menos mas alargar cambiar horas dia rayado','Toca el día → <b>Horas de este día</b> → pon las reales (p. ej. 11) → Guardar. Sale rayado («N 11h») y se recalculan las horas. «Horas normales» lo quita.'],
 ['Cambio de turno','cambio turno cambiar hago dia noche libro compañero','Toca el día → <b>Cambio de turno</b>: Hago día, Hago noche o Libro. Si dejas de hacer una noche, el saliente siguiente pasa a libre; si haces una noche que no tocaba, el día siguiente sale saliente.'],
 ['He cambiado de grupo','cambiado grupo fase rehacer ciclo desfasado','Ajustes → <b>«He cambiado de turno»</b> → elige desde qué día y qué te toca ese día. Lo anterior se queda como estaba.'],
