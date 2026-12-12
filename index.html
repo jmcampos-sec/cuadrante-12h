@@ -311,7 +311,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.12.1',VFECHA='12/12/2026';
+const VERSION='3.13.0',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -361,9 +361,9 @@ const f1=x=>(Math.round(x*10)/10).toLocaleString('es-ES');
 /* datos */
 let mem=null,db;
 function cargar(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return mem}}
-function guardar(){memoDS={};try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
+function guardar(){memoDS={};for(const k in db.cupo||{})if(!['V','AP'].includes(db.dias[k]))delete db.cupo[k];try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
 db=cargar()||{v:1,seg:[],hasta:null,tema:'auto',dias:{},cred:{},copia:null};
-db.dias=db.dias||{};db.hdia=db.hdia||{};db.sinDS=db.sinDS||{};db.okAv=db.okAv||{};db.horas=db.horas||{};db.notas=db.notas||{};db.cred=db.cred||{};db.seg=db.seg||[];
+db.dias=db.dias||{};db.cupo=db.cupo||{};db.hdia=db.hdia||{};db.sinDS=db.sinDS||{};db.okAv=db.okAv||{};db.horas=db.horas||{};db.notas=db.notas||{};db.cred=db.cred||{};db.seg=db.seg||[];
 
 /* turno del cuadrante */
 function base(n){
@@ -604,41 +604,48 @@ function rango(n,k,b0){
   <div class="fila"><label for="rDesde">Desde</label><input type="date" id="rDesde" value="${str(n)}"></div>
   <div class="fila"><label for="rHasta">Hasta</label><input type="date" id="rHasta" value="${str(b0||n)}" min="${str(n)}"></div>
   ${k==='FS'&&temporadaCerca(n)?(()=>{const x=temporadaCerca(n),f=v=>v.slice(8,10)+'/'+v.slice(5,7);return `<div class="lbl">Turnos de ${x.p} ${x.ano}</div><div class="chips">${x.t.map((t,i)=>`<button type="button" data-tfs="${t[0]}|${t[1]}">${ordT(i)} ${f(t[0])}–${f(t[1])}</button>`).join('')}</div><p class="nota" style="margin:6px 2px 0">Son 3 días seguidos dentro del turno: ajusta «Desde» y «Hasta» si hace falta.</p>`})():''}
-  <div class="sc" id="rRes" style="margin:8px 0 12px"></div>
+  ${k==='V'||k==='AP'?'<div id="rAnt"></div>':''}<div class="sc" id="rRes" style="margin:8px 0 12px"></div>
   <div class="m2"><button class="bt" id="rAtras">Atrás</button><button class="bt pri" id="rOk">Apuntar</button></div>
   ${k==='V'?'<div style="height:8px"></div><button class="bt" id="rForm">Apuntar y rellenar la solicitud</button>':''}${k==='FS'?'<div style="height:8px"></div><button class="bt" id="rFormFS">Rellenar la solicitud (sin apuntar)</button>':''}${k==='AP'?'<div style="height:8px"></div><button class="bt" id="rFormAP">Apuntar y rellenar la solicitud</button>':''}`;
+  const RA=k==='V'||k==='AP'?cajaAnt('rAnt',()=>num($('rDesde').value||str(n)),'-',k):null;
+  const extra=(a,b,L,Ya,Y)=>{let t='';if(Ya!=null&&b>plazoAnt(Ya))t+=`<div class="nota" style="color:var(--bad);margin-top:8px">El crédito ${Ya} solo vale hasta el ${fPl(Ya)}: cambia «Hasta» o quita la marca del crédito ${Ya}.</div>`;
+    if(k==='V'){const w=avisoSueltos(Y,L,Ya!=null);if(w)t+=`<div class="nota" style="color:var(--warn);margin-top:8px">⚠️ ${w}</div>`;else{const r=sueltos(Y,L);if(r.nuevo)t+=`<div class="fechas">Bloque corto: cuenta como días sueltos (llevarías ${r.n} de 6 en el año).</div>`}}return t};
   const act=()=>{
     let a=num($('rDesde').value||str(n)),b=num($('rHasta').value||str(n));
     if(isNaN(a))a=n;if(isNaN(b)||b<a){b=a;$('rHasta').value=str(a)}$('rHasta').min=str(a);
+    if(RA)RA.pinta();const Ya=RA?RA.y():null;
     if(b-a>400){$('rRes').innerHTML='<span style="color:var(--bad)">Como mucho, 400 días seguidos.</span>';return null}
     const L=diasRango(a,b,k),sv=L.filter(d=>trab(base(d))||trab(db.dias[str(d)]||'')).length;
     const per=a===b?`El ${larga(a)}`:`Del ${corta(a)} al ${corta(b)}`;
     if(M8()){const hb=L.filter(hab).length,hh=L.reduce((x,d)=>x+(k==='DF'||k==='DAS'?7.5:dow(d)<5&&!(fijo8()&&esFest(d))?7.5:0),0);
       let t8=`<b>${per}</b>: ${L.length} ${L.length===1?'día':'días'}${k!=='B'?` · <b>${hb} ${hb===1?'hábil':'hábiles'}</b>`:''} · cuentan ${f1(hh)} h`;
-      const Y=anoServ(a),cr=['V','AP','FS'].includes(k)?cred8(Y,k):0;
+      const Y=Ya!=null?Ya:anoServ(a),cr=['V','AP','FS'].includes(k)?cred8(Y,k):0;
       if(cr){const q=cr-gast8(Y,k,a,b)-(k==='FS'?L.length:hb);t8+=`<div class="lin" style="margin-top:8px"><span>${TXT[k]} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${q} ${q===1?'día':'días'}</span></div>`}
-      $('rRes').innerHTML=t8;return{a,b,L}}
+      t8+=extra(a,b,L,Ya,Y);$('rRes').innerHTML=t8;return{a,b,L,Ya,mal:Ya!=null&&b>plazoAnt(Ya)}}
     let t;
     if(!L.length)t=`<b>${per}</b><div class="nota">No tienes servicio esos días: no se apunta nada.</div>`;
     else{
       const lista=L.slice(0,24).map(d=>`${ymd(d)[2]} ${k==='B'?'':(db.dias[str(d)]&&trab(db.dias[str(d)])?db.dias[str(d)]:base(d))}`.trim()).join(' · ')+(L.length>24?' …':'');
       t=`<b>${per}</b>: ${k==='B'?`${L.length} ${L.length===1?'día':'días'} de baja · ${sv} ${sv===1?'servicio':'servicios'} que tocaban (${sv*12} h)`:`<b>${L.length} ${L.length===1?'servicio':'servicios'} (${L.length*12} h)</b>`}
       <div class="fechas">${lista}</div>`;
-      const Y=anoServ(a),cr=credito(Y,k);
-      if(k!=='B'&&cr){let ya=0;for(let d=mk(Y,1,1);d<=mk(Y+1,1,0);d++)if(db.dias[str(d)]===k&&(d<a||d>b))ya++;
+      const Y=Ya!=null?Ya:anoServ(a),cr=credito(Y,k);
+      if(k!=='B'&&cr){const ya=usados(Y,k,d=>d<a||d>b).length;
         const q=cr-ya*12-L.length*12;t+=`<div class="lin" style="margin-top:8px"><span>Crédito de ${TXT[k].toLowerCase()} ${Y}–${Y+1}</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">te quedarán ${f1(q)} h${q>0?' ('+servDe(q)+' serv.)':''}</span></div>`}
     }
-    $('rRes').innerHTML=t;return{a,b,L};
+    if(L.length&&k!=='B')t+=extra(a,b,L,Ya,Ya!=null?Ya:anoServ(a));
+    $('rRes').innerHTML=t;return{a,b,L,Ya,mal:Ya!=null&&b>plazoAnt(Ya)};
   };
+  const pon=r=>{r.L.forEach(d=>{const s_=str(d);db.dias[s_]=k;if(r.Ya!=null)db.cupo[s_]=r.Ya;else delete db.cupo[s_]})};
   $('rDesde').onchange=act;$('rHasta').onchange=act;$('rHasta').oninput=act;
   h.querySelectorAll('[data-tfs]').forEach(b=>b.onclick=()=>{const[a]=b.dataset.tfs.split('|');$('rDesde').value=a;$('rHasta').value=str(num(a)+2);h.querySelectorAll('[data-tfs]').forEach(x=>x.classList.toggle('sel',x===b));act()});
   $('rAtras').onclick=()=>abrirDia(n);
   $('rOk').onclick=()=>{const r=act();if(!r)return;if(!r.L.length){aviso('No hay días de servicio en esas fechas');return}
-    r.L.forEach(d=>{db.dias[str(d)]=k});guardar();cerrar();pintarCal();
+    if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}
+    pon(r);guardar();cerrar();pintarCal();
     aviso(M8()?`${TXT[k]}: ${r.L.length} ${r.L.length===1?'día':'días'}${k==='B'?'':' ('+r.L.filter(hab).length+' hábiles)'}`:k==='B'?`Baja apuntada (${r.L.length} ${r.L.length>1?'días':'día'})`:`${TXT[k]}: ${r.L.length} ${r.L.length>1?'servicios':'servicio'} (${r.L.length*12} h)`)};
-  if($('rFormAP'))$('rFormAP').onclick=()=>{const r=act();if(!r)return;if(r.L.length){r.L.forEach(d=>{db.dias[str(d)]=k});guardar();pintarCal()}abrirFormAP(r.a,r.b)};
+  if($('rFormAP'))$('rFormAP').onclick=()=>{const r=act();if(!r)return;if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}if(r.L.length){pon(r);guardar();pintarCal()}abrirFormAP(r.a,r.b,RA&&$('rAntC')?r.Ya!=null:undefined)};
   if($('rFormFS'))$('rFormFS').onclick=()=>{const r=act();if(!r)return;abrirFormFS(r.a,r.b)};
-  if($('rForm'))$('rForm').onclick=()=>{const r=act();if(!r)return;if(esVerano(r.a,r.b)){abrirForm(r.a,r.b);return}if(r.L.length){r.L.forEach(d=>{db.dias[str(d)]=k});guardar();pintarCal()}abrirForm(r.a,r.b)};
+  if($('rForm'))$('rForm').onclick=()=>{const r=act();if(!r)return;if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}if(esVerano(r.a,r.b)){abrirForm(r.a,r.b);return}if(r.L.length){pon(r);guardar();pintarCal()}abrirForm(r.a,r.b,RA&&$('rAntC')?r.Ya!=null:undefined)};
   act();
 }
 /* ===== Formularios: solicitud de vacaciones (PDF oficial relleno, firma con el dedo, compartir) ===== */
@@ -667,18 +674,18 @@ function historialFS(per){const H=TURNOS_FS.filter(x=>x.p===per).map(x=>{let i=n
 const TURNOS_V=[['06-15','07-15'],['07-16','08-15'],['08-16','09-15']];
 function esVerano(a,b){const[y]=ymd(a);return a>=num(y+'-06-15')&&b<=num(y+'-09-15')}
 /* aviso de crédito: devuelve {usa,max,cr,Y,falta} si la solicitud pasa del crédito de vacaciones */
-function pasaCredito(filas,ex,K){K=K||'V';const fx=d=>!(ex&&ex.has(d));
+function pasaCredito(filas,ex,K,Yf){K=K||'V';const fx=d=>!(ex&&ex.has(d));
   if(M8()){const D=new Set();let Y=null;filas.forEach(([x,y])=>{if(!x)return;const a=num(x),b=num(y||x);if(Y===null)Y=anoServ(a);for(let d=a;d<=b&&d-a<400;d++)if(hab(d))D.add(d)});
-    if(Y===null)return null;const cr=cred8(Y,K);if(!cr)return null;let us=0;for(let d=mk(Y,1,1);d<=mk(Y+1,1,0);d++)if(db.dias[str(d)]===K&&hab(d)&&!D.has(d)&&fx(d))us++;
+    if(Y===null)return null;if(Yf!=null)Y=Yf;const cr=cred8(Y,K);if(!cr)return null;const us=usados(Y,K,d=>hab(d)&&!D.has(d)&&fx(d)).length;
     const usa=us+D.size;return usa>cr?{usa,max:cr,Y,falta:usa-cr,u:'días hábiles',txt:cr+' días'}:null}
   const D=new Set();let Y=null;
   filas.forEach(([x,y])=>{if(!x)return;const a=num(x),b=num(y||x);if(Y===null)Y=anoServ(a);for(let d=a;d<=b&&d-a<400;d++){const e=db.dias[str(d)];if(trab(base(d))||trab(e||'')||e===K)D.add(d)}});
-  if(Y===null)return null;const cr=credito(Y,K);if(!cr)return null;
-  let us=0;for(let d=mk(Y,1,1);d<=mk(Y+1,1,0);d++)if(db.dias[str(d)]===K&&!D.has(d)&&fx(d))us++;
+  if(Y===null)return null;if(Yf!=null)Y=Yf;const cr=credito(Y,K);if(!cr)return null;
+  const us=usados(Y,K,d=>!D.has(d)&&fx(d)).length;
   const usa=us+D.size,max=servDe(cr);return usa>max?{usa,max,cr,Y,falta:usa-max,u:'servicios',txt:f1(cr)+' h'}:null;
 }
-function abrirForm(a,b){
-  const h=$('hForm'),P=db.perfil||{};let sec=(a!=null&&b!=null&&esVerano(a,b))?'B':'A',okCred=false;
+function abrirForm(a,b,antIni){
+  const h=$('hForm'),P=db.perfil||{};let sec=(a!=null&&b!=null&&esVerano(a,b))?'B':'A',okCred=false,okSu=false;
   const fila=(i,d1,d2)=>`<div class="m2" style="margin-top:6px"><input type="date" class="ftxt" id="fD${i}" value="${d1!=null?str(d1):''}" aria-label="Del (${i+1})"><input type="date" class="ftxt" id="fA${i}" value="${d2!=null?str(d2):''}" aria-label="Al (${i+1})"></div>`;
   const hy=ymd(hoyN()),yv=a!=null?ymd(a)[0]:(hy[1]>8?hy[0]+1:hy[0]);
   const filaB=i=>`<div class="lbl" style="margin:10px 2px 0">${i+1}.ª preferencia</div><div class="chips" style="margin-top:6px">${TURNOS_V.map((t,j)=>`<button type="button" data-tb="${i}:${j}">${t[0].slice(3)}/${t[0].slice(0,2)}–${t[1].slice(3)}/${t[1].slice(0,2)}</button>`).join('')}</div>
@@ -686,7 +693,7 @@ function abrirForm(a,b){
   h.innerHTML=`<div class="asa"></div><h2>Solicitud de vacaciones</h2>
   <p class="sub">Se rellena el formulario oficial con tus datos de Ajustes → Formularios${P.nom?'':' (aún no los has puesto)'}.</p>
   <div class="chips" id="fSec"><button type="button" data-s="A">A. Vacaciones</button><button type="button" data-s="B">B. Turnos de verano</button></div>
-  <div id="fSA"><div class="lbl">Del / Al</div>${fila(0,sec==='A'?a:null,sec==='A'?b:null)}${fila(1)}${fila(2)}
+  <div id="fSA"><div class="lbl">Del / Al</div>${fila(0,sec==='A'?a:null,sec==='A'?b:null)}${fila(1)}${fila(2)}<div id="fAnt" style="margin-top:8px"></div>
   <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="fVer" style="width:22px;height:22px"> No disfruté vacaciones en verano por servicios específicos</label></div>
   <div id="fSB"><p class="nota" style="margin:8px 0 0">Pide hasta 3 turnos por orden de preferencia (del 15/6 al 15/9 de ${yv}). Hasta que te concedan uno, no se apunta nada en el calendario.</p>${[0,1,2].map(filaB).join('')}</div>
   <div class="lbl">Documentos que acompaña (opcional)</div><input class="ftxt" id="fDoc" maxlength="120">
@@ -695,28 +702,35 @@ function abrirForm(a,b){
   <div id="fCred"></div>
   <div style="height:8px"></div><button class="bt pri" id="fOk">Revisar y enviar</button>
   <p class="nota">La firma con el dedo es una imagen, no una firma con certificado. Si la unidad la pide con certificado, firma después el PDF con Autofirma o la app de la FNMT.</p>`;
-  const limpia=()=>{okCred=false;$('fCred').innerHTML=''};
+  const limpia=()=>{okCred=false;okSu=false;$('fCred').innerHTML='';if(FA)FA.pinta()};
+  const FA=cajaAnt('fAnt',()=>{const v=$('fD0')&&$('fD0').value;return v?num(v):null},'fDoc','V',antIni);
   const verSec=()=>{h.querySelectorAll('#fSec button').forEach(x=>x.classList.toggle('sel',x.dataset.s===sec));$('fSA').style.display=sec==='A'?'':'none';$('fSB').style.display=sec==='B'?'':'none';limpia()};
   h.querySelectorAll('#fSec button').forEach(x=>x.onclick=()=>{sec=x.dataset.s;verSec()});
   h.querySelectorAll('[data-tb]').forEach(x=>x.onclick=()=>{const[i,j]=x.dataset.tb.split(':').map(Number),t=TURNOS_V[j];$('fBD'+i).value=yv+'-'+t[0];$('fBA'+i).value=yv+'-'+t[1];limpia()});
   h.querySelectorAll('#fSA input[type=date],#fSB input[type=date]').forEach(x=>x.onchange=limpia);
-  verSec();abrir(h);
+  verSec();abrir(h);FA.pinta();
   const F=lienzoFirma($('fFirma'),db.firma||null);
   $('fBorrar').onclick=F.borrar;$('fCerrar').onclick=cerrar;
   $('fOk').onclick=async()=>{
     const filas=sec==='A'?[0,1,2].map(i=>[$('fD'+i).value,$('fA'+i).value]).filter(([x,y])=>x||y):[0,1,2].map(i=>[$('fBD'+i).value,$('fBA'+i).value]);
     if(!filas.some(([x])=>x)){aviso(sec==='A'?'Pon al menos un periodo Del / Al':'Pon al menos la 1.ª preferencia');return}
-    if(!okCred){const pc=sec==='A'?pasaCredito(filas):filas.filter(f=>f[0]).map(f=>pasaCredito([f])).filter(Boolean).sort((x,y)=>y.usa-x.usa)[0];
+    const Ya=sec==='A'?FA.y():null;
+    if(Ya!=null&&filas.some(([x,y])=>num(y||x)>plazoAnt(Ya))){aviso(`El crédito ${Ya} solo vale hasta el ${fPl(Ya)}`);return}
+    if(!okCred){const pc=sec==='A'?pasaCredito(filas,null,'V',Ya):filas.filter(f=>f[0]).map(f=>pasaCredito([f])).filter(Boolean).sort((x,y)=>y.usa-x.usa)[0];
       if(pc){$('fCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ ${sec==='B'?'Con alguno de esos turnos':'Con esta solicitud'} usarías <b>${pc.usa} ${pc.u}</b> de vacaciones en ${pc.Y}–${pc.Y+1} y tu crédito da para <b>${pc.max}</b> (${pc.txt}). Te ${pc.falta===1?'falta 1':'faltan '+pc.falta}.
         <div class="m2" style="margin-top:8px"><button class="bt" id="fcRev">Revisar fechas</button><button class="bt" id="fcIgual">Enviar igualmente</button></div></div>`;
         $('fcRev').onclick=limpia;$('fcIgual').onclick=()=>{okCred=true;$('fCred').innerHTML='';$('fOk').click()};
         $('fCred').scrollIntoView({behavior:'smooth',block:'center'});return}}
+    if(sec==='A'&&!okSu){const N=[];filas.forEach(([x,y])=>{if(x)for(let d=num(x);d<=num(y||x)&&d-num(x)<400;d++)if(servV(d))N.push(d)});
+      const w=avisoSueltos(Ya!=null?Ya:anoServ(num(filas[0][0])),N,Ya!=null);
+      if(w){$('fCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ ${w}<div class="m2" style="margin-top:8px"><button class="bt" id="fsRev">Revisar fechas</button><button class="bt" id="fsIg">Enviar igualmente</button></div></div>`;
+        $('fsRev').onclick=limpia;$('fsIg').onclick=()=>{okSu=true;$('fCred').innerHTML='';$('fOk').click()};$('fCred').scrollIntoView({behavior:'smooth',block:'center'});return}}
     $('fOk').textContent='Creando…';
-    const r={id:Date.now(),tipo:'VA',sec,env:str(hoyN()),filas,ver:sec==='A'&&$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()};
+    const r={id:Date.now(),tipo:'VA',sec,env:str(hoyN()),filas,ver:sec==='A'&&$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()};if(Ya!=null)r.cupo=Ya;
     let res_;try{res_=await crearPdfVac(r)}
     catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('fOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('fOk').textContent='Revisar y enviar';return}
-    db.solic=db.solic||[];db.solic.push(r);guardar();pintarCal();
+    db.solic=db.solic||[];db.solic.push(r);if(sec==='A')fijaCupo(r);guardar();pintarCal();
     if(sec==='B'){cerrar();setTimeout(()=>aviso('Guardada. Cuando te concedan un turno, apúntalo en Ajustes → Mis solicitudes'),300);return}
     const L=faltan(r);
     if(!L.length){cerrar();return}
@@ -755,26 +769,29 @@ function abrirFormFS(a,b){
   };
 }
 /* solicitud de asuntos particulares (impreso oficial «A. Permiso por asuntos particulares») */
-function abrirFormAP(a,b){
+function abrirFormAP(a,b,antIni){
   const h=$('hForm'),P=db.perfil||{};
   const fila=(i,d1,d2)=>`<div class="m2" style="margin-top:6px"><input type="date" class="ftxt" id="pD${i}" value="${d1!=null?str(d1):''}" aria-label="Del (${i+1})"><input type="date" class="ftxt" id="pA${i}" value="${d2!=null?str(d2):''}" aria-label="Al (${i+1})"></div>`;
   h.innerHTML=`<div class="asa"></div><h2>Solicitud de asuntos particulares</h2>
   <p class="sub">Impreso oficial «Solicitud de permiso · A. Permiso por asuntos particulares», con tus datos de Ajustes → Formularios${P.nom?'':' (aún no los has puesto)'}.</p>
-  <div class="lbl">Del / Al</div>${fila(0,a,b)}${fila(1)}${fila(2)}
+  <div class="lbl">Del / Al</div>${fila(0,a,b)}${fila(1)}${fila(2)}<div id="pAnt" style="margin-top:8px"></div>
   <div class="lbl">Circunstancias o documentos (opcional)</div><input class="ftxt" id="pDoc" maxlength="120">
   <div class="lbl">Firma</div><canvas class="firma" id="pFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="pBorrar">Borrar firma</button><button class="bt" id="pCerrar">Cancelar</button></div>
   <div id="pCred"></div><div style="height:8px"></div><button class="bt pri" id="pOk">Revisar y enviar</button>`;
-  let okAP=false;abrir(h);const F=lienzoFirma($('pFirma'),db.firma||null);$('pBorrar').onclick=F.borrar;$('pCerrar').onclick=cerrar;
+  let okAP=false;abrir(h);const PA_=cajaAnt('pAnt',()=>{const v=$('pD0').value;return v?num(v):null},'pDoc','AP',antIni);PA_.pinta();
+  h.querySelectorAll('input[type=date]').forEach(x=>x.addEventListener('change',()=>{okAP=false;$('pCred').innerHTML='';PA_.pinta()}));
+  const F=lienzoFirma($('pFirma'),db.firma||null);$('pBorrar').onclick=F.borrar;$('pCerrar').onclick=cerrar;
   $('pOk').onclick=async()=>{
     const filas=[0,1,2].map(i=>[$('pD'+i).value,$('pA'+i).value]).filter(([x,y])=>x||y);
     if(!filas.length){aviso('Pon al menos un día');return}
-    if(!okAP){const pc=pasaCredito(filas,null,'AP');if(pc){$('pCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ Con esta solicitud usarías <b>${pc.usa} ${pc.u}</b> de AP en ${pc.Y}–${pc.Y+1} y tu crédito da para <b>${pc.max}</b> (${pc.txt}).<div class="m2" style="margin-top:8px"><button class="bt" id="pcRev">Revisar fechas</button><button class="bt" id="pcIg">Enviar igualmente</button></div></div>`;$('pcRev').onclick=()=>{$('pCred').innerHTML=''};$('pcIg').onclick=()=>{okAP=true;$('pOk').click()};return}}
+    const Ya=PA_.y();if(Ya!=null&&filas.some(([x,y])=>num(y||x)>plazoAnt(Ya))){aviso(`El crédito ${Ya} solo vale hasta el ${fPl(Ya)}`);return}
+    if(!okAP){const pc=pasaCredito(filas,null,'AP',Ya);if(pc){$('pCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ Con esta solicitud usarías <b>${pc.usa} ${pc.u}</b> de AP en ${pc.Y}–${pc.Y+1} y tu crédito da para <b>${pc.max}</b> (${pc.txt}).<div class="m2" style="margin-top:8px"><button class="bt" id="pcRev">Revisar fechas</button><button class="bt" id="pcIg">Enviar igualmente</button></div></div>`;$('pcRev').onclick=()=>{$('pCred').innerHTML=''};$('pcIg').onclick=()=>{okAP=true;$('pOk').click()};return}}
     $('pOk').textContent='Creando…';
-    const r={id:Date.now(),tipo:'PA',sec:'A',env:str(hoyN()),filas,doc:$('pDoc').value.trim(),firma:F.img()};
+    const r={id:Date.now(),tipo:'PA',sec:'A',env:str(hoyN()),filas,doc:$('pDoc').value.trim(),firma:F.img()};if(Ya!=null)r.cupo=Ya;
     let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('pOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('pOk').textContent='Revisar y enviar';return}
-    db.solic=db.solic||[];db.solic.push(r);guardar();pintarCal();
+    db.solic=db.solic||[];db.solic.push(r);fijaCupo(r);guardar();pintarCal();
     const L=faltan(r);if(!L.length){cerrar();return}
     h.innerHTML=`<div class="asa"></div><h2>¿Apunto estos AP?</h2><p class="sub">Guardada en Mis solicitudes. En el calendario faltan ${L.length} ${L.length===1?'día':'días'}: ${L.slice(0,12).map(d=>ymd(d)[2]+'/'+(ymd(d)[1]+1)).join(' · ')}</p><div class="m2"><button class="bt" id="sNo">Ahora no</button><button class="bt pri" id="sSi">Apuntar</button></div>`;
     $('sNo').onclick=()=>{cerrar();aviso('Quedan marcados con borde discontinuo')};$('sSi').onclick=()=>{const c=apuntarSol(r);cerrar();aviso(`AP: ${c} ${c===1?'día apuntado':'días apuntados'}`)};
@@ -837,7 +854,8 @@ const filasEf=r=>r.sec==='B'?(r.conc!=null&&r.filas[r.conc]?[r.filas[r.conc]]:[]
 function diasSol(r){if(r.anulada||r.modificada||r.tipo==='FS')return[];const k=TIPO_SOL[r.tipo]||'V',out=[];filasEf(r).forEach(([x,y])=>{if(!x)return;const a=num(x),b=num(y||x);for(let d=a;d<=b&&d-a<400;d++){const e=db.dias[str(d)];if(M8()||trab(base(d))||trab(e||'')||e===k)out.push(d)}});return out}
 const faltan=r=>{const k=TIPO_SOL[r.tipo]||'V';return diasSol(r).filter(d=>db.dias[str(d)]!==k)};
 function pendSol(){const S=new Set();(db.solic||[]).forEach(r=>faltan(r).forEach(d=>S.add(d)));return S}
-function apuntarSol(r){const k=TIPO_SOL[r.tipo]||'V',L=faltan(r);L.forEach(d=>{db.dias[str(d)]=k});guardar();pintarCal();return L.length}
+function fijaCupo(r){const k=TIPO_SOL[r.tipo]||'V';diasSol(r).forEach(d=>{const s_=str(d);if(db.dias[s_]===k){if(r.cupo!=null)db.cupo[s_]=r.cupo;else delete db.cupo[s_]}})}
+function apuntarSol(r){const k=TIPO_SOL[r.tipo]||'V',L=faltan(r);L.forEach(d=>{db.dias[str(d)]=k;if(r.cupo!=null)db.cupo[str(d)]=r.cupo});guardar();pintarCal();return L.length}
 /* borrar una solicitud (p. ej., no hay cupo): quita también los días apuntados y devuelve las horas al crédito */
 function apuntadosSol(r){const k=TIPO_SOL[r.tipo]||'V',out=[];filasEf(r).forEach(([x,y])=>{if(!x)return;const a=num(x),b=num(y||x);for(let d=a;d<=b&&d-a<400;d++)if(db.dias[str(d)]===k)out.push(d)});return out}
 function borrarSol(r){
@@ -881,7 +899,7 @@ function anularSol(r){
     if(modo==='modi'&&!okCred&&k==='V'){const pc=pasaCredito(filas,new Set(Ld));if(pc){$('mCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ Con las nuevas fechas usarías <b>${pc.usa} ${pc.u}</b> de vacaciones y tu crédito da para <b>${pc.max}</b> (${pc.txt}).<div class="m2" style="margin-top:8px"><button class="bt" id="mcRev">Revisar fechas</button><button class="bt" id="mcIg">Enviar igualmente</button></div></div>`;
       $('mcRev').onclick=()=>{$('mCred').innerHTML=''};$('mcIg').onclick=()=>{okCred=true;$('mCred').innerHTML='';$('mOk').click()};return}}
     $('mOk').textContent='Creando…';
-    const n={id:Date.now(),tipo:r.tipo,sec:'A',mod:modo,ref:r.id,filasRef:ref,anul:'Solicitud del '+iso(r.env)+': '+txt,env:str(hoyN()),filas,ver:false,doc:$('mDoc').value.trim(),firma:F.img()};
+    const n={cupo:r.cupo!=null&&filas[0]&&antDisp(num(filas[0][0]))===r.cupo&&filas.every(([x,y])=>num(y||x)<=plazoAnt(r.cupo))?r.cupo:undefined,id:Date.now(),tipo:r.tipo,sec:'A',mod:modo,ref:r.id,filasRef:ref,anul:'Solicitud del '+iso(r.env)+': '+txt,env:str(hoyN()),filas,ver:false,doc:$('mDoc').value.trim(),firma:F.img()};
     let res_;try{res_=await crearPdfVac(n)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('mOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('mOk').textContent='Revisar y enviar';return}
     Ld.forEach(d=>{delete db.dias[str(d)]});if(modo==='anul')r.anulada=n.env;else r.modificada=n.env;
@@ -1046,8 +1064,40 @@ function creditoAuto(Y,k){
 function credito(Y,k){const m=Number((db.cred[Y]||{})[k]);if(m>0)return m;const a=creditoAuto(Y,k);return a?a.h:0}
 const hab=d=>dow(d)<5&&!esFest(d);
 function cred8(Y,k){const m=Number((db.cred[Y]||{})[k]);if(m>0)return m;if(k==='FS')return 6;const a=creditoAuto(Y,k);return a?a.dias:0}
-function gast8(Y,k,ea,eb){let g=0;for(let d=mk(Y,1,1);d<=mk(Y+1,1,0);d++)if(db.dias[str(d)]===k&&!(ea!=null&&d>=ea&&d<=eb)&&(k==='FS'||hab(d)))g++;return g}
+function gast8(Y,k,ea,eb){return usados(Y,k,d=>!(ea!=null&&d>=ea&&d<=eb)&&(k==='FS'||hab(d))).length}
 const servDe=h=>h>0?Math.ceil(h/12-1e-9):0;
+/* crédito del año anterior (V y AP): lo fija un escrito cada año. Para cambiar la fecha límite, se cambia aquí. */
+const PLAZO_ANT={2026:'2027-03-07'};
+const plazoAnt=Y=>PLAZO_ANT[Y]?num(PLAZO_ANT[Y]):null;
+const cargo=d=>{const c=db.cupo[str(d)];return c!=null?+c:anoServ(d)};
+/* días de k cargados al crédito del año Y (incluye los del año siguiente pedidos con el crédito de Y) */
+function usados(Y,k,f){const out=[],fin=Math.max(mk(Y+1,1,0),plazoAnt(Y)||0);for(let d=mk(Y,1,1);d<=fin;d++)if(db.dias[str(d)]===k&&cargo(d)===Y&&(!f||f(d)))out.push(d);return out}
+/* año del crédito anterior que se puede usar para una fecha, o null */
+function antDisp(a){const Y=anoServ(a)-1,p=plazoAnt(Y);return p&&a>=mk(Y+1,1,1)&&a<=p?Y:null}
+/* lo que queda de un crédito: servicios (12 h) o días hábiles (8 h); null si no se conoce */
+function quedan(Y,k,ex){const ok=d=>!(ex&&ex.has(d));if(M8()){const c=cred8(Y,k);return c?c-usados(Y,k,d=>hab(d)&&ok(d)).length:null}const c=credito(Y,k);return c?servDe(c-usados(Y,k,ok).length*12):null}
+const fPl=Y=>PLAZO_ANT[Y].split('-').reverse().join('/');
+const notaAnt=(Y,k)=>(k==='V'||k==='AP')&&plazoAnt(Y)?`<div class="fechas">Lo que te quede de este crédito lo puedes gastar hasta el ${fPl(Y)}: al pedirlo, marca «crédito ${Y}».</div>`:'';
+const obsAnt=Y=>`Crédito correspondiente al cupo ${Y}`;
+/* pestaña «del crédito del año anterior» para formularios: devuelve el html y un enlazador */
+function cajaAnt(id,getA,docId,K,ini){
+  let on=ini===undefined?null:ini;const box=()=>$(id);
+  const pinta=()=>{const a=getA(),Y=a!=null?antDisp(a):null,b=box();if(!b)return;
+    if(Y==null){b.innerHTML='';b.dataset.y='';return}const q=quedan(Y,K);if(on===null)on=q==null||q>0;
+    b.dataset.y=on?Y:'';b.innerHTML=`<label class="fila" style="font-size:14px;color:var(--ink);background:var(--soft);border-radius:12px;padding:8px 10px"><input type="checkbox" id="${id}C" ${on?'checked':''} style="width:22px;height:22px"><span style="flex:1">Solicitar días del <b>crédito ${Y}</b>${q!=null?` · te quedan <b>${q} ${M8()?(q===1?'día':'días'):(q===1?'servicio':'servicios')}</b>`:''}<br><small class="nota">Se puede gastar hasta el ${fPl(Y)}. En observaciones se pone «${obsAnt(Y)}».</small></span></label>`;
+    $(id+'C').onchange=e=>{on=e.target.checked;const d=$(docId);if(d){if(on&&!d.value.trim())d.value=obsAnt(Y);else if(!on&&d.value.trim()===obsAnt(Y))d.value=''}pinta()};
+    const d=$(docId);if(d&&on&&!d.value.trim())d.value=obsAnt(Y)};
+  return{pinta,y:()=>{const b=box();return b&&b.dataset.y?+b.dataset.y:null}};
+}
+/* días sueltos de vacaciones (OG 1/2016 art. 5.3 y 5.10): bloques de menos de 5 días de servicio; como mucho 6 al año, en bloques de 2 o más */
+const servV=d=>M8()?hab(d):trab(base(d));
+function bloquesV(L){const S=new Set(L),B=[];let c=[];L.forEach(d=>{if(c.length){const p=c[c.length-1];for(let x=p+1;x<d;x++)if(servV(x)&&!S.has(x)){B.push(c);c=[];break}}c.push(d)});if(c.length)B.push(c);return B}
+function sueltos(Y,nuevos,ex){const ok=d=>!(ex&&ex.has(d));const L=[...new Set([...usados(Y,'V',d=>servV(d)&&ok(d)),...nuevos.filter(servV)])].sort((a,b)=>a-b);
+  const B=bloquesV(L),su=B.filter(x=>x.length<5),N=new Set(nuevos);return{n:su.reduce((a,x)=>a+x.length,0),uno:su.some(x=>x.length===1&&N.has(x[0])),nuevo:su.some(x=>x.some(d=>N.has(d)))}}
+function avisoSueltos(Y,nuevos,ant,ex){if(!nuevos.length)return'';const r=sueltos(Y,nuevos,ex);if(!r.nuevo)return'';
+  if(r.n>6)return `Con estas fechas llevarías <b>${r.n} días sueltos</b> de vacaciones en ${Y}–${Y+1} (bloques de menos de 5 ${M8()?'días hábiles':'servicios'}) y el máximo son 6.`;
+  if(r.uno&&!ant)return `Un día de vacaciones suelto solo se puede pedir si viene de crédito añadido o recuperado. Lo normal son bloques de al menos 2 ${M8()?'días hábiles':'servicios'} seguidos.`;
+  return''}
 
 /* estadísticas */
 function rangos(lista){
@@ -1144,6 +1194,7 @@ function pintarEst(){
     if(o&&L[o]){L[o].push(n);if(o==='B'&&trab(bs))bajaSv++}
     if(n<=hoy){const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}}
   }
+  L.V=usados(eAno,'V');L.AP=usados(eAno,'AP');
   const bloque=(k,conCred)=>{
     if(M8()){const man=Number(cr[k])||0,au=k==='FS'?{dias:6,nota:'3 días en Semana Santa y 3 en Navidad'}:creditoAuto(eAno,k),c=man||(au?au.dias:0),g=k==='FS'?L[k].length:L[k].filter(hab).length,q=c-g;
       return `<div class="sc"><h3><i class="k-${k}">${k}</i>${TXT[k]}</h3>
@@ -1151,7 +1202,7 @@ function pintarEst(){
       ${conCred&&c?`<div class="lin"><span>Crédito${man?' (puesto a mano)':''}</span><span>${c} ${k==='FS'?'días':'días hábiles'}</span></div>${!man&&au?`<div class="fechas" style="margin:0 0 4px">${au.nota}${au.t?' · '+au.t.a+' años de servicio':''}.</div>`:''}<div class="barra"><span style="width:${Math.min(100,g/c*100)}%;background:var(--${k}i);opacity:.55"></span></div>`:''}
       <div class="lin"><span>Gastado</span><span>${g} ${g===1?'día':'días'}${k==='FS'||k==='P'?'':' hábiles'}</span></div>
       ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${q} ${q===1?'día':'días'}</span></div>`:''}
-      ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}</div>`}
+      ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}${notaAnt(eAno,k)}</div>`}
     const man=Number(cr[k])||0,au=creditoAuto(eAno,k),c=man||(au?au.h:0),g=L[k].length*12,q=c-g;
     const pct=c?Math.min(100,g/c*100):0;
     const cab=c?`<div class="lin"><span>Crédito${man?' (puesto a mano)':''}</span><span>${f1(c)} h → ${servDe(c)} serv.</span></div>${!man&&au?`<div class="fechas" style="margin:0 0 4px">${au.nota} × 7,5 h · ${au.t.a} años de servicio. La fracción de horas cuenta como un servicio más.</div>`:''}`:'';
@@ -1160,7 +1211,7 @@ function pintarEst(){
     ${conCred&&c?`<div class="barra"><span style="width:${pct}%;background:var(--${k}i);opacity:.55"></span></div>`:''}
     <div class="lin"><span>Gastado</span><span>${L[k].length} ${L[k].length===1?'servicio':'servicios'} · ${g} h</span></div>
     ${conCred&&c?`<div class="lin"><span>Te quedan</span><span style="color:${q<0?'var(--bad)':'var(--ok)'}">${f1(q)} h${q>0?' → '+servDe(q)+(servDe(q)===1?' servicio':' servicios'):''}</span></div>`:''}
-    ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}</div>`;
+    ${L[k].length?`<div class="fechas">${rangos(L[k])}</div>`:''}${notaAnt(eAno,k)}</div>`;
   };
   const P={};P.cred=bloque('V',1)+bloque('AP',1)+bloque('FS',1)+bloqueHistFS();P.bajas=bloque('P',0)+`<div class="sc"><h3><i class="k-B">B</i>Bajas</h3>
    <div class="lin"><span>Días de baja</span><span>${L.B.length}</span></div>
@@ -1306,7 +1357,7 @@ function abrirAju(sub){
     const DES=r.tipo==='DES',per=DES?`${r.mes?MES[+r.mes.slice(5,7)-1]+' '+r.mes.slice(0,4):''}: ${Object.values(r.items||{}).join(' · ')}`:r.mod?`${r.mod==='anul'?'Anulación':'Modificación'} de ${(r.filasRef||[]).filter(x=>x[0]).map(pr).join(', ')}${r.mod==='modi'?' → '+r.filas.filter(x=>x[0]).map(pr).join(', '):''}`:B?r.filas.map((f,i)=>f[0]?`${i+1}.ª ${pr(f)}`:'').filter(Boolean).join(', '):r.filas.filter(x=>x[0]).map(pr).join(', ');
     const cerr=r.anulada||r.modificada,fe=v=>v.slice(8,10)+'/'+v.slice(5,7);
     const bs='min-height:36px;width:auto;padding:4px 10px;font-size:13px';
-    return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400${cerr?';opacity:.6':''}">${r.mod?'':(DES?'Descanso':r.tipo==='FS'?'Fechas señaladas':r.tipo==='PA'?'AP':B?'Verano':r.tipo)+' · '}${esc(per)}<br><small class="nota">Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${r.anulada?' · anulada el '+fe(r.anulada):r.modificada?' · modificada el '+fe(r.modificada):r.mod==='anul'?' · días quitados del calendario':pend?' · <span style="color:var(--warn)">pendiente de concesión</span>':`${B?' · concedida la '+(r.conc+1)+'.ª':''}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:(DES?'':' · apuntada ✓')}`}</small>
+    return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400${cerr?';opacity:.6':''}">${r.mod?'':(DES?'Descanso':r.tipo==='FS'?'Fechas señaladas':r.tipo==='PA'?'AP':B?'Verano':r.tipo)+' · '}${esc(per)}<br><small class="nota">${r.cupo!=null?'Crédito '+r.cupo+' · ':''}Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${r.anulada?' · anulada el '+fe(r.anulada):r.modificada?' · modificada el '+fe(r.modificada):r.mod==='anul'?' · días quitados del calendario':pend?' · <span style="color:var(--warn)">pendiente de concesión</span>':`${B?' · concedida la '+(r.conc+1)+'.ª':''}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:(DES?'':' · apuntada ✓')}`}</small>
     ${pend?`<span style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><small class="nota">Me han dado:</small>${r.filas.map((f,i)=>f[0]?`<button class="bt" style="${bs}" data-sc="${r.id}:${i}">${i+1}.ª</button>`:'').join('')}</span>`:''}</span>
     <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${fl&&!cerr?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sa="${r.id}">Apuntar</button>`:''}<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sd="${r.id}">PDF</button>${!r.mod&&!cerr&&!DES?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sm="${r.id}">Anular / modificar</button>`:''}<button class="bt peli" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sb="${r.id}">Borrar</button></span></div>`}).join(''):'<p class="nota" style="margin:0">Aún no has hecho ninguna.</p>'}
   </div><div class="ajs" data-s="imp">
@@ -1492,8 +1543,18 @@ const AYUDA=[
 ['Ampliar el cuadrante','ampliar hasta 2032 años generar mas','Ajustes → <b>«Cuadrante generado hasta»</b> → pon la fecha (mejor un 31 de enero). Los bisiestos no desfasan.'],
 ['Actualizar la app','actualizar version nueva no sale','Cierra la app del todo y ábrela con internet (a veces dos veces). La versión sale abajo en Ajustes. Tus datos no se tocan.'],
 ['Instalar','instalar icono pantalla inicio iphone android','Android (Chrome): ⋮ → Añadir a pantalla de inicio. iPhone (Safari): Compartir → Añadir a pantalla de inicio.'],
+['Días sueltos de vacaciones','sueltos sueltas dias sueltos dos dias seis minimo cinco bloque corto fraccionar partir vacaciones','Lo normal es pedir las vacaciones en bloques de <b>al menos 5 días seguidos de servicio</b>. Del crédito del año puedes coger <b>como máximo 6 días sueltos</b>, en bloques de <b>al menos 2</b> servicios seguidos. <b>Un día solo</b> se puede únicamente si viene de crédito añadido o recuperado (por ejemplo, del año anterior). La app te avisa al apuntar o pedir si te pasas.'],
+['Crédito del año anterior','credito anterior año pasado cupo 2026 dias que me quedan del año anterior marzo recuperar sobrantes pendientes','Lo que te quede de vacaciones y AP de un año se puede gastar hasta la fecha que marque el escrito de ese año (crédito 2026: <b>hasta el 7 de marzo de 2027</b>, incluido). Al pedirlas en esas fechas sale la marca <b>«Solicitar días del crédito 2026»</b>: esos días se descuentan del crédito 2026 y en observaciones se pone «Crédito correspondiente al cupo 2026». Aparte, si no pudiste disfrutarlas por necesidades del servicio, se pide la acumulación en febrero y hay hasta el 14 de junio; si fue por baja, hasta 18 meses desde que acabó el año.'],
+['Permisos por causa justificada','permiso urgente fallecimiento accidente enfermedad grave hospitalizacion operacion familiar grado deber inexcusable citacion juzgado','No hay «permiso urgente» como tal. Por fallecimiento, accidente o enfermedad grave de un familiar: <b>1.er grado</b> 3 días hábiles (5 si es en otra localidad); <b>2.º grado</b> 2 días (4 en otra localidad). Operación de un hijo menor de 12 años sin hospitalización con reposo: 3 días. <b>Deber inexcusable</b> (p. ej. una citación judicial): el tiempo imprescindible. Te pueden pedir justificante. Los AP no sirven para urgencias porque se piden con 72 h de antelación.'],
+['OG 1/2016: vacaciones, permisos y licencias','normativa orden general 1/2016 vacaciones permisos licencias donde lo dice boletin','<b>Orden General 1/2016</b>, de 22 de enero (BOGC n.º 4, 26/01/2016). Lo principal: art. 4 (días de vacaciones por antigüedad), art. 5 (cómo se disfrutan, días sueltos), art. 6 (solicitud y crédito no disfrutado), arts. 9 a 11 (turnos de verano y prioridades), art. 12 (asuntos particulares), art. 13 (72 h de antelación), art. 14 (fechas señaladas), arts. 16 a 28 (permisos por causas justificadas). Está en la intranet (BOGC).'],
+['OG 27/2023: personal a turnos','normativa orden general 27/2023 turnos 7,5 horas ocho fraccion reforma 2024','<b>Orden General 27/2023</b>, de 28 de diciembre (BOGC n.º 1, 02/01/2024). Modifica la OG 11/2014 y la OG 1/2016 para el personal a turnos: vacaciones y AP en horas (<b>7,5 h por día</b>), fechas señaladas a 8 h por día, la fracción que sobra da un día más, y vacaciones en bloques de 5 servicios con hasta 6 días sueltos (art. 5.10 de la OG 1/2016).'],
+['OG 11/2014: jornada y horario','normativa orden general 11/2014 jornada horario descanso semanal diario das cuatrimestre festivas nocturnas','<b>Orden General 11/2014</b>, de 23 de diciembre (BOGC n.º 56, 30/12/2014). Regímenes de servicio, jornada y horario: horas festivas, nocturnas y de especial significación (art. 12), descanso diario (art. 14), descanso semanal de 48 h (art. 15), días singularizados DAS (art. 25). Modificada por la OG 27/2023 (turnos).'],
+['OG 9/2025: ICRES','normativa orden general 9/2025 icres acex productividad nochebuena anexo','<b>Orden General 9/2025</b> (BOGC n.º 76, 18/09/2025, en vigor el 01/10/2025). ICRES por horas nocturnas, festivas y de especial significación (anexo V) y el plus de Nochebuena y Nochevieja (anexo IX).'],
+['Escrito del crédito 2026','escrito credito 2026 7 marzo plazo año anterior','Según el escrito de este año, las vacaciones y los AP del crédito 2026 se pueden disfrutar <b>hasta el 7 de marzo de 2027, incluido</b>. En la solicitud hay que marcar «Solicitar días del crédito 2026» y poner en observaciones «Crédito correspondiente al cupo 2026» (la app lo pone sola). Cada año el escrito puede cambiar la fecha.'],
 ['Reloj y temas','reloj horas letras tema oscuro claro gris negro','El <b>reloj</b> cambia las letras por las horas de cada día. El tema (claro, gris, negro o como el móvil) está en Ajustes.']
 ];
+const AYREF={'Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16, 17 y 27'};
+const ayRef=t=>AYREF[t]?`<div class="fechas" style="margin-top:6px">📖 Dónde lo dice: ${AYREF[t]}. En «Normativa» tienes cada orden.</div>`:'';
 const ayN=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ/ ]/g,' ');
 const AYSTOP=new Set('el la los las de del a al en un una y o que como se me le lo por para con es son cuando cual hay tengo puedo quiero mi mis su este esta cuanto cuantos cuantas'.split(' '));
 const ayT=t=>ayN(t).split(/\s+/).filter(w=>w&&!AYSTOP.has(w));
@@ -1511,15 +1572,18 @@ function ayDatos(q){
     return L.length?`Próximos ${want[0]==='L'?'libres':want.length>1?'servicios':want[0]==='N'?'noches':'días'}: `+L.map(n=>`<b>${DSEM[dow(n)].slice(0,3)} ${corta(n)}</b>`).join(' · '):'No encuentro ninguno en los próximos 60 días.'}
   if(/icres|cobr|plus|nocturn|euros|dinero|nomina/.test(s)){const [y,m]=ymd(/mes que viene|siguiente/.test(s)?mk(ymd(h)[0],ymd(h)[1]+1,1):h),r=icresMes(y,m);return `ICRES de <b>${MES[m]} ${y}</b> (estimado): nocturnas ${f1(r.N)} h · festivas ${f1(r.F)} h${r.E?' · especiales '+f1(r.E)+' h':''} → índice ${r.idx} → <b>≈ ${eur(r.tot)}</b>${r.x3?' (con plus de '+eur(r.x3*acex3())+')':''} brutos.`}
   if(/horas|cuatrimestre|llevo|exigid|computad/.test(s)&&!/baja/.test(s)){const c=cuatri(h),hech=suma(c.a,Math.min(h,c.b)),tot=suma(c.a,c.b),d=tot-c.req;return `Cuatrimestre ${c.etq}: llevas <b>${f1(hech)} h</b> de ${f1(c.req)}. Al acabar, según el cuadrante, <b>${d>0?'+':''}${f1(d)} h</b>.`}
-  if(/quedan|queda|credito|gastad/.test(s)&&/vacacion|ap|asunto|fecha|senalad/.test(s)){const k=/asunto|\bap\b/.test(s)?'AP':/fecha|senalad/.test(s)?'FS':'V',Y=anoServ(h),cr=credito(Y,k);if(M8()){const c8=cred8(Y,k),g8=gast8(Y,k);return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g8} ${g8===1?'día':'días'}</b>${c8?` · te quedan <b>${c8-g8} ${c8-g8===1?'día':'días'}</b>`:''}.`}let g=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]===k)g++;
-    return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g} ${g===1?'servicio':'servicios'} (${g*12} h)</b>${cr?` · te quedan <b>${f1(cr-g*12)} h (${servDe(cr-g*12)} serv.)</b>`:' · pon tu antigüedad en Ajustes para ver lo que queda'}.`}
+  if(/quedan|queda|credito|gastad|anterior|cupo/.test(s)&&/vacacion|ap|asunto|fecha|senalad|credito|cupo/.test(s)){const k=/asunto|\bap\b/.test(s)?'AP':/fecha|senalad/.test(s)?'FS':'V',Y=anoServ(h),cr=credito(Y,k),Ya=k!=='FS'?antDisp(h):null;
+    const ext=Ya!=null&&quedan(Ya,k)?` Además, del <b>crédito ${Ya}</b> te quedan <b>${quedan(Ya,k)} ${M8()?'días':'servicios'}</b>, que puedes gastar hasta el ${fPl(Ya)}.`:'';
+    if(M8()){const c8=cred8(Y,k),g8=gast8(Y,k);return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g8} ${g8===1?'día':'días'}</b>${c8?` · te quedan <b>${c8-g8} ${c8-g8===1?'día':'días'}</b>`:''}.`+ext}const g=usados(Y,k).length;
+    return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g} ${g===1?'servicio':'servicios'} (${g*12} h)</b>${cr?` · te quedan <b>${f1(cr-g*12)} h (${servDe(cr-g*12)} serv.)</b>`:' · pon tu antigüedad en Ajustes para ver lo que queda'}.`+ext}
   if(/baja/.test(s)&&/cuant|llevo|dias/.test(s)){const Y=anoServ(h);let d=0;for(let n=mk(Y,1,1);n<=mk(Y+1,1,0);n++)if(db.dias[str(n)]==='B')d++;return `Días de baja en el año ${Y}–${Y+1}: <b>${d}</b>.`}
   return null}
-function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);return{ti,tx,sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,3)}
+function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);const kt=ayT(ti);return{ti,tx:tx+ayRef(ti),sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length+t.filter(w=>kt.some(k=>ayPega(w,k))).length*.5}}).filter(x=>x.sc>=1).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
- ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Pedir asuntos particulares o descansos','Turnos de Navidad y Semana Santa','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
+ ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Días sueltos de vacaciones','Crédito del año anterior','Permisos por causa justificada','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Pedir asuntos particulares o descansos','Turnos de Navidad y Semana Santa','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
  ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES y festivos','eur',['ICRES: qué es','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
+ ['nor','Normativa: dónde lo dice','doc',['OG 1/2016: vacaciones, permisos y licencias','OG 27/2023: personal a turnos','OG 11/2014: jornada y horario','OG 9/2025: ICRES','Escrito del crédito 2026']],
  ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
 const AYRAP=[['cal','¿Qué me toca mañana?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
 function abrirAyu(){
@@ -1538,7 +1602,7 @@ function abrirAyu(){
   const cat=k=>{const c=AYCAT.find(x=>x[0]===k);R_.innerHTML='';
     L.innerHTML=`<button class="volver" data-ab="1">${IC('back')}Preguntas frecuentes</button><div class="gt" style="margin-top:4px">${c[1]}</div><div class="grp">${c[3].map(t=>fila_('q',t,'',`data-at="${esc(t)}" data-k="${k}"`)).join('')}</div>`;enl()};
   const preg=(t,k)=>{const e=AYUDA.find(x=>x[0]===t);if(!e)return;R_.innerHTML='';
-    L.innerHTML=`<button class="volver" data-ak="${k}">${IC('back')}${AYCAT.find(x=>x[0]===k)[1]}</button><div class="ay-a" style="margin-top:6px"><b class="t">${esc(e[0])}</b>${e[2]}</div>`;enl()};
+    L.innerHTML=`<button class="volver" data-ak="${k}">${IC('back')}${AYCAT.find(x=>x[0]===k)[1]}</button><div class="ay-a" style="margin-top:6px"><b class="t">${esc(e[0])}</b>${e[2]}${ayRef(e[0])}</div>`;enl()};
   function enl(){
     L.querySelectorAll('[data-aq]').forEach(b=>b.onclick=()=>{$('ayQ').value=b.dataset.aq;responder(b.dataset.aq)});
     L.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>cat(b.dataset.ac));
