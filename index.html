@@ -311,7 +311,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.15.1',VFECHA='12/12/2026';
+const VERSION='3.15.2',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -845,6 +845,8 @@ function abrirFormDes(){
   ${dasP!=null?`<p class="nota" style="margin:0 2px 4px">Tienes <b>${dasP}</b> DAS ${dasP===1?'pendiente':'pendientes'} (según lo apuntado en la app). Como mucho 2 al mes.</p>`:'<p class="nota" style="margin:0 2px 4px">Como mucho 2 al mes.</p>'}
   <div id="dDasL" class="chips"></div>
   <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="date" class="ftxt" id="dDasAdd" style="width:auto"><span class="nota">añade un día</span></div>
+  <div class="lbl">Notas (opcional · salen resaltadas en amarillo)</div><textarea class="notabox" id="dNotaS" maxlength="320" placeholder="Por ejemplo, una petición para el mes">${esc((db.perfil||{}).notaDes||'')}</textarea>
+  <div class="chips" style="margin-top:6px"><button type="button" id="dNotaEj">Poner: equilibrio de turnos</button></div>
   <div id="dAv"></div>
   <div class="fila"><label for="dFSol">Fecha de la solicitud<br><small class="nota">la que sale en el impreso</small></label><input type="date" id="dFSol" value="${str(hoyN())}"></div>
   <div class="lbl">Firma</div><canvas class="firma" id="dFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
@@ -865,6 +867,7 @@ function abrirFormDes(){
     if(pares().length+acuN()>=W().length){aviso(`Máximo ${W().length} descansos semanales este mes`);return}
     const par=dow(d)<6?[d,d+1]:[d-1,d];sem.push(...par);pinta();aviso(`Descanso semanal: ${par.map(dm).join(' y ')}`)};
   $('dDasAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const d=num(v);if(das.includes(d))return;if(das.length>=2){aviso('Como mucho 2 DAS al mes (OG 11/2014 art. 25)');return}das.push(d);das.sort((a,b)=>a-b);pinta()};
+  $('dNotaEj').onclick=()=>{$('dNotaS').value="*Se solicita que en la medida que el servicio lo permita y para una mejor conciliación, el equilibrio entre la cantidad de los diferentes turnos de servicio (mañanas, tardes y noches), como en el mes anterior.\n-Gracias-"};
   $('dMes').onchange=()=>{sem=[];das=[];pinta()};$('dd_acu').oninput=pinta;
   pinta();abrir(h);const F=lienzoFirma($('dFirma'),db.firma||null);$('dBorrarF').onclick=F.borrar;$('dCerrarF').onclick=cerrar;
   $('dOk').onclick=async()=>{
@@ -873,7 +876,8 @@ function abrirFormDes(){
     ['acu','comp'].forEach(k=>{const v=$('dd_'+k).value.trim();if(v)items[k]=v});
     if(!Object.keys(items).length){aviso('Pon al menos una fecha');return}
     $('dOk').textContent='Creando…';
-    const r={id:Date.now(),tipo:'DES',env:str(hoyN()),fsol:$('dFSol').value,mes:$('dMes').value,items,sem:sem.map(str),das:das.map(str),filas:[],firma:F.img()};
+    const nota=$('dNotaS').value.trim();db.perfil=db.perfil||{};db.perfil.notaDes=nota;
+    const r={id:Date.now(),tipo:'DES',env:str(hoyN()),fsol:$('dFSol').value,nota,mes:$('dMes').value,items,sem:sem.map(str),das:das.map(str),filas:[],firma:F.img()};
     let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF.');$('dOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('dOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();
@@ -1042,6 +1046,10 @@ async function crearPdfDes(o){
   const items=[['sem','DESCANSO SEMANAL'],['acu','DESCANSO SEMANAL ACUMULADO'],['comp','DESCANSO COMPENSATORIO'],['das','DESCANSO SINGULARIZADO ADICIONAL']];
   let yi=570;items.forEach(([k,t])=>{pg.drawRectangle({x:72,y:yi-2,width:10,height:10,borderColor:K,borderWidth:.7});const v=(o.items||{})[k];if(v)tx('X',73.5,yi-0.5,HB,10,AZ);
     tx(t,90,yi,H,10);tx('Fecha de disfrute:',300,yi,H,9);if(v){let z=9.5;while(z>6&&H.widthOfTextAtSize(v,z)>152)z-=.5;tx(v.slice(0,70),375,yi,H,z,AZ)}yi-=17});
+  if(o.nota){/* notas resaltadas en amarillo */
+    let z=10,L;const parte=z=>{const out=[];String(o.nota).split('\n').forEach(par=>{let l='';par.split(/\s+/).filter(Boolean).forEach(w=>{const t=l?l+' '+w:w;if(H.widthOfTextAtSize(t,z)>453&&l){out.push(l);l=w}else l=t});out.push(l)});return out};
+    for(;;){L=parte(z);if(L.length*(z+3)<=44||z<=7)break;z-=.5}
+    let yn=494;L.forEach(l=>{if(l){const w=H.widthOfTextAtSize(l,z);pg.drawRectangle({x:71,y:yn-2.5,width:w+2,height:z+2.5,color:rgb(1,1,0)});tx(l,72,yn,H,z)}yn-=z+3})}
   const box=(x,yb,w,h,cab,pie)=>{pg.drawRectangle({x,y:yb,width:w,height:h,borderColor:K,borderWidth:.8});ln(x,yb+h-24,x+w,yb+h-24,.6);tx(cab,x+8,yb+h-14,HB,8.5);tx(pie,x+w/2-HB.widthOfTextAtSize(pie,8.5)/2,yb+14,HB,8.5)};
   box(72,330,215,115,'Fecha entrada:','Firma y sello');box(310,330,215,115,'Fecha solicitud:','Firma solicitante');
   tx(fSol(o),318+HB.widthOfTextAtSize('Fecha solicitud:',8.5)+6,431,H,10,AZ);
