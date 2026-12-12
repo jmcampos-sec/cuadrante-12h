@@ -216,7 +216,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
     <div class="lbl solo-conf" id="cuTit"></div>
     <div class="m2 solo-conf">
       <div class="m"><div class="k">Hechas hasta hoy</div><div class="v" id="cuHechas"></div></div>
-      <div class="m"><div class="k">Al acabar el cuatrimestre</div><div class="v" id="cuFin"></div></div>
+      <div class="m"><div class="k" id="cuFinK">Al acabar el cuatrimestre</div><div class="v" id="cuFin"></div></div>
     </div>
     <div class="res solo-conf" id="resMes"></div>
     <div class="solo-conf" id="avis8"></div>
@@ -311,7 +311,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.14.1',VFECHA='12/12/2026';
+const VERSION='3.15.0',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -330,7 +330,14 @@ const ini8=()=>M8()&&!PU().fijo&&db.desde8?num(db.desde8):-1e9;
 const M8=()=>db.modo==='8',PU=()=>PUESTOS[db.puesto]||PUESTOS.grupo,fijo8=()=>M8()&&!!PU().fijo;
 const hdef=k=>(db.hdef&&db.hdef[k])||PU().h[k]||'07:30-15:00';
 function parseH(t){const[a,b]=String(t).split('-'),f=x=>{const[h,m]=x.split(':').map(Number);return h+(m||0)/60},i=f(a);let e=f(b);if(e<=i)e+=24;return[i,e-i]}
-const horTxt=(n,k)=>M8()?(k==='MN'?hdef('M').replace('-','–')+' y '+hdef('N').replace('-','–'):TRAB8.includes(k)?(db.hdia[str(n)]||hdef(k)).replace('-','–'):''):(HOR[k]||'');
+/* horarios del día en 8 h: un tramo, o dos en el doblete (db.hdia guarda «M|N» con «|») */
+function horarios8(n,k){k=k||efec(n);const x=db.hdia[str(n)];if(k==='MN'){const p=x&&x.includes('|')?x.split('|'):[];return[p[0]||hdef('M'),p[1]||hdef('N')]}return TRAB8.includes(k)?[x&&!x.includes('|')?x:hdef(k)]:[]}
+const horTxt=(n,k)=>M8()?horarios8(n,k).map(t=>t.replace('-','–')).join(' y '):(HOR[k]||'');
+/* OG 11/2014 art. 11: duración de 5 a 8 h y horas de entrada y salida que no se nombran (salvo razones justificadas) */
+function avisoHor(t){const[i,d]=parseH(t),e=(i+d)%24,hm=x=>String(Math.floor(x)).padStart(2,'0')+':'+String(Math.round(x%1*60)).padStart(2,'0'),M=[];
+  if(d<5)M.push(`dura ${f1(d)} h: menos de 5 h solo con razones justificadas`);if(d>8)M.push(`dura ${f1(d)} h: más de 8 h solo con razones justificadas`);
+  if((i>0&&i<6)||(i>10&&i<13)||(i>18&&i<21))M.push(`no se nombran servicios que empiecen a las ${hm(i)} (de 00 a 06, de 10 a 13 y de 18 a 21)`);
+  if((e>8&&e<11)||(e>15&&e<20)||e>23||e<2)M.push(`no se nombran servicios que acaben a las ${hm(e)} (de 08 a 11, de 15 a 20 y de 23 a 02)`);return M}
 const doblete=()=>PU().cod.includes('M')&&PU().cod.includes('N');
 const nocheAntes=n=>{const e=efec(n-1);return e==='N'||e==='MN'};
 /* Festivos de la ciudad de Alicante (nacionales, Comunitat Valenciana y locales). Cada uno puede marcar o desmarcar días en la hoja del día. */
@@ -375,8 +382,7 @@ function base(n){
 const trab=k=>k==='D'||k==='N'||k==='M'||k==='T'||k==='O'||k==='MN';
 function efec(n){return db.dias[str(n)]||base(n)}
 function horas8(n){const k=efec(n);
-  if(k==='MN')return parseH(hdef('M'))[1]+parseH(hdef('N'))[1];
-  if(TRAB8.includes(k))return parseH(db.hdia[str(n)]||hdef(k))[1];
+  if(TRAB8.includes(k))return horarios8(n,k).reduce((a,t)=>a+parseH(t)[1],0);
   if(k==='DF'||k==='DAS')return 7.5;
   if((k==='V'||k==='AP')&&!fijo8())return gastaDia8(n,k)||(k==='V'&&esFest(n)&&dow(n)<5)?7.5:0;
   if(AUS8.includes(k))return dow(n)<5&&!(fijo8()&&esFest(n))?7.5:0;
@@ -397,11 +403,11 @@ function horasNorm(n){
 function esFest(n){const k=str(n);if(db.fest&&k in db.fest)return db.fest[k];return FESTIVOS.has(k)}
 /* tramo horario del servicio de ese día (en horas absolutas), o null */
 function tramos(n){
-  if(M8()&&efec(n)==='MN')return['M','N'].map(c=>{const[i,d]=parseH(hdef(c));return[n*24+i,n*24+i+d]});
+  if(M8()&&efec(n)==='MN')return horarios8(n,'MN').map(t=>{const[i,d]=parseH(t);return[n*24+i,n*24+i+d]});
   const T=tramo(n);return T?[T]:[];
 }
 function tramo(n){
-  if(M8()){const k=efec(n);if(TRAB8.includes(k)){const[i,d]=parseH(db.hdia[str(n)]||hdef(k));return[n*24+i,n*24+i+d]}if(COM.includes(k))return[n*24+7.5,n*24+15];return null}
+  if(M8()){const k=efec(n);if(TRAB8.includes(k)){const[i,d]=parseH(horarios8(n,k)[0]);return[n*24+i,n*24+i+d]}if(COM.includes(k))return[n*24+7.5,n*24+15];return null}
   const e=efec(n);let ini,len=horas(n);
   if(e==='D')ini=7.5;else if(e==='N')ini=19.5;else if(COM.includes(e)&&len>0)ini=7.5;else return null;
   if(!(len>0))return null;return[n*24+ini,n*24+ini+len];
@@ -481,7 +487,7 @@ function pintarCal(){
     if(db.notas[str(n)])cl.push('nt');
     if(n>hasta){cl.push('nada');h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n))}: sin generar">${d}<b>·</b></button>`;continue}
     cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(!M8()&&o&&(o==='D'||o==='N'||o==='L'))cl.push('mod');
-    const hx=M8()?(db.hdia[str(n)]&&TRAB8.includes(k)?parseH(db.hdia[str(n)])[1]:undefined):db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
+    const hx=M8()?(db.hdia[str(n)]&&TRAB8.includes(k)?horas8(n):undefined):db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
     const hh=horas(n),lab=db.verHoras?(hh?f1(hh):'–'):k+(typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
     if(pendSol().has(n))cl.push('sol');
     if(esFest(n))cl.push('fest');
@@ -506,12 +512,16 @@ function pintarCal(){
   $('resMes').textContent=`Este mes: ${sv} servicios · ${no} noches · ${f1(hm)} h`+(ex.length?' · '+ex.join(' · '):'');
   /* cuatrimestre del mes que se ve (o el actual si es este mes) */
   const ref=(hoy>=p&&hoy<=u)?hoy:mk(vAno,vMes,15);
+  if(M8()){const x=mesRef(vAno,vMes),dif=x.h-x.r,fd_=v=>corta(v);
+    $('cuTit').textContent=`Horas de ${MES[vMes]} · ${x.sem} semanas (${fd_(x.a)}–${fd_(x.b)}) · ${f1(x.r)} h`;$('cuFinK').textContent='Al acabar el mes';
+    $('cuHechas').innerHTML=`${f1(x.hh)} <small>/ ${f1(x.r)} h</small>`;$('cuFin').innerHTML=`<span style="color:${dif>=0?'var(--warn)':'var(--acc)'}">${dif>0?'+':''}${f1(dif)} h</span>`}
+  else{$('cuFinK').textContent='Al acabar el cuatrimestre';
   const c=cuatri(ref);
   $('cuTit').textContent=`Cuatrimestre ${c.etq} · ${c.sem} semanas · ${f1(c.req)} h`;
   const hechas=hoy<c.a?0:suma(c.a,Math.min(hoy,c.b));
   const total=suma(c.a,c.b),dif=total-c.req;
   $('cuHechas').innerHTML=`${f1(hechas)} <small>/ ${f1(c.req)} h</small>`;
-  $('cuFin').innerHTML=`<span style="color:${dif>=0?'var(--warn)':'var(--acc)'}">${dif>0?'+':''}${f1(dif)} h</span>`;
+  $('cuFin').innerHTML=`<span style="color:${dif>=0?'var(--warn)':'var(--acc)'}">${dif>0?'+':''}${f1(dif)} h</span>`;}
   /* aviso de copia */
   const nCambios=Object.keys(db.dias).length;
   const dias=db.copia?Math.floor(hoy-num(db.copia)):null;
@@ -569,15 +579,15 @@ function abrirDia(n){
   abrir(hDia);
 }
 function abrirDia8(n){
-  const d=str(n),k=etiqueta(n),o=db.dias[d],h=$('hDia'),tr=TRAB8.includes(k)&&k!=='MN',ht=tr?(db.hdia[d]||hdef(k)).split('-'):null;
+  const d=str(n),k=etiqueta(n),o=db.dias[d],h=$('hDia'),tr=TRAB8.includes(k),HT=tr?horarios8(n,k).map(t=>t.split('-')):[];
   const op=(arr,ex)=>arr.map(c=>`<button data-k="${c}"${ex||''}><i class="k-${c}">${c}</i>${TXT[c]}</button>`).join('');
   h.innerHTML=`<div class="asa"></div><h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
-  <p class="sub">${k==='MN'?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:tr?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:`<b>${TXT[k]}</b>${horas(n)?' · cuenta '+f1(horas(n))+' h':''}`}</p>
+  <p class="sub">${tr?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:`<b>${TXT[k]}</b>${horas(n)?' · cuenta '+f1(horas(n))+' h':''}`}</p>
   ${cajaNota(n)}
   <div class="fila"><label for="dFest">Festivo${FESTIVOS.has(d)?' (calendario de Alicante)':''}</label><input type="checkbox" id="dFest" ${esFest(n)?'checked':''} style="width:24px;height:24px"></div>
   <div class="lbl" style="margin-top:4px">Turno</div><div class="op">${op([...PU().cod,...(doblete()?['MN']:[]),'L'],' data-cambio="1"')}</div>
-  ${tr?`<div class="lbl">Horario de este día</div><div class="m2"><input type="time" class="ftxt" id="dHi" value="${ht[0]}" aria-label="Entrada"><input type="time" class="ftxt" id="dHf" value="${ht[1]}" aria-label="Salida"></div>
-  <div class="m2" style="margin-top:6px"><button class="bt pri" id="dHG">Guardar horario</button>${db.hdia[d]?'<button class="bt" id="dHN">Horario normal</button>':'<span></span>'}</div>`:''}
+  ${tr?`<div class="lbl">Horario de este día</div>${HT.map((x,j)=>`${HT.length>1?`<div class="nota" style="margin:6px 2px 2px">${j?'Noche':'Mañana'}</div>`:''}<div class="m2"><input type="time" class="ftxt" id="dHi${j}" value="${x[0]}" aria-label="Entrada"><input type="time" class="ftxt" id="dHf${j}" value="${x[1]}" aria-label="Salida"></div>`).join('')}
+  <div id="dHAv"></div><div class="m2" style="margin-top:6px"><button class="bt pri" id="dHG">Guardar horario</button>${db.hdia[d]?'<button class="bt" id="dHN">Horario normal</button>':'<span></span>'}</div>`:''}
   <div class="lbl">Ausencias</div><div class="op">${op(AUS8)}</div>
   <p class="nota" style="margin:6px 2px 0">Al elegir una ausencia te pregunto desde y hasta cuándo.</p>
   <div class="lbl">Cometidos</div><div class="op">${op(COM)}</div>
@@ -586,13 +596,18 @@ function abrirDia8(n){
   h.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>AUS8.includes(bt.dataset.k)?rango(n,bt.dataset.k):apuntar(n,bt.dataset.k,!!bt.dataset.cambio));
   enlazarNota(n);
   $('dFest').onchange=e=>{db.fest=db.fest||{};const v=e.target.checked;if(v===FESTIVOS.has(d))delete db.fest[d];else db.fest[d]=v;guardar();aviso(v?'Marcado como festivo':'Ya no es festivo')};
-  if($('dHG'))$('dHG').onclick=()=>{const a=$('dHi').value,b=$('dHf').value;if(!a||!b){aviso('Pon la entrada y la salida');return}
-    const t=a+'-'+b;if(t===hdef(k))delete db.hdia[d];else db.hdia[d]=t;guardar();cerrar();pintarCal();aviso(`Horario ${a}–${b} · ${f1(parseH(t)[1])} h`)};
+  const leeH=()=>HT.map((_,j)=>[$('dHi'+j).value,$('dHf'+j).value]);
+  const avH=()=>{const L=leeH();if(L.some(x=>!x[0]||!x[1])){$('dHAv').innerHTML='';return}const M=[];L.forEach((x,j)=>avisoHor(x.join('-')).forEach(m=>M.push((L.length>1?(j?'Noche: ':'Mañana: '):'')+m)));
+    $('dHAv').innerHTML=M.length?`<div class="nota" style="color:var(--warn);margin:8px 2px 0">⚠️ ${M.join('<br>⚠️ ')}<br><small>OG 11/2014, art. 11. Puedes guardarlo igualmente.</small></div>`:''};
+  if(tr){HT.forEach((_,j)=>{$('dHi'+j).oninput=avH;$('dHf'+j).oninput=avH});avH()}
+  if($('dHG'))$('dHG').onclick=()=>{const L=leeH();if(L.some(x=>!x[0]||!x[1])){aviso('Pon la entrada y la salida');return}
+    const T=L.map(x=>x.join('-')),def=k==='MN'?[hdef('M'),hdef('N')]:[hdef(k)],t=T.join('|');if(T.every((x,j)=>x===def[j]))delete db.hdia[d];else db.hdia[d]=t;guardar();cerrar();pintarCal();aviso(`Horario ${T.map(x=>x.replace('-','–')).join(' y ')} · ${f1(T.reduce((a,x)=>a+parseH(x)[1],0))} h`)};
   if($('dHN'))$('dHN').onclick=()=>{delete db.hdia[d];guardar();cerrar();pintarCal();aviso('Vuelve a su horario normal')};
   if($('dQuitar'))$('dQuitar').onclick=()=>{delete db.dias[d];delete db.hdia[d];guardar();cerrar();pintarCal();aviso('Quitado')};
   $('dCerrar').onclick=cerrar;abrir(h);
 }
 function apuntar(n,k,cambio){
+  if(M8()&&db.dias[str(n)]!==k)delete db.hdia[str(n)];
   if(cambio&&k===base(n)){delete db.dias[str(n)]}else db.dias[str(n)]=k;
   guardar();cerrar();pintarCal();aviso(TXT[k]+' apuntado');
 }
@@ -1145,6 +1160,11 @@ function rangos(lista){
   return out.map(([x,y])=>x===y?corta(x):`${corta(x)}–${corta(y)}`).join(', ');
 }
 function anoServ(n){const[y,m]=ymd(n);return m>=1?y:y-1}
+/* 8 h: horas del mes (semanas de lunes a domingo, cada una al mes de su jueves) frente a 37,5 h por semana */
+function mesRef(y,m){const p=mk(y,m,1),i8=ini8(),hoy=hoyN();let a=null,b=null,r=0,h=0,hh=0,sem=0;
+  for(let w=lunes(p)-7;w<=mk(y,m+1,0)+7;w+=7){const[yy,mm]=ymd(w+3);if(yy!==y||mm!==m)continue;if(a===null)a=w;b=w+6;sem++;if(w+6>=i8)r+=37.5;
+    for(let d=w;d<w+7;d++){const x=horas(d);h+=x;if(d<=hoy)hh+=x;if(fijo8()&&dow(d)<5&&esFest(d))r-=7.5}}
+  return{a,b,r,h,hh,sem}}
 function mesesCuatri(c){const M=new Map(),i8=ini8();for(let w=c.a;w<=c.b;w+=7){const m=ymd(w+3)[1];if(!M.has(m))M.set(m,{h:0,r:0});const x_=M.get(m);if(w+6>=i8)x_.r+=37.5;for(let d=w;d<w+7;d++){x_.h+=horas(d);if(fijo8()&&dow(d)<5&&esFest(d))x_.r-=7.5}}
   return `<div class="cu" style="margin-top:4px">${[...M.entries()].map(([m,x])=>`<div class="lin" style="font-size:13px"><span>${MES[m].replace(/^./,y=>y.toUpperCase())}</span><span style="font-weight:500">${f1(x.h)} / ${f1(x.r)} h</span></div>`).join('')}</div>`}
 function bloqueCuatris(Y){
@@ -1610,7 +1630,7 @@ function ayDatos(q){
   if(/proxim|siguiente|cuando/.test(s)&&/libr|noche|dia\b|servicio/.test(s)){const want=/libr/.test(s)?['L']:/noche/.test(s)?['N']:/servicio/.test(s)?['D','N']:['D'];const L=[];for(let n=h+1;n<h+60&&L.length<4;n++)if(want.includes(etiqueta(n)))L.push(n);
     return L.length?`Próximos ${want[0]==='L'?'libres':want.length>1?'servicios':want[0]==='N'?'noches':'días'}: `+L.map(n=>`<b>${DSEM[dow(n)].slice(0,3)} ${corta(n)}</b>`).join(' · '):'No encuentro ninguno en los próximos 60 días.'}
   if(/icres|cobr|plus|nocturn|euros|dinero|nomina/.test(s)){const [y,m]=ymd(/mes que viene|siguiente/.test(s)?mk(ymd(h)[0],ymd(h)[1]+1,1):h),r=icresMes(y,m);return `ICRES de <b>${MES[m]} ${y}</b> (estimado): nocturnas ${f1(r.N)} h · festivas ${f1(r.F)} h${r.E?' · especiales '+f1(r.E)+' h':''} → índice ${r.idx} → <b>≈ ${eur(r.tot)}</b>${r.x3?' (con plus de '+eur(r.x3*acex3())+')':''} brutos.`}
-  if(/horas|cuatrimestre|llevo|exigid|computad/.test(s)&&!/baja/.test(s)){const c=cuatri(h),hech=suma(c.a,Math.min(h,c.b)),tot=suma(c.a,c.b),d=tot-c.req;return `Cuatrimestre ${c.etq}: llevas <b>${f1(hech)} h</b> de ${f1(c.req)}. Al acabar, según el cuadrante, <b>${d>0?'+':''}${f1(d)} h</b>.`}
+  if(/horas|cuatrimestre|llevo|exigid|computad/.test(s)&&!/baja/.test(s)){if(M8()&&!/cuatrimestre/.test(s)){const[y,m]=ymd(h),x=mesRef(y,m),d=x.h-x.r;return `Horas de <b>${MES[m]}</b>: llevas <b>${f1(x.hh)} h</b> de ${f1(x.r)} (37,5 h por semana). Al acabar el mes, según lo apuntado, <b>${d>0?'+':''}${f1(d)} h</b>. El cuatrimestre lo tienes en Estadísticas.`}const c=cuatri(h),hech=suma(c.a,Math.min(h,c.b)),tot=suma(c.a,c.b),d=tot-c.req;return `Cuatrimestre ${c.etq}: llevas <b>${f1(hech)} h</b> de ${f1(c.req)}. Al acabar, según el cuadrante, <b>${d>0?'+':''}${f1(d)} h</b>.`}
   if(/quedan|queda|credito|gastad|anterior|cupo/.test(s)&&/vacacion|ap|asunto|fecha|senalad|credito|cupo/.test(s)){const k=/asunto|\bap\b/.test(s)?'AP':/fecha|senalad/.test(s)?'FS':'V',Y=anoServ(h),cr=credito(Y,k),Ya=k!=='FS'?antDisp(h):null;
     const ext=Ya!=null&&quedan(Ya,k)?` Además, del <b>crédito ${Ya}</b> te quedan <b>${quedan(Ya,k)} ${M8()?'días':'servicios'}</b>, que puedes gastar hasta el ${fPl(Ya)}.`:'';
     if(M8()){const c8=cred8(Y,k),g8=gast8(Y,k);return `${TXT[k]} ${Y}–${Y+1}: gastado <b>${g8} ${g8===1?'día':'días'}</b>${c8?` · te quedan <b>${c8-g8} ${c8-g8===1?'día':'días'}</b>`:''}.`+ext}const g=usados(Y,k).length;
@@ -1737,7 +1757,7 @@ function pintarPin(){const bar=$('pinBar');if(!bar)return;TXT.O=db.puesto==='cen
   $('pinFin').onclick=()=>{pin=null;pintarCal()}}
 function pintarDia(n){const d=str(n);if(db.hasta&&n>num(db.hasta))return;
   const m=lunes(n),antes=M8()?new Set(avisos8(m-1,m+7).map(x=>x.k)):null;
-  if(pin==='X'||pin===base(n)){delete db.dias[d];delete db.hdia[d]}else{db.dias[d]=pin;if(!TRAB8.includes(pin))delete db.hdia[d]}
+  if(pin==='X'||pin===base(n)){delete db.dias[d];delete db.hdia[d]}else{if(db.dias[d]!==pin)delete db.hdia[d];db.dias[d]=pin}
   guardar();pintarCal();
   if(antes){const nv=avisos8(m-1,m+7).filter(x=>!antes.has(x.k));if(nv.length)aviso('⚠️ '+nv[0].t)}}
 $('mPin').onclick=()=>{pin=pin||pinCods()[0];pintarCal();aviso('Elige un turno y toca los días')};
