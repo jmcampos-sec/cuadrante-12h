@@ -176,7 +176,9 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
   :root,:root[data-tema]{color-scheme:light!important;--bg:#fff!important;background:#fff!important}
   html,body{background:#fff!important}
   body *{visibility:hidden}
-  #papel,#papel *{visibility:visible}
+  #papel,#papel *,#printPdf,#printPdf *{visibility:visible}
+  #printPdf{position:absolute;left:0;top:0;width:100%}
+  body.impPdf #papel{display:none}
   #papel{position:absolute;left:0;top:0;transform:none!important;width:194mm;padding:0}
   .fija,.noimp,.toast{display:none!important}
 }
@@ -306,7 +308,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.10.1',VFECHA='09/12/2026';
+const VERSION='3.11.0',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -688,7 +690,7 @@ function abrirForm(a,b){
   <div class="lbl">Firma</div><canvas class="firma" id="fFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="fBorrar">Borrar firma</button><button class="bt" id="fCerrar">Cancelar</button></div>
   <div id="fCred"></div>
-  <div style="height:8px"></div><button class="bt pri" id="fOk">Crear PDF y enviar</button>
+  <div style="height:8px"></div><button class="bt pri" id="fOk">Revisar y enviar</button>
   <p class="nota">La firma con el dedo es una imagen, no una firma con certificado. Si la unidad la pide con certificado, firma después el PDF con Autofirma o la app de la FNMT.</p>`;
   const limpia=()=>{okCred=false;$('fCred').innerHTML=''};
   const verSec=()=>{h.querySelectorAll('#fSec button').forEach(x=>x.classList.toggle('sel',x.dataset.s===sec));$('fSA').style.display=sec==='A'?'':'none';$('fSB').style.display=sec==='B'?'':'none';limpia()};
@@ -708,8 +710,9 @@ function abrirForm(a,b){
         $('fCred').scrollIntoView({behavior:'smooth',block:'center'});return}}
     $('fOk').textContent='Creando…';
     const r={id:Date.now(),tipo:'VA',sec,env:str(hoyN()),filas,ver:sec==='A'&&$('fVer').checked,doc:$('fDoc').value.trim(),firma:F.img()};
-    try{await crearPdfVac(r)}
-    catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('fOk').textContent='Crear PDF y enviar';return}
+    let res_;try{res_=await crearPdfVac(r)}
+    catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('fOk').textContent='Revisar y enviar';return}
+    if(res_!=='ok'){$('fOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);guardar();pintarCal();
     if(sec==='B'){cerrar();setTimeout(()=>aviso('Guardada. Cuando te concedan un turno, apúntalo en Ajustes → Mis solicitudes'),300);return}
     const L=faltan(r);
@@ -734,7 +737,7 @@ function abrirFormFS(a,b){
   <div class="lbl">Circunstancias o documentos (opcional)</div><input class="ftxt" id="sDoc" maxlength="120">
   <div class="lbl">Firma</div><canvas class="firma" id="sFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="sBorrar">Borrar firma</button><button class="bt" id="sCerrar">Cancelar</button></div>
-  <div style="height:8px"></div><button class="bt pri" id="sOk">Crear PDF y enviar</button>
+  <div style="height:8px"></div><button class="bt pri" id="sOk">Revisar y enviar</button>
   <p class="nota">No se apunta nada en el calendario hasta que te concedan un turno: luego, en Mis solicitudes, pulsa «Me han dado».</p>`;
   h.querySelectorAll('[data-tf]').forEach(bt=>bt.onclick=()=>{const[i,j]=bt.dataset.tf.split(':').map(Number),t=x.t[j];$('sD'+i).value=t[0];$('sA'+i).value=t[1]});
   abrir(h);const F=lienzoFirma($('sFirma'),db.firma||null);$('sBorrar').onclick=F.borrar;$('sCerrar').onclick=cerrar;
@@ -743,7 +746,8 @@ function abrirFormFS(a,b){
     if(!filas[0][0]){aviso('Pon al menos la 1.ª preferencia');return}
     $('sOk').textContent='Creando…';
     const r={id:Date.now(),tipo:'FS',sec:'B',env:str(hoyN()),filas,doc:$('sDoc').value.trim(),firma:F.img()};
-    try{await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('sOk').textContent='Crear PDF y enviar';return}
+    let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('sOk').textContent='Revisar y enviar';return}
+    if(res_!=='ok'){$('sOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();setTimeout(()=>aviso('Guardada. Cuando te concedan un turno, apúntalo en Ajustes → Mis solicitudes'),300);
   };
 }
@@ -757,7 +761,7 @@ function abrirFormAP(a,b){
   <div class="lbl">Circunstancias o documentos (opcional)</div><input class="ftxt" id="pDoc" maxlength="120">
   <div class="lbl">Firma</div><canvas class="firma" id="pFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="pBorrar">Borrar firma</button><button class="bt" id="pCerrar">Cancelar</button></div>
-  <div id="pCred"></div><div style="height:8px"></div><button class="bt pri" id="pOk">Crear PDF y enviar</button>`;
+  <div id="pCred"></div><div style="height:8px"></div><button class="bt pri" id="pOk">Revisar y enviar</button>`;
   let okAP=false;abrir(h);const F=lienzoFirma($('pFirma'),db.firma||null);$('pBorrar').onclick=F.borrar;$('pCerrar').onclick=cerrar;
   $('pOk').onclick=async()=>{
     const filas=[0,1,2].map(i=>[$('pD'+i).value,$('pA'+i).value]).filter(([x,y])=>x||y);
@@ -765,7 +769,8 @@ function abrirFormAP(a,b){
     if(!okAP){const pc=pasaCredito(filas,null,'AP');if(pc){$('pCred').innerHTML=`<div class="aviso" style="display:block;margin:10px 0 0">⚠️ Con esta solicitud usarías <b>${pc.usa} ${pc.u}</b> de AP en ${pc.Y}–${pc.Y+1} y tu crédito da para <b>${pc.max}</b> (${pc.txt}).<div class="m2" style="margin-top:8px"><button class="bt" id="pcRev">Revisar fechas</button><button class="bt" id="pcIg">Enviar igualmente</button></div></div>`;$('pcRev').onclick=()=>{$('pCred').innerHTML=''};$('pcIg').onclick=()=>{okAP=true;$('pOk').click()};return}}
     $('pOk').textContent='Creando…';
     const r={id:Date.now(),tipo:'PA',sec:'A',env:str(hoyN()),filas,doc:$('pDoc').value.trim(),firma:F.img()};
-    try{await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('pOk').textContent='Crear PDF y enviar';return}
+    let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('pOk').textContent='Revisar y enviar';return}
+    if(res_!=='ok'){$('pOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);guardar();pintarCal();
     const L=faltan(r);if(!L.length){cerrar();return}
     h.innerHTML=`<div class="asa"></div><h2>¿Apunto estos AP?</h2><p class="sub">Guardada en Mis solicitudes. En el calendario faltan ${L.length} ${L.length===1?'día':'días'}: ${L.slice(0,12).map(d=>ymd(d)[2]+'/'+(ymd(d)[1]+1)).join(' · ')}</p><div class="m2"><button class="bt" id="sNo">Ahora no</button><button class="bt pri" id="sSi">Apuntar</button></div>`;
@@ -793,7 +798,7 @@ function abrirFormDes(){
   <div id="dAv"></div>
   <div class="lbl">Firma</div><canvas class="firma" id="dFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="dBorrarF">Borrar firma</button><button class="bt" id="dCerrarF">Cancelar</button></div>
-  <div style="height:8px"></div><button class="bt pri" id="dOk">Crear PDF y enviar</button>`;
+  <div style="height:8px"></div><button class="bt pri" id="dOk">Revisar y enviar</button>`;
   const W=()=>semanasMes($('dMes').value||sig),acuN=()=>$('dd_acu').value.trim()?2:0;
   const pares=()=>{const G={};sem.forEach(d=>{(G[lunes(d)]=G[lunes(d)]||[]).push(d)});return Object.values(G).map(x=>x.sort((a,b)=>a-b))};
   const pinta=()=>{const P2=pares(),n=P2.filter(x=>x.length===2).length,max=W().length;
@@ -818,7 +823,8 @@ function abrirFormDes(){
     if(!Object.keys(items).length){aviso('Pon al menos una fecha');return}
     $('dOk').textContent='Creando…';
     const r={id:Date.now(),tipo:'DES',env:str(hoyN()),mes:$('dMes').value,items,sem:sem.map(str),das:das.map(str),filas:[],firma:F.img()};
-    try{await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF.');$('dOk').textContent='Crear PDF y enviar';return}
+    let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF.');$('dOk').textContent='Revisar y enviar';return}
+    if(res_!=='ok'){$('dOk').textContent='Revisar y enviar';return}
     db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();
   };
 }
@@ -860,7 +866,7 @@ function anularSol(r){
   <div class="lbl">Documentos que acompaña (opcional)</div><input class="ftxt" id="mDoc" maxlength="120">
   <div class="lbl">Firma</div><canvas class="firma" id="mFirma"></canvas>${db.firma?'<div class="fnota">🔒 Tu firma guardada. «Borrar firma» solo la quita de esta solicitud.</div>':''}
   <div class="m2" style="margin-top:6px"><button class="bt" id="mBorrar">Borrar firma</button><button class="bt" id="mCancel">Cancelar</button></div>
-  <div id="mCred"></div><div style="height:8px"></div><button class="bt pri" id="mOk">Crear PDF y enviar</button>`;
+  <div id="mCred"></div><div style="height:8px"></div><button class="bt pri" id="mOk">Revisar y enviar</button>`;
   const ver=()=>{h.querySelectorAll('#mSel button').forEach(x=>x.classList.toggle('sel',x.dataset.mm===modo));$('mNue').style.display=modo==='modi'?'':'none';
     $('mCal').innerHTML=Ld.length?`Al crear el PDF se quitan del calendario los <b>${Ld.length} ${Ld.length===1?'día apuntado':'días apuntados'}</b> de la solicitud anterior${modo==='modi'?' y luego te pregunto si apunto las nuevas fechas':''}.`:'';okCred=false;$('mCred').innerHTML=''};
   h.querySelectorAll('#mSel button').forEach(x=>x.onclick=()=>{modo=x.dataset.mm;ver()});
@@ -873,7 +879,8 @@ function anularSol(r){
       $('mcRev').onclick=()=>{$('mCred').innerHTML=''};$('mcIg').onclick=()=>{okCred=true;$('mCred').innerHTML='';$('mOk').click()};return}}
     $('mOk').textContent='Creando…';
     const n={id:Date.now(),tipo:r.tipo,sec:'A',mod:modo,ref:r.id,filasRef:ref,anul:'Solicitud del '+iso(r.env)+': '+txt,env:str(hoyN()),filas,ver:false,doc:$('mDoc').value.trim(),firma:F.img()};
-    try{await crearPdfVac(n)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('mOk').textContent='Crear PDF y enviar';return}
+    let res_;try{res_=await crearPdfVac(n)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('mOk').textContent='Revisar y enviar';return}
+    if(res_!=='ok'){$('mOk').textContent='Revisar y enviar';return}
     Ld.forEach(d=>{delete db.dias[str(d)]});if(modo==='anul')r.anulada=n.env;else r.modificada=n.env;
     db.solic.push(n);guardar();pintarCal();
     const L=modo==='modi'?faltan(n):[];
@@ -909,6 +916,36 @@ function pdfListo(file,nombre){
   $('pdfCerrar').onclick=fin;
   $('pdfVer').onclick=()=>verPdf(file);
 }
+/* revisar el PDF antes de enviarlo: se ve tal cual y se elige Corregir / Imprimir / Descargar / Enviar.
+   Devuelve 'ok' si se envió, descargó o imprimió (entonces se guarda la solicitud) o 'no' si se vuelve a corregir. */
+function revisarPdf(file,nombre,titulo){return new Promise(res=>{
+  let v=$('pdfVisor');if(!v){v=document.createElement('div');v.id='pdfVisor';document.body.appendChild(v)}
+  const comp=!!(navigator.canShare&&navigator.canShare({files:[file]})),u=URL.createObjectURL(file);
+  v.innerHTML=`<div style="position:fixed;inset:0;background:#2b2b2b;z-index:60;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><div style="flex:1;min-width:0"><b>Revisa la solicitud</b><div class="nota" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nombre)}</div></div><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 12px">Ampliar</button></div>
+  <div id="pvCaja" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"><p class="nota" style="color:#ddd;text-align:center">Cargando la vista previa…</p></div>
+  <div style="display:grid;grid-template-columns:repeat(${comp?4:3},minmax(0,1fr));gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)">
+   <button class="bt" id="pvCor" style="padding:6px 4px;font-size:14px">Corregir</button>
+   <button class="bt" id="pvImp" style="padding:6px 4px;font-size:14px">Imprimir</button>
+   <a class="bt${comp?'':' pri'}" id="pvDes" href="${u}" download="${esc(nombre)}" style="padding:6px 4px;font-size:14px;text-decoration:none;${comp?'color:inherit':''}">Descargar</a>
+   ${comp?'<button class="bt pri" id="pvEnv" style="padding:6px 4px;font-size:14px">Enviar</button>':''}</div></div>`;
+  let cv=null;const fin=r=>{v.innerHTML='';const pp=$('printPdf');if(pp)pp.remove();document.body.classList.remove('impPdf');setTimeout(()=>URL.revokeObjectURL(u),60000);res(r)};
+  $('pvCor').onclick=()=>fin('no');
+  $('pvDes').onclick=()=>{setTimeout(()=>{aviso('PDF descargado: '+nombre);fin('ok')},400)};
+  if(comp)$('pvEnv').onclick=async()=>{try{await navigator.share({files:[file],title:titulo||'Solicitud'});aviso('Solicitud enviada');fin('ok')}catch(e){if(e.name!=='AbortError')aviso('No se pudo compartir: usa «Descargar»')}};
+  $('pvImp').onclick=()=>{if(!cv){aviso('Espera a que cargue la vista previa');return}
+    let pp=$('printPdf');if(!pp){pp=document.createElement('div');pp.id='printPdf';document.body.appendChild(pp)}
+    pp.innerHTML=`<img src="${cv.toDataURL('image/png')}" style="width:100%;display:block">`;document.body.classList.add('impPdf');
+    const vuelta=()=>{document.body.classList.remove('impPdf');removeEventListener('afterprint',vuelta)};addEventListener('afterprint',vuelta);
+    setTimeout(()=>{try{window.print()}catch(e){aviso('Este navegador no deja imprimir desde aquí: usa «Descargar»');return}
+      setTimeout(()=>{const ok=document.getElementById('pdfVisor')&&document.getElementById('pvCor');if(ok){$('pvImp').textContent='Impreso ✓'}},300)},150)};
+  (async()=>{try{await cargarPdfJs();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pg=await pdf.getPage(1);
+    const W=Math.min(innerWidth,900)*2.5,vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/vp0.width});
+    cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.cssText='width:100%;display:block;margin:0 auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)';
+    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const caja=$('pvCaja');if(!caja)return;caja.innerHTML='';caja.appendChild(cv);let z=false;
+    $('pvZ').onclick=()=>{z=!z;cv.style.width=z?'220%':'100%';$('pvZ').textContent=z?'Reducir':'Ampliar'}}
+   catch(e){const caja=$('pvCaja');if(caja)caja.innerHTML='<p class="nota" style="color:#ddd;text-align:center">No se pudo mostrar la vista previa (la primera vez necesita internet). Puedes descargarlo y abrirlo.</p>'}})();
+})}
 /* visor de PDF dentro de la app (pdf.js de Mozilla, se descarga la primera vez que se usa) */
 function cargarPdfJs(){return window.pdfjsLib?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='pdfjs.min.js';sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='pdfjs.worker.min.js';ok()};sc.onerror=ko;document.head.appendChild(sc)})}
 async function verPdf(file){
@@ -957,8 +994,7 @@ async function crearPdfDes(o){
   tx(fd(hoyN()),318+HB.widthOfTextAtSize('Fecha solicitud:',8.5)+6,431,H,10,AZ);
   if(o.firma){const im=await doc.embedPng(o.firma);const w=130,hh=Math.min(w*im.height/im.width,55);pg.drawImage(im,{x:352,y:356,width:w,height:hh})}
   const bytes=await doc.save(),nombre=nombreSol(o,P),file=new File([bytes],nombre,{type:'application/pdf'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Solicitud de descanso'});aviso('Solicitud lista');return}catch(e){if(e.name==='AbortError')return}}
-  pdfListo(file,nombre);
+  return revisarPdf(file,nombre,'Solicitud de descanso');
 }
 async function crearPdfVac(o){
   await cargarPdfLib();const{PDFDocument,PDFName,StandardFonts,rgb}=PDFLib,P=db.perfil||{};
@@ -986,8 +1022,7 @@ async function crearPdfVac(o){
   if(o.firma){const im=await doc.embedPng(o.firma);const w=128,hh=w*im.height/im.width;pg.drawImage(im,{x:50,y:110,width:w,height:Math.min(hh,36)})}
   }
   const bytes=await doc.save(),nombre=nombreSol(o,P),file=new File([bytes],nombre,{type:'application/pdf'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:FS_?'Solicitud de permiso':'Solicitud de vacaciones'});aviso('Solicitud lista');return}catch(e){if(e.name==='AbortError')return}}
-  pdfListo(file,nombre);
+  return revisarPdf(file,nombre,FS_?'Solicitud de permiso':'Solicitud de vacaciones');
 }
 
 /* ===== Antigüedad (OG 1/2016, mod. 2024): años de servicio como para trienios (Ejército + Guardia Civil) ===== */
@@ -1420,7 +1455,7 @@ function abrirImp(){if(!db.seg.length){aviso('Primero configura tu turno');asist
 /* ===== Ayudante «?»: preguntas frecuentes del hilo + preguntas con tus datos, sin internet ===== */
 const AYUDA=[
 ['Apuntar vacaciones','vacaciones apuntar poner pedir rellenar rango varios dias','Toca el primer día → <b>Vacaciones</b> → elige <b>Desde</b> y <b>Hasta</b>. Antes de apuntar te enseña cuántos servicios son. Solo se apuntan tus días de servicio: salientes y libres no gastan. Cada servicio cuenta 12 h.'],
-['Solicitud de vacaciones (formulario)','solicitud formulario pdf firma firmar email enviar correo rellenar documento','En la ventana de vacaciones pulsa <b>«Apuntar y rellenar la solicitud»</b>. Sale el formulario oficial con tus datos (Ajustes → Formularios), las fechas y tu firma. <b>«Crear PDF y enviar»</b> abre el menú para mandarlo por email o WhatsApp. Queda guardada en <b>Mis solicitudes</b>.'],
+['Solicitud de vacaciones (formulario)','solicitud formulario pdf firma firmar email enviar correo rellenar documento','En la ventana de vacaciones pulsa <b>«Apuntar y rellenar la solicitud»</b>. Sale el formulario oficial con tus datos (Ajustes → Formularios), las fechas y tu firma. <b>«Revisar y enviar»</b> te enseña el PDF tal como queda; abajo eliges <b>Corregir</b> (vuelves sin guardar), <b>Imprimir</b>, <b>Descargar</b> o <b>Enviar</b> (email, WhatsApp…). Al enviarla, descargarla o imprimirla queda guardada en <b>Mis solicitudes</b>. Vale igual para todos los formularios.'],
 ['Turnos de verano (apartado B)','verano turnos julio agosto junio septiembre preferencia apartado b concedido','En la solicitud elige <b>B. Turnos de verano</b> (si las fechas están entre el 15/6 y el 15/9 se marca sola). Pon hasta 3 preferencias con los botones de los turnos (15/6–15/7, 16/7–15/8, 16/8–15/9). No se apunta nada hasta que te lo concedan: en Mis solicitudes pulsa <b>«Me han dado: 1.ª / 2.ª / 3.ª»</b> y se apunta ese turno. El archivo termina en _VB.'],
 ['Sin crédito suficiente','credito suficiente pasa paso mas dias de los que tengo no me quedan aviso enviar igualmente','Al crear la solicitud, si con esas fechas pasas de tu crédito de vacaciones (Ajustes → Antigüedad o Estadísticas), te avisa de cuántos servicios te faltan. Puedes <b>revisar las fechas</b> o <b>enviar igualmente</b>.'],
 ['Mis solicitudes y borde discontinuo','solicitudes registro discontinuo borde pendiente apuntada constancia','Cada solicitud se guarda (fecha, periodos) y entra en la copia de seguridad. Si no apuntas las fechas, esos días salen con <b>borde discontinuo</b>. En Ajustes → Formularios → Mis solicitudes puedes <b>Apuntar</b> o volver a sacar el <b>PDF</b>.'],
