@@ -71,6 +71,9 @@ button{cursor:pointer;border:0;background:none}
 .firma.bloq{border-style:solid;opacity:.92}.fnota{font-size:12px;color:var(--muted);margin-top:4px}
 .ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pinb[hidden]{display:none}.pinb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.pinb button{padding:7px 12px;border-radius:999px;background:var(--soft);font-size:14px;min-height:38px;font-weight:600}.pinb button.sel{outline:2px solid var(--acc)}.pinb .fin{margin-left:auto;background:var(--acc);color:var(--card)}
+.pk{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.pk>div{width:100%;max-width:520px;background:var(--card);border-radius:22px 22px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+.pk .g{gap:3px}.pk .c{min-height:44px;padding:4px 0 5px;font-size:11px}.pk .c b{font-size:13px}.pk .c.selp{outline:3px solid var(--acc);outline-offset:-2px}.pk .c:disabled{opacity:.25}
 .gt{margin:16px 4px 8px;font-size:16px;font-weight:650}
 .grp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 14px}
 .row{display:flex;width:100%;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px;text-align:left;color:var(--ink);min-height:52px}
@@ -308,7 +311,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.11.0',VFECHA='09/12/2026';
+const VERSION='3.12.0',VFECHA='09/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -918,11 +921,11 @@ function pdfListo(file,nombre){
 }
 /* revisar el PDF antes de enviarlo: se ve tal cual y se elige Corregir / Imprimir / Descargar / Enviar.
    Devuelve 'ok' si se envió, descargó o imprimió (entonces se guarda la solicitud) o 'no' si se vuelve a corregir. */
-function revisarPdf(file,nombre,titulo){return new Promise(res=>{
+function revisarPdf(file,nombre,titulo){if(!centinela){try{history.pushState({c:1},'')}catch(e){}centinela=true}return new Promise(res=>{
   let v=$('pdfVisor');if(!v){v=document.createElement('div');v.id='pdfVisor';document.body.appendChild(v)}
   const comp=!!(navigator.canShare&&navigator.canShare({files:[file]})),u=URL.createObjectURL(file);
   v.innerHTML=`<div style="position:fixed;inset:0;background:#2b2b2b;z-index:60;display:flex;flex-direction:column">
-  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><div style="flex:1;min-width:0"><b>Revisa la solicitud</b><div class="nota" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nombre)}</div></div><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 12px">Ampliar</button></div>
+  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><button class="volver" id="pvVol" style="padding:0 4px 0 0"><svg class="ic"><use href="#i-back"/></svg></button><div style="flex:1;min-width:0"><b>Revisa la solicitud</b><div class="nota" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nombre)}</div></div><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 12px">Ampliar</button></div>
   <div id="pvCaja" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"><p class="nota" style="color:#ddd;text-align:center">Cargando la vista previa…</p></div>
   <div style="display:grid;grid-template-columns:repeat(${comp?4:3},minmax(0,1fr));gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)">
    <button class="bt" id="pvCor" style="padding:6px 4px;font-size:14px">Corregir</button>
@@ -930,7 +933,7 @@ function revisarPdf(file,nombre,titulo){return new Promise(res=>{
    <a class="bt${comp?'':' pri'}" id="pvDes" href="${u}" download="${esc(nombre)}" style="padding:6px 4px;font-size:14px;text-decoration:none;${comp?'color:inherit':''}">Descargar</a>
    ${comp?'<button class="bt pri" id="pvEnv" style="padding:6px 4px;font-size:14px">Enviar</button>':''}</div></div>`;
   let cv=null;const fin=r=>{v.innerHTML='';const pp=$('printPdf');if(pp)pp.remove();document.body.classList.remove('impPdf');setTimeout(()=>URL.revokeObjectURL(u),60000);res(r)};
-  $('pvCor').onclick=()=>fin('no');
+  $('pvCor').onclick=()=>fin('no');$('pvVol').onclick=()=>fin('no');
   $('pvDes').onclick=()=>{setTimeout(()=>{aviso('PDF descargado: '+nombre);fin('ok')},400)};
   if(comp)$('pvEnv').onclick=async()=>{try{await navigator.share({files:[file],title:titulo||'Solicitud'});aviso('Solicitud enviada');fin('ok')}catch(e){if(e.name!=='AbortError')aviso('No se pudo compartir: usa «Descargar»')}};
   $('pvImp').onclick=()=>{if(!cv){aviso('Espera a que cargue la vista previa');return}
@@ -951,9 +954,9 @@ function cargarPdfJs(){return window.pdfjsLib?Promise.resolve():new Promise((ok,
 async function verPdf(file){
   let v=$('pdfVisor');if(!v){v=document.createElement('div');v.id='pdfVisor';document.body.appendChild(v)}
   v.innerHTML=`<div style="position:fixed;inset:0;background:#2b2b2b;z-index:60;display:flex;flex-direction:column">
-  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><b style="flex:1">Vista del PDF</b><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 14px">Ampliar</button><button class="bt pri" id="pvC" style="width:auto;min-height:40px;padding:4px 14px">Cerrar</button></div>
+  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><button class="volver" id="pvVol2" style="padding:0 4px 0 0"><svg class="ic"><use href="#i-back"/></svg></button><b style="flex:1">Vista del PDF</b><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 14px">Ampliar</button><button class="bt pri" id="pvC" style="width:auto;min-height:40px;padding:4px 14px">Cerrar</button></div>
   <div id="pvCaja" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"><p class="nota" style="color:#ddd;text-align:center">Cargando…</p></div></div>`;
-  $('pvC').onclick=()=>{v.innerHTML=''};
+  $('pvC').onclick=()=>{v.innerHTML=''};$('pvVol2').onclick=()=>{v.innerHTML=''};
   try{
     await cargarPdfJs();
     const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pg=await pdf.getPage(1);
@@ -1547,6 +1550,28 @@ function abrirAyu(){
   inicioL();$('ayC').onclick=cerrar;abrir(h);
 }
 
+/* selector de fechas con los turnos: sustituye al calendario del móvil en todos los campos de fecha */
+function pkPrev(inp){const L=[...document.querySelectorAll('input[type=date]')];const i=L.indexOf(inp);for(let j=i-1;j>=0;j--)if(L[j].value&&L[j].closest('.hoja,#pdfVisor')===inp.closest('.hoja,#pdfVisor'))return L[j].value;return''}
+function elegirFecha(inp){
+  const ini=inp.value||(inp.min&&num(inp.min)>hoyN()?inp.min:'')||pkPrev(inp)||str(hoyN());let[y,m]=ymd(num(ini));
+  let box=$('pkBox');if(!box){box=document.createElement('div');box.id='pkBox';document.body.appendChild(box)}
+  const pinta=()=>{const p=mk(y,m,1),u=mk(y,m+1,0),a=p-dow(p),b=u+(6-dow(u)),sel=inp.value?num(inp.value):null,mn=inp.min?num(inp.min):-1e9,hasta=db.hasta?num(db.hasta):Infinity;let h='';
+    for(let n=a;n<=b;n++){const[,mm,dd]=ymd(n),k=db.seg.length&&n<=hasta?etiqueta(n):'';h+=`<button type="button" class="c${k?' k-'+k:''}${mm!==m?' fuera':''}${n===hoyN()?' hoy':''}${n===sel?' selp':''}${esFest(n)?' fest':''}" data-pk="${n}" ${n<mn?'disabled':''}><span class="dn">${dd}</span><b>${k||'·'}</b></button>`}
+    box.innerHTML=`<div class="pk"><div><div class="mes"><button class="ib" id="pkA" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>${MES[m]} ${y}</b><button class="ib" id="pkS" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
+    <div class="g dw"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="g">${h}</div>
+    <p class="nota" style="margin:8px 2px">Los colores son tus turnos: así ves qué días trabajas.</p><div class="m2"><button class="bt" id="pkHoy">Ir a hoy</button><button class="bt" id="pkC">Cerrar</button></div></div></div>`;
+    $('pkA').onclick=()=>{if(--m<0){m=11;y--}pinta()};$('pkS').onclick=()=>{if(++m>11){m=0;y++}pinta()};
+    $('pkHoy').onclick=()=>{[y,m]=ymd(hoyN());pinta()};$('pkC').onclick=cerrarPk;
+    box.querySelector('.pk').onclick=e=>{if(e.target.classList.contains('pk'))cerrarPk()};
+    box.querySelectorAll('[data-pk]').forEach(c=>c.onclick=()=>{inp.value=str(+c.dataset.pk);inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));cerrarPk()});
+    let tx=null;const g=box.querySelector('.pk>div');g.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});g.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)(dx<0?$('pkS'):$('pkA')).click()});};
+  pinta();
+}
+const cerrarPk=()=>{const b=$('pkBox');if(b)b.innerHTML=''};
+const pkAbierto=()=>!!($('pkBox')&&$('pkBox').innerHTML);
+new MutationObserver(()=>document.querySelectorAll('input[type=date]:not([data-pk0])').forEach(i=>{i.dataset.pk0=1;i.readOnly=true})).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',e=>{const i=e.target.closest&&e.target.closest('input[type=date][data-pk0]');if(!i)return;e.preventDefault();elegirFecha(i)},true);
+
 /* tecla «atrás» del móvil: un paso atrás dentro de la app (hoja → submenú → menú → calendario) */
 let centinela=false,ignorar=false,ajSub='';
 const enCal=()=>$('vCal').classList.contains('on');
@@ -1554,12 +1579,15 @@ function sincNav(){setTimeout(()=>{const n=!!hojaAbierta||!enCal();
   if(n&&!centinela){try{history.pushState({c:1},'')}catch(e){}centinela=true}
   else if(!n&&centinela){centinela=false;ignorar=true;history.back()}},0)}
 function atras(){
+  if(pkAbierto()){cerrarPk();return}
+  if($('pdfVisor')&&$('pdfVisor').innerHTML){const b=$('pvCor')||$('pvC');if(b){b.click();return}}
+  if($('pdfBox')&&$('pdfBox').innerHTML){$('pdfBox').innerHTML='';return}
   if(hojaAbierta){if(hojaAbierta.id==='hAyu'){const v=hojaAbierta.querySelector('#ayL .volver');if(v){v.click();return}}cerrar();return}
   if($('vAju').classList.contains('on')){if(ajSub){abrirAju('');return}inicio();return}
   if(enEst()&&estSub){estSub='';pintarEst();return}
   if(!enCal())inicio();
 }
-addEventListener('popstate',()=>{if(ignorar){ignorar=false;return}centinela=false;atras();if(hojaAbierta||!enCal()){try{history.pushState({c:1},'')}catch(e){}centinela=true}});
+addEventListener('popstate',()=>{if(ignorar){ignorar=false;return}centinela=false;atras();if(hojaAbierta||!enCal()||pkAbierto()||($('pdfVisor')&&$('pdfVisor').innerHTML)){try{history.pushState({c:1},'')}catch(e){}centinela=true}});
 
 /* ===== Descanso semanal (OG 11/2014 art. 15: 48 h seguidas = dos días naturales) y descanso diario (art. 14) — solo 8 h ===== */
 var memoDS={};
