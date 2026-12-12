@@ -97,7 +97,7 @@ button{cursor:pointer;border:0;background:none}
 .k-V{background:var(--V);color:var(--Vi);border-color:transparent}.k-AP{background:var(--AP);color:var(--APi);border-color:transparent}.k-FS{background:var(--FS);color:var(--FSi);border-color:transparent}
 .k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-MN{background:linear-gradient(135deg,var(--D) 50%,var(--N) 50%);color:var(--Ni);border-color:transparent}.k-DS{background:var(--soft);color:var(--acc);border:1px solid var(--line)}.c.av{box-shadow:inset 0 0 0 2px var(--warn)}
 .k-DF{background:var(--R);color:var(--Ri);border-color:transparent}.k-DAS{background:var(--DA);color:var(--DAi);border-color:transparent}.k-DC{background:var(--DC);color:var(--DCi);border-color:transparent}.k-DND{background:var(--DN);color:var(--DNi);border:1px dashed var(--DNi)}
-.k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA{background:var(--card);color:var(--Ci);border:2px solid var(--Ci)}.k-TI{background:var(--TI);color:var(--TIi);border-color:transparent}.k-DEX{background:var(--DX);color:var(--DXi);border-color:transparent}.k-SE,.k-SEN{background:var(--SE);color:var(--SEi);border-color:transparent}.c.icm{border-bottom:3px solid #D97706}
+.k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA{background:var(--card);color:var(--Ci);border:2px solid var(--Ci)}.k-TI{background:var(--TI);color:var(--TIi);border-color:transparent}.k-DEX{background:var(--DX);color:var(--DXi);border-color:transparent}.op button.sel{outline:2px solid var(--acc);outline-offset:-2px}.k-SE,.k-SEN{background:var(--SE);color:var(--SEi);border-color:transparent}.c.icm{border-bottom:3px solid #D97706}
 .lg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);margin:10px 2px 2px}
 .lg i{font-style:normal;display:inline-block;padding:0 6px;border-radius:5px;margin-right:4px;font-weight:600}
 .lbl{font-size:13px;color:var(--muted);margin:14px 2px 6px}
@@ -313,7 +313,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.20.1',VFECHA='12/12/2026';
+const VERSION='3.20.2',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -594,7 +594,7 @@ function abrirDia(n){
   <div class="op">${op(COM)}</div>
   <div class="lbl">Servicio extraordinario (en un día libre)</div>
   ${esSE(o)?`<p class="nota" style="margin:0 2px 6px">Apuntado: <b>${(db.sehor||{})[str(n)]?db.sehor[str(n)].replace('-','–'):o==='SE'?'07:30–19:30':'19:30–07:30'}</b>. No cuenta para el cuatrimestre; se paga aparte y sus horas nocturnas o festivas suman al ICRES.</p>`:''}
-  <div class="chips" id="seDur"><button type="button" data-sd="12">12 horas</button><button type="button" data-sd="8">8 horas</button></div>
+  <div class="op" id="seDur"><button type="button" data-sd="12"><i class="k-SE">SE</i>12 horas</button><button type="button" data-sd="8"><i class="k-SE">SE</i>8 horas</button></div>
   <div id="sePan" style="margin-top:6px"></div>
   ${cajaMod(n)}
   <div class="lbl">Cambio de turno</div>
