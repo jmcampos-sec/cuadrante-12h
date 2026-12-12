@@ -73,7 +73,7 @@ button{cursor:pointer;border:0;background:none}
 .pinb[hidden]{display:none}.pinb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.pinb button{padding:7px 12px;border-radius:999px;background:var(--soft);font-size:14px;min-height:38px;font-weight:600}.pinb button.sel{outline:2px solid var(--acc)}.pinb .fin{margin-left:auto;background:var(--acc);color:var(--card)}
 .pk{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:flex-end;justify-content:center}
 .pk>div{width:100%;max-width:520px;background:var(--card);border-radius:22px 22px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
-.pk .g{gap:3px}.pk .c{min-height:44px;padding:4px 0 5px;font-size:11px}.pk .c b{font-size:13px}.pk .c.selp{outline:3px solid var(--acc);outline-offset:-2px}.pk .c:disabled{opacity:.25}
+.pk .pkT{flex:1;background:none;border:0;font:inherit;font-weight:700;font-size:17px;color:inherit;text-transform:capitalize;padding:8px;border-radius:10px}.pk .pkT:active{background:rgba(127,127,127,.15)}.pkg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.pkg.a4{grid-template-columns:repeat(5,1fr)}.pkg.a4 .pkx{min-height:44px}.pkg .pkx{min-height:52px;text-transform:capitalize}.pkg .pkx.on{outline:3px solid var(--acc);outline-offset:-2px}.pkg .pkx:disabled{opacity:.3}.pk .g{gap:3px}.pk .c{min-height:44px;padding:4px 0 5px;font-size:11px}.pk .c b{font-size:13px}.pk .c.selp{outline:3px solid var(--acc);outline-offset:-2px}.pk .c:disabled{opacity:.25}
 .gt{margin:16px 4px 8px;font-size:16px;font-weight:650}
 .grp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 14px}
 .row{display:flex;width:100%;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);font-size:16px;text-align:left;color:var(--ink);min-height:52px}
@@ -311,7 +311,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.12.0',VFECHA='09/12/2026';
+const VERSION='3.12.1',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1555,14 +1555,24 @@ function pkPrev(inp){const L=[...document.querySelectorAll('input[type=date]')];
 function elegirFecha(inp){
   const ini=inp.value||(inp.min&&num(inp.min)>hoyN()?inp.min:'')||pkPrev(inp)||str(hoyN());let[y,m]=ymd(num(ini));
   let box=$('pkBox');if(!box){box=document.createElement('div');box.id='pkBox';document.body.appendChild(box)}
-  const pinta=()=>{const p=mk(y,m,1),u=mk(y,m+1,0),a=p-dow(p),b=u+(6-dow(u)),sel=inp.value?num(inp.value):null,mn=inp.min?num(inp.min):-1e9,hasta=db.hasta?num(db.hasta):Infinity;let h='';
-    for(let n=a;n<=b;n++){const[,mm,dd]=ymd(n),k=db.seg.length&&n<=hasta?etiqueta(n):'';h+=`<button type="button" class="c${k?' k-'+k:''}${mm!==m?' fuera':''}${n===hoyN()?' hoy':''}${n===sel?' selp':''}${esFest(n)?' fest':''}" data-pk="${n}" ${n<mn?'disabled':''}><span class="dn">${dd}</span><b>${k||'·'}</b></button>`}
-    box.innerHTML=`<div class="pk"><div><div class="mes"><button class="ib" id="pkA" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><b>${MES[m]} ${y}</b><button class="ib" id="pkS" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
-    <div class="g dw"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="g">${h}</div>
-    <p class="nota" style="margin:8px 2px">Los colores son tus turnos: así ves qué días trabajas.</p><div class="m2"><button class="bt" id="pkHoy">Ir a hoy</button><button class="bt" id="pkC">Cerrar</button></div></div></div>`;
-    $('pkA').onclick=()=>{if(--m<0){m=11;y--}pinta()};$('pkS').onclick=()=>{if(++m>11){m=0;y++}pinta()};
-    $('pkHoy').onclick=()=>{[y,m]=ymd(hoyN());pinta()};$('pkC').onclick=cerrarPk;
+  let vista='d',y0=y-24;const mn=inp.min?num(inp.min):-1e9,ymn=inp.min?ymd(mn)[0]:-1e9;
+  const AR=(id,l,d)=>`<button class="ib" id="${id}" aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`;
+  const pinta=()=>{let cab,cuerpo;
+    if(vista==='d'){const p=mk(y,m,1),u=mk(y,m+1,0),a=p-dow(p),b=u+(6-dow(u)),sel=inp.value?num(inp.value):null,hasta=db.hasta?num(db.hasta):Infinity;let h='';
+      for(let n=a;n<=b;n++){const[,mm,dd]=ymd(n),k=db.seg.length&&n<=hasta?etiqueta(n):'';h+=`<button type="button" class="c${k?' k-'+k:''}${mm!==m?' fuera':''}${n===hoyN()?' hoy':''}${n===sel?' selp':''}${esFest(n)?' fest':''}" data-pk="${n}" ${n<mn?'disabled':''}><span class="dn">${dd}</span><b>${k||'·'}</b></button>`}
+      cab=`${MES[m]} ${y} ▾`;cuerpo=`<div class="g dw"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="g">${h}</div><p class="nota" style="margin:8px 2px">Toca el mes para cambiar de año. Los colores son tus turnos.</p>`}
+    else if(vista==='a'){let h='';for(let k=y0;k<y0+30;k++)h+=`<button type="button" class="bt pkx pky${k===y?' on':''}" data-py="${k}" ${k<ymn?'disabled':''}>${k}</button>`;
+      cab=`${y0} – ${y0+29}`;cuerpo=`<div class="pkg a4">${h}</div><p class="nota" style="margin:8px 2px">Elige el año.</p>`}
+    else{let h='';MES.forEach((t,k)=>{h+=`<button type="button" class="bt pkx${k===m?' on':''}" data-pm="${k}" ${mk(y,k+1,0)<mn?'disabled':''}>${t.slice(0,3)}</button>`});
+      cab=`${y}`;cuerpo=`<div class="pkg">${h}</div><p class="nota" style="margin:8px 2px">Elige el mes.</p>`}
+    box.innerHTML=`<div class="pk"><div><div class="mes">${AR('pkA','Anterior','M15 18l-6-6 6-6')}<button type="button" class="pkT" id="pkT">${cab}</button>${AR('pkS','Siguiente','M9 18l6-6-6-6')}</div>${cuerpo}<div class="m2"><button class="bt" id="pkHoy">Ir a hoy</button><button class="bt" id="pkC">Cerrar</button></div></div></div>`;
+    $('pkA').onclick=()=>{if(vista==='d'){if(--m<0){m=11;y--}}else if(vista==='a')y0-=30;else y--;pinta()};
+    $('pkS').onclick=()=>{if(vista==='d'){if(++m>11){m=0;y++}}else if(vista==='a')y0+=30;else y++;pinta()};
+    $('pkT').onclick=()=>{if(vista==='d'){vista='a';y0=y-24}else if(vista==='m'){vista='a';y0=y-24}else vista='d';pinta()};
+    $('pkHoy').onclick=()=>{[y,m]=ymd(hoyN());vista='d';pinta()};$('pkC').onclick=cerrarPk;
     box.querySelector('.pk').onclick=e=>{if(e.target.classList.contains('pk'))cerrarPk()};
+    box.querySelectorAll('[data-py]').forEach(c=>c.onclick=()=>{y=+c.dataset.py;vista='m';pinta()});
+    box.querySelectorAll('[data-pm]').forEach(c=>c.onclick=()=>{m=+c.dataset.pm;vista='d';pinta()});
     box.querySelectorAll('[data-pk]').forEach(c=>c.onclick=()=>{inp.value=str(+c.dataset.pk);inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));cerrarPk()});
     let tx=null;const g=box.querySelector('.pk>div');g.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});g.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60)(dx<0?$('pkS'):$('pkA')).click()});};
   pinta();
