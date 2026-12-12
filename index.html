@@ -58,6 +58,7 @@ button{cursor:pointer;border:0;background:none}
 .c b{display:block;font-size:15px;font-weight:650;margin-top:2px;letter-spacing:-.2px}
 .c.fuera{opacity:.38}.c.nada{opacity:.25;border-style:dashed}
 .c.corto{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.18) 6px 9px)}
+.c.k-MN.corto{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.22) 6px 9px),linear-gradient(135deg,var(--D) 50%,var(--N) 50%)}
 .c b small{display:block;font-size:10px;font-weight:600;margin-top:1px}
 .c.nt::before{content:"";position:absolute;right:0;bottom:0;width:0;height:0;border-style:solid;border-width:0 0 12px 12px;border-color:transparent transparent currentColor transparent;opacity:.6;border-bottom-right-radius:9px}
 .notabox{width:100%;min-height:70px;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
@@ -311,7 +312,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.15.2',VFECHA='12/12/2026';
+const VERSION='3.15.3',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -326,7 +327,9 @@ const PUESTOS={grupo:{t:'Grupos de 8 h',s:'mañana, tarde y noche',cod:['M','T',
  ofi:{t:'Oficina',s:'de lunes a viernes no festivos',cod:['O'],h:{O:'07:30-15:00'},fijo:1},
  cent:{t:'Centralita',s:'de lunes a viernes no festivos',cod:['O'],h:{O:'07:30-15:00'},fijo:1},
  otro:{t:'Otro puesto',s:'pones tú los horarios',cod:['M','T','N'],h:{M:'06:00-14:00',T:'14:00-22:00',N:'22:00-06:00'}}};
-const ini8=()=>M8()&&!PU().fijo&&db.desde8?num(db.desde8):-1e9;
+/* 8 h: las 37,5 h semanales se exigen desde la semana del primer día apuntado (o desde que se configuró, si es antes) */
+let memoIni=null;
+const ini8=()=>{if(!(M8()&&!PU().fijo&&db.desde8))return -1e9;if(memoIni!==null)return memoIni;let m=num(db.desde8);for(const k in db.dias){const d=num(k);if(d<m)m=d}for(const k in db.hdia){const d=num(k);if(d<m)m=d}return memoIni=lunes(m)};
 const M8=()=>db.modo==='8',PU=()=>PUESTOS[db.puesto]||PUESTOS.grupo,fijo8=()=>M8()&&!!PU().fijo;
 const hdef=k=>(db.hdef&&db.hdef[k])||PU().h[k]||'07:30-15:00';
 function parseH(t){const[a,b]=String(t).split('-'),f=x=>{const[h,m]=x.split(':').map(Number);return h+(m||0)/60},i=f(a);let e=f(b);if(e<=i)e+=24;return[i,e-i]}
@@ -368,7 +371,7 @@ const f1=x=>(Math.round(x*10)/10).toLocaleString('es-ES');
 /* datos */
 let mem=null,db;
 function cargar(){try{const t=localStorage.getItem(KEY);return t?JSON.parse(t):null}catch(e){return mem}}
-function guardar(){memoDS={};for(const k in db.cupo||{})if(!['V','AP'].includes(db.dias[k]))delete db.cupo[k];try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
+function guardar(){memoDS={};memoIni=null;for(const k in db.cupo||{})if(!['V','AP'].includes(db.dias[k]))delete db.cupo[k];try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){mem=db;aviso('No se puede guardar en este navegador. Haz copia de seguridad.')}}
 db=cargar()||{v:1,seg:[],hasta:null,tema:'auto',dias:{},cred:{},copia:null};
 db.dias=db.dias||{};db.cupo=db.cupo||{};db.hdia=db.hdia||{};db.sinDS=db.sinDS||{};db.okAv=db.okAv||{};db.horas=db.horas||{};db.notas=db.notas||{};db.cred=db.cred||{};db.seg=db.seg||[];
 
