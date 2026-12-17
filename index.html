@@ -313,7 +313,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.22.1',VFECHA='17/12/2026';
+const VERSION='3.22.2',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1852,8 +1852,14 @@ function elegirFecha(inp){
 }
 const cerrarPk=()=>{const b=$('pkBox');if(b)b.innerHTML=''};
 const pkAbierto=()=>!!($('pkBox')&&$('pkBox').innerHTML);
-new MutationObserver(()=>document.querySelectorAll('input[type=date]:not([data-pk0])').forEach(i=>{i.dataset.pk0=1;i.readOnly=true})).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>document.querySelectorAll('input[type=date]:not([data-pk0])').forEach(i=>{i.dataset.pk0=1;i.readOnly=true;i.tabIndex=-1;i.setAttribute('inputmode','none')})).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',e=>{const i=e.target.closest&&e.target.closest('input[type=date][data-pk0]');if(!i)return;e.preventDefault();elegirFecha(i)},true);
+/* iPhone (Safari) abre su propio calendario aunque el campo sea de solo lectura: se corta el toque antes de que el campo reciba el foco */
+{const fi=e=>e.target.closest&&e.target.closest('input[type=date][data-pk0]');let tY=null;
+ document.addEventListener('touchstart',e=>{tY=fi(e)?e.touches[0].clientY:null},{passive:true,capture:true});
+ document.addEventListener('touchend',e=>{const i=fi(e);if(!i||tY===null)return;const mov=Math.abs(e.changedTouches[0].clientY-tY)>10;tY=null;e.preventDefault();if(!mov)elegirFecha(i)},{passive:false,capture:true});
+ document.addEventListener('mousedown',e=>{if(fi(e))e.preventDefault()},true);
+ document.addEventListener('focusin',e=>{if(fi(e))e.target.blur()},true)}
 
 /* tecla «atrás» del móvil: un paso atrás dentro de la app (hoja → submenú → menú → calendario) */
 let centinela=false,ignorar=false,ajSub='';
