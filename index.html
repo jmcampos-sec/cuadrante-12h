@@ -316,7 +316,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.25.0',VFECHA='17/12/2026';
+const VERSION='3.25.1',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -711,7 +711,7 @@ function rango(n,k,b0){
   h.innerHTML=`<div class="asa"></div><h2 id="hdTit"><i class="k-${k}" style="font-style:normal;font-size:12px;padding:3px 8px;border-radius:7px;vertical-align:2px;margin-right:6px">${k}</i>${TXT[k]}</h2>
   <p class="sub">${M8()?(k==='B'?'La baja ocupa todos los días del periodo.':'Se apuntan todos los días del periodo; solo gastan los días hábiles (de lunes a viernes no festivos).'):(k==='B'?'La baja ocupa todos los días del periodo.':'Solo se apuntan tus días de servicio; salientes y libres no gastan.')}</p>
   <div class="fila"><label for="rDesde">Desde</label><input type="date" id="rDesde" value="${str(n)}"></div>
-  <div class="fila"><label for="rHasta">Hasta</label><input type="date" id="rHasta" value="${str(b0||n)}" min="${str(n)}"></div>
+  <div class="fila"><label for="rHasta">Hasta</label><input type="date" id="rHasta" value="${str(b0||(k==='FS'?n+2:n))}" min="${str(n)}"></div>
   ${k==='FS'&&temporadaCerca(n)?(()=>{const x=temporadaCerca(n),f=v=>v.slice(8,10)+'/'+v.slice(5,7);return `<div class="lbl">Turnos de ${x.p} ${x.ano}</div><div class="chips">${x.t.map((t,i)=>`<button type="button" data-tfs="${t[0]}|${t[1]}">${ordT(i)} ${f(t[0])}–${f(t[1])}</button>`).join('')}</div><p class="nota" style="margin:6px 2px 0">Son 3 días seguidos dentro del turno: ajusta «Desde» y «Hasta» si hace falta.</p>`})():''}
   ${k==='V'||k==='AP'?'<div id="rAnt"></div>':''}${k==='P'?`<div class="lbl">Motivo</div><select id="rMot" class="ftxt"><option value="">Elige el motivo…</option>${MOTIVOS.map(m=>`<option value="${m.id}">${esc(m.t)}</option>`).join('')}</select><label class="fila" id="rMismoL" style="font-size:14px;color:var(--muted);display:none"><input type="checkbox" id="rMismo" style="width:22px;height:22px"> Empiezo el mismo día del hecho (si no, empieza al día siguiente)</label><div class="nota" id="rMotN" style="margin:4px 2px 0"></div>`:''}<div class="sc" id="rRes" style="margin:8px 0 12px"></div>
   <div class="m2"><button class="bt" id="rAtras">Atrás</button><button class="bt pri" id="rOk">Apuntar</button></div>
@@ -752,7 +752,7 @@ function rango(n,k,b0){
       $('rMotN').innerHTML=M.d?`OG 1/2016, ${M.a}: ${M.imp?'el tiempo imprescindible (pon los días que necesites)':`hasta <b>${M.d} ${M.u==='h'?(M.d===1?'día hábil':'días hábiles'):(M.d===1?'día':'días naturales')}</b>`}${M.u==='h'?` (${M8()?'de lunes a viernes no festivos':'tus días con servicio planificado'})`:''}${M.f?'. Empieza el día siguiente al hecho, salvo que lo empieces ese mismo día':''}. Pueden pedirte justificante.`:'Pon tú las fechas.';act()};
     $('rMot').onchange=aplicaMot;$('rMismo').onchange=aplicaMot}
   const pon=r=>{if(k==='P'&&$('rMot')&&$('rMot').value){const M=MOTIVOS.find(x=>x.id===$('rMot').value);db.pmot=db.pmot||{};db.pmot[str(r.a)]={id:M.id,c:M.c,a:M.a,b:str(r.b)}}r.L.forEach(d=>{const s_=str(d);db.dias[s_]=k;if(r.Ya!=null)db.cupo[s_]=r.Ya;else delete db.cupo[s_]})};
-  $('rDesde').onchange=act;$('rHasta').onchange=act;$('rHasta').oninput=act;
+  $('rDesde').onchange=()=>{if(k==='FS'){const v=$('rDesde').value;if(v)$('rHasta').value=str(num(v)+2)}act()};$('rHasta').onchange=act;$('rHasta').oninput=act;
   h.querySelectorAll('[data-tfs]').forEach(b=>b.onclick=()=>{const[a]=b.dataset.tfs.split('|');$('rDesde').value=a;$('rHasta').value=str(num(a)+2);h.querySelectorAll('[data-tfs]').forEach(x=>x.classList.toggle('sel',x===b));act()});
   $('rAtras').onclick=()=>abrirDia(n);
   $('rOk').onclick=()=>{const r=act();if(!r)return;if(!r.L.length){aviso('No hay días de servicio en esas fechas');return}
@@ -881,7 +881,8 @@ function abrirFormFS(a,b){
   <div class="m2" style="margin-top:6px"><button class="bt" id="sBorrar">Borrar firma</button><button class="bt" id="sCerrar">Cancelar</button></div>
   <div style="height:8px"></div><button class="bt pri" id="sOk">Revisar y enviar</button>
   <p class="nota">No se apunta nada en el calendario hasta que te concedan un turno: luego, en Mis solicitudes, pulsa «Me han dado».</p>`;
-  h.querySelectorAll('[data-tf]').forEach(bt=>bt.onclick=()=>{const[i,j]=bt.dataset.tf.split(':').map(Number),t=x.t[j];$('sD'+i).value=t[0];$('sA'+i).value=t[1]});
+  h.querySelectorAll('[data-tf]').forEach(bt=>bt.onclick=()=>{const[i,j]=bt.dataset.tf.split(':').map(Number),t=x.t[j];$('sD'+i).value=t[0];$('sA'+i).value=str(num(t[0])+2);aviso('3 días desde el '+t[0].slice(8,10)+'/'+t[0].slice(5,7)+': cámbialos si quieres otros dentro del turno')});
+  [0,1,2].forEach(i=>$('sD'+i).addEventListener('change',()=>{const v=$('sD'+i).value;if(v)$('sA'+i).value=str(num(v)+2)}));
   abrir(h);const F=lienzoFirma($('sFirma'),db.firma||null);$('sBorrar').onclick=F.borrar;$('sCerrar').onclick=cerrar;
   $('sOk').onclick=async()=>{
     const filas=[0,1,2].map(i=>[$('sD'+i).value,$('sA'+i).value]);
@@ -890,7 +891,12 @@ function abrirFormFS(a,b){
     const r={id:Date.now(),tipo:'FS',sec:'B',env:str(hoyN()),fsol:$('sFSol').value,filas,doc:$('sDoc').value.trim(),firma:F.img()};
     let res_;try{res_=await crearPdfVac(r)}catch(e){aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');$('sOk').textContent='Revisar y enviar';return}
     if(res_!=='ok'){$('sOk').textContent='Revisar y enviar';return}
-    db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();setTimeout(()=>aviso('Guardada. Cuando te concedan un turno, apúntalo en Ajustes → Mis solicitudes'),300);
+    db.solic=db.solic||[];db.solic.push(r);guardar();
+    const P_=r.filas.map((f,i)=>[f,i]).filter(([f])=>f[0]),fe=v=>v.slice(8,10)+'/'+v.slice(5,7);
+    h.innerHTML=`<div class="asa"></div><h2>¿Apunto las fechas?</h2><p class="sub">Solicitud guardada en Ajustes → Formularios → <b>Mis solicitudes</b> (ahí puedes volver a sacar el PDF). Si ya sabes qué turno te dan, apúntalo; si no, hazlo cuando te lo concedan con «Me han dado».</p>
+    ${P_.map(([f,i])=>`<button class="bt pri" data-fa="${i}" style="margin-bottom:8px">Apuntar la ${i+1}.ª: ${fe(f[0])}–${fe(f[1]||f[0])}</button>`).join('')}<button class="bt" id="faNo">Ahora no</button>`;
+    h.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fa,f=r.filas[i],L=diasRango(num(f[0]),num(f[1]||f[0]),'FS');r.conc=i;L.forEach(d=>{db.dias[str(d)]='FS'});guardar();cerrar();pintarCal();aviso(`Fechas señaladas: ${L.length} ${L.length===1?'día apuntado':'días apuntados'}`)});
+    $('faNo').onclick=()=>{cerrar();aviso('Guardada en Mis solicitudes')};
   };
 }
 /* solicitud de asuntos particulares (impreso oficial «A. Permiso por asuntos particulares») */

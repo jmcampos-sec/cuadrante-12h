@@ -1,4 +1,4 @@
-const C='cuadrante-v68',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf-lib.min.js','form-vacaciones.pdf','form-fs.pdf','form-ap.pdf'];
+const C='cuadrante-v69',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','pdf-lib.min.js','form-vacaciones.pdf','form-fs.pdf','form-ap.pdf'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 /* primero la red (la página siempre se revalida con el servidor, sin la caché del navegador); sin red, la copia guardada */
