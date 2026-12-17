@@ -117,6 +117,7 @@ button{cursor:pointer;border:0;background:none}
 @media(prefers-reduced-motion:reduce){.hoja{transition:none}}
 .hoja h2{font-size:18px;margin:2px 0 2px;font-weight:650}
 .hoja .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+.xw{position:sticky;top:0;height:0;z-index:3}.xw button{position:absolute;right:-4px;top:-2px;width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .asa{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .op button,.bt{min-height:46px;border-radius:12px;padding:8px 10px;text-align:left;font-size:15px;background:var(--soft);display:flex;align-items:center;gap:8px}
@@ -316,7 +317,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.25.1',VFECHA='17/12/2026';
+const VERSION='3.25.2',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -583,7 +584,7 @@ function pintarCal(){
 
 /* hoja de un día */
 const vel=$('vel');let hojaAbierta=null;
-function abrir(h){if(hojaAbierta&&hojaAbierta!==h)hojaAbierta.classList.remove('on');hojaAbierta=h;vel.classList.add('on');h.classList.add('on');sincNav()}
+function abrir(h){if(!h.querySelector(':scope>.xw')){const x=document.createElement('div');x.className='xw';x.innerHTML='<button type="button" aria-label="Cerrar">✕</button>';x.firstChild.onclick=cerrar;h.prepend(x)}if(hojaAbierta&&hojaAbierta!==h)hojaAbierta.classList.remove('on');hojaAbierta=h;vel.classList.add('on');h.classList.add('on');sincNav()}
 function cerrar(){if($('vCal').classList.contains('on')&&hojaAbierta&&hojaAbierta.id==='hDia')pintarCal();if(hojaAbierta)hojaAbierta.classList.remove('on');vel.classList.remove('on');hojaAbierta=null;sincNav()}
 vel.onclick=cerrar;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
