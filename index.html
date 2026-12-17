@@ -276,7 +276,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 <div class="paso on" id="p0">
       <h2 style="margin:4px 0 2px;font-size:20px">¿Qué turno haces?</h2>
       <p class="nota" style="margin:0">Según lo que elijas, te salen unas opciones u otras. Se puede cambiar luego en Ajustes.</p>
-      <div class="fase"><button class="k-D" data-m="12">Turno de 12 h<small>día, noche, saliente y libres</small></button><button class="k-T" data-m="8">Turno de 8 h<small>grupos, conducciones, oficina…</small></button></div>
+      <div class="fase"><button class="k-D" data-m="12">Turno de 12 h<small>mañana, noche, saliente y libres</small></button><button class="k-T" data-m="8">Turno de 8 h<small>grupos, conducciones, oficina…</small></button></div>
       <button class="bt" id="aCopia">Tengo una copia de seguridad: restaurarla</button>
     </div>
     <div class="paso" id="p8">
@@ -289,7 +289,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
     </div>
 <div class="paso" id="p1">
       <h2 style="margin:4px 0 2px;font-size:20px" id="aTit">¿Qué te toca <span id="aDiaTxt">hoy</span>?</h2>
-      <p class="nota" style="margin:0">Ciclo de 12 h: día, noche, saliente y dos libres. El 1.º libre es el día después del saliente.</p>
+      <p class="nota" style="margin:0">Ciclo de 12 h: mañana, noche, saliente y dos libres. El 1.º libre es el día después del saliente.</p>
       <div class="fila"><label for="aDesde">Día de referencia</label><input type="date" id="aDesde"></div>
       <div class="fase" id="aFases"></div>
       <button class="bt" id="a1Atras">Atrás</button>
@@ -313,11 +313,11 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.20.4',VFECHA='12/12/2026';
+const VERSION='3.21.0',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
-const TXT={D:'Día',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos particulares',FS:'Fechas señaladas',P:'Otro permiso',B:'Baja',PA:'Patio',TI:'Tiro',DEX:'Defensa extensible'};
+const TXT={D:'Mañana',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos particulares',FS:'Fechas señaladas',P:'Otro permiso',B:'Baja',PA:'Patio',TI:'Tiro',DEX:'Defensa extensible'};
 const HOR={D:'07:30–19:30',N:'19:30–07:30'};
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
 /* ===== Turno de 8 h (régimen general, modalidad de actividad: 37,5 h/semana, cómputo mensual) ===== */
@@ -358,6 +358,8 @@ const acex3=()=>(EMPLEOS.find(e=>e[0]===(db.empleo||'gc'))||EMPLEOS[0])[2];
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DSEM=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const $=id=>document.getElementById(id);
+/* letra que se ve: el turno de día del 12 h se guarda como «D» pero se muestra «M» (mañana) */
+const LT=k=>k==='D'?'M':k;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* fechas como número de día (UTC) */
@@ -403,7 +405,7 @@ function horasNorm(n){
   const o=db.dias[str(n)],b=base(n);
   if(!o)return trab(b)?12:0;
   if(o==='D'||o==='N')return 12;
-  if(o==='L'||o==='SE'||o==='SEN')return 0;
+  if(o==='L'||o==='S'||o==='SE'||o==='SEN')return 0;
   if(COM.includes(o))return trab(b)?12:7.5;
   return trab(b)?12:0;
 }
@@ -513,9 +515,9 @@ function pintarCal(){
     const cl=['c'];
     if(db.notas[str(n)])cl.push('nt');
     if(n>hasta){cl.push('nada');h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n))}: sin generar">${d}<b>·</b></button>`;continue}
-    cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(!M8()&&o&&(o==='D'||o==='N'||o==='L'))cl.push('mod');
+    cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(!M8()&&o&&(o==='D'||o==='N'||o==='S'||o==='L'))cl.push('mod');
     const hx=M8()?(db.hdia[str(n)]&&TRAB8.includes(k)?horas8(n):undefined):db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
-    const tc=k==='MN'?tcomDe(n).filter(Boolean):[],hh=horas(n),lab=db.verHoras?(hh?f1(hh):(k==='L'||!k?'–':k)):k+(tc.length?`<small>${tc.join('+')}</small>`:typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
+    const tc=k==='MN'?tcomDe(n).filter(Boolean):[],hh=horas(n),lab=db.verHoras?(hh?f1(hh):(k==='L'||!k?'–':LT(k))):LT(k)+(tc.length?`<small>${tc.join('+')}</small>`:typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
     if(pendSol().has(n))cl.push('sol');if((db.mod||{})[str(n)])cl.push('icm');
     if(esFest(n))cl.push('fest');
     h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n)+(esFest(n)?' (festivo)':'')+': '+TXT[k]+', '+f1(hh)+' h')}"><span class="dn">${d}</span><b>${lab}</b></button>`;
@@ -526,7 +528,7 @@ function pintarCal(){
   const usados=new Set(M8()?[...PU().cod,'L']:['D','N','S','L']);
   for(let n=p;n<=u;n++)if(n<=hasta)usados.add(etiqueta(n));
   $('bHor').classList.toggle('sel',!!db.verHoras);$('bHor').setAttribute('aria-pressed',db.verHoras?'true':'false');
-  $('leyenda').innerHTML=(db.verHoras?'<span style="width:100%">Horas que cuentan cada día. Vacaciones, permisos y bajas cuentan como hechas.</span>':'')+[...usados].map(k=>`<span><i class="k-${k}">${k}</i>${TXT[k].toLowerCase()}</span>`).join('');
+  $('leyenda').innerHTML=(db.verHoras?'<span style="width:100%">Horas que cuentan cada día. Vacaciones, permisos y bajas cuentan como hechas.</span>':'')+[...usados].map(k=>`<span><i class="k-${k}">${LT(k)}</i>${TXT[k].toLowerCase()}</span>`).join('');
   /* resumen del mes */
   let sv=0,no=0,au={},hm=0;
   for(let n=p;n<=Math.min(u,hasta);n++){hm+=horas(n);const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?((e==='V'||e==='AP')&&!fijo8()?gastaDia8(n,e):AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS'||e==='DND')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1}
@@ -581,7 +583,7 @@ function abrirDia(n){
     ${cajaNota(n)}<div style="height:12px"></div><button class="bt" id="dCerrar">Cerrar</button>`;
     enlazarNota(n);$('dCerrar').onclick=cerrar;abrir(hDia);return;
   }
-  const op=(arr)=>arr.map(k=>`<button data-k="${k}"><i class="k-${k}">${k}</i>${TXT[k]}</button>`).join('');
+  const op=(arr)=>arr.map(k=>`<button data-k="${k}"><i class="k-${k}">${LT(k)}</i>${TXT[k]}</button>`).join('');
   hDia.innerHTML=`<div class="asa"></div>
   <h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
   <p class="sub">Te toca <b>${TXT[turno(n)].toLowerCase()}</b>${HOR[b]?' ('+HOR[b]+')':''}${o?' · apuntado: <b>'+TXT[o].toLowerCase()+'</b>':''}</p>
@@ -598,7 +600,7 @@ function abrirDia(n){
   <div id="sePan" style="margin-top:6px"></div>
   ${cajaMod(n)}
   <div class="lbl">Cambio de turno</div>
-  <div class="op">${['D','N','L'].map(k=>`<button data-k="${k}" data-cambio="1"><i class="k-${k}">${k}</i>${k==='L'?'Libro':'Hago '+TXT[k].toLowerCase()}</button>`).join('')}</div>
+  <div class="op">${['D','N','S','L'].map(k=>`<button data-k="${k}" data-cambio="1"><i class="k-${k}">${LT(k)}</i>${TXT[k]}</button>`).join('')}</div>
   <div class="lbl">Horas de este día</div>
   <div class="fila" style="margin-top:0"><label for="dHoras">Normal: ${f1(horasNorm(n))} h${typeof db.horas[str(n)]==='number'?' · puesto a mano: <b>'+f1(db.horas[str(n)])+' h</b>':''}</label><input type="number" id="dHoras" inputmode="decimal" min="0" max="24" step="0.5" value="${typeof db.horas[str(n)]==='number'?db.horas[str(n)]:''}" placeholder="${f1(horasNorm(n))}"></div>
   <div class="m2"><button class="bt pri" id="dHGuardar">Guardar horas</button>${typeof db.horas[str(n)]==='number'?'<button class="bt" id="dHQuitar">Horas normales</button>':'<span></span>'}</div>
@@ -710,7 +712,7 @@ function rango(n,k,b0){
     let t;
     if(!L.length)t=`<b>${per}</b><div class="nota">No tienes servicio esos días: no se apunta nada.</div>`;
     else{
-      const lista=L.slice(0,24).map(d=>`${ymd(d)[2]} ${k==='B'?'':(db.dias[str(d)]&&trab(db.dias[str(d)])?db.dias[str(d)]:base(d))}`.trim()).join(' · ')+(L.length>24?' …':'');
+      const lista=L.slice(0,24).map(d=>`${ymd(d)[2]} ${k==='B'?'':LT(db.dias[str(d)]&&trab(db.dias[str(d)])?db.dias[str(d)]:base(d))}`.trim()).join(' · ')+(L.length>24?' …':'');
       t=`<b>${per}</b>: ${k==='B'?`${L.length} ${L.length===1?'día':'días'} de baja · ${sv} ${sv===1?'servicio':'servicios'} que tocaban (${sv*12} h)`:`<b>${L.length} ${L.length===1?'servicio':'servicios'} (${L.length*12} h)</b>`}
       <div class="fechas">${lista}</div>`;
       const Y=Ya!=null?Ya:anoServ(a),cr=credito(Y,k);
@@ -1479,7 +1481,7 @@ function menuAju(sub){
   return `<div class="ajs" data-s=""><h2 class="subt">Ajustes</h2>
   <div class="gt">Mi turno</div><div class="grp">
   ${fila_('cal','Cuadrante generado',db.hasta?'hasta el '+db.hasta.split('-').reverse().join('/'):'','data-go="cuad"')}
-  ${fila_('clk','Tipo de turno',M8()?'8 h · '+PU().t.toLowerCase():'12 h · día, noche, saliente y libres','data-go="tipo"')}
+  ${fila_('clk','Tipo de turno',M8()?'8 h · '+PU().t.toLowerCase():'12 h · mañana, noche, saliente y libres','data-go="tipo"')}
   ${M8()?'':fila_('sw','He cambiado de turno','rehacer desde un día','id="ajMFase"')}
   ${fila_('med','Antigüedad y empleo',(t?t.a+' años · ':'')+emp.toLowerCase(),'data-go="antig"')}</div>
   <div class="gt">Documentos</div><div class="grp">
@@ -1493,7 +1495,7 @@ function menuAju(sub){
   <p class="nota" style="text-align:center;margin:14px 0 0">Versión ${VERSION} · ${VFECHA}</p></div>`;
 }
 function tipoAju(){
-  if(!M8())return `<p class="nota" style="margin-top:0">Haces el <b>turno de 12 h</b>: día 07:30–19:30, noche 19:30–07:30, saliente y dos libres.</p><button class="bt" id="tpCamb">Cambiar a turno de 8 h</button>`;
+  if(!M8())return `<p class="nota" style="margin-top:0">Haces el <b>turno de 12 h</b>: mañana 07:30–19:30, noche 19:30–07:30, saliente y dos libres.</p><button class="bt" id="tpCamb">Cambiar a turno de 8 h</button>`;
   return `<p class="nota" style="margin-top:0">Haces el <b>turno de 8 h</b> · ${PU().t}. Referencia: 37,5 h por semana, en cómputo mensual.</p>
   <div class="lbl">Horario normal de cada turno</div>
   ${PU().cod.map(c=>{const[i,f]=hdef(c).split('-');return `<div class="fila"><label>${TXT[c]}</label><input type="time" class="ftxt" data-hi="${c}" value="${i}" style="width:7.2em"><input type="time" class="ftxt" data-hf="${c}" value="${f}" style="width:7.2em"></div>`}).join('')}
@@ -1601,7 +1603,7 @@ function asistente(rehacer,dia){
   aRehacer=rehacer;aFase=null;
   $('aDesde').value=str(dia!=null?dia:hoyN());
   $('aHasta').value=db.hasta&&num(db.hasta)>hoyN()?db.hasta:finAnoDef();
-  $('aFases').innerHTML=[['D','Día',HOR.D],['N','Noche',HOR.N],['S','Saliente','vengo de noche'],['L1','Libre (1.º)','ayer fue saliente'],['L2','Libre (2.º)','mañana entro de día']]
+  $('aFases').innerHTML=[['D','Mañana',HOR.D],['N','Noche',HOR.N],['S','Saliente','vengo de noche'],['L1','Libre (1.º)','ayer fue saliente'],['L2','Libre (2.º)','mañana entro de día']]
     .map(([k,t,s])=>`<button class="k-${k[0]}" data-f="${k}">${t}<small>${s}</small></button>`).join('');
   $('aFases').querySelectorAll('button').forEach(b=>b.onclick=()=>{aFase={D:0,N:1,S:2,L1:3,L2:4}[b.dataset.f];paso(2)});
   $('aCopia').style.display=db.seg.length?'none':'';$('a1Atras').style.display=rehacer?'none':'';
@@ -1622,7 +1624,7 @@ $('a8Ok').onclick=()=>{if(!a8P){aviso('Elige tu puesto');return}const h=$('aHast
   limpiaCods(['D','S']);if(!M8()||!db.desde8){const p1=mk(ymd(hoyN())[0],ymd(hoyN())[1],1);db.desde8=str(p1-dow(p1))}db.modo='8';db.puesto=a8P;db.seg=[{desde:'2000-01-01',ancla:'2000-01-01'}];db.hasta=h;guardar();cerrar();arrancar();aviso(PUESTOS[a8P].fijo?'Calendario listo':'Listo: pulsa «✎ Pintar» para apuntar tus turnos')};
 function prev(){
   const d=num($('aDesde').value||str(hoyN()));
-  $('aPrev').innerHTML=[0,1,2,3,4].map(i=>{const k=CIC[(aFase+i)%5],n=d+i;return `<div class="c k-${k}">${i===0&&n===hoyN()?'hoy':corta(n)}<b>${k}</b></div>`}).join('');
+  $('aPrev').innerHTML=[0,1,2,3,4].map(i=>{const k=CIC[(aFase+i)%5],n=d+i;return `<div class="c k-${k}">${i===0&&n===hoyN()?'hoy':corta(n)}<b>${LT(k)}</b></div>`}).join('');
 }
 $('aAtras').onclick=()=>paso(1);
 $('aCopia').onclick=()=>{cerrar();abrirAju(true)};
@@ -1637,7 +1639,7 @@ $('aOk').onclick=()=>{
 };
 
 /* hoja para imprimir */
-const TIMP={SE:'SE',SEN:'SEN',DC:'DC',DND:'DND',MN:'MN',DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'D',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
+const TIMP={SE:'SE',SEN:'SEN',DC:'DC',DND:'DND',MN:'MN',DS:'DS',M:'M',T:'T',O:'O',DF:'DF',DAS:'DAS',D:'M',N:'N',S:'SN',L:'L',V:'V',AP:'AP',FS:'FS',P:'P',B:'B',PA:'PA',TI:'TI',DEX:'DEX'};
 const CIMP=k=>k==='PA'?'pC':'p'+k;
 function hoja(){
   const hoy=hoyN(),hasta=db.hasta?num(db.hasta):Infinity;
@@ -1658,7 +1660,7 @@ function hoja(){
   }
   const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
   const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja',DF:'descansos festivos',DAS:'DAS',DC:'compensatorios',DND:'compensatorios no deducibles'};
-  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF descanso festivo'],['pDAS','DAS singularizado'],['pDC','DC compensatorio'],['pDND','DND comp. no deducible'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']]:[['pD','D día 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']];
+  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF descanso festivo'],['pDAS','DAS singularizado'],['pDC','DC compensatorio'],['pDND','DND comp. no deducible'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']]:[['pD','M mañana 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']];
   const nm=MES[vMes].replace(/^./,x=>x.toUpperCase());
   $('papel').className='papel'+(db.impBN?' bn':'');$('papel').style.setProperty('--alto',Math.floor(190/((fin-ini+1)/7))+'mm');
   $('papel').innerHTML=`<h1>Mi cuadrante</h1>
@@ -1699,9 +1701,9 @@ const AYUDA=[
 ['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
 ['Patio, tiro y DEX','patio tiro dex defensa extensible porra reciclaje cometido cuenta horas','Toca el día → Patio / Tiro / Defensa extensible (DEX). En un día de servicio cuenta <b>12 h</b>; si ese día solo haces el cometido, <b>7,5 h</b>.'],
 ['Horas reales de un día','horas mano once 11 menos mas alargar cambiar horas dia rayado','Toca el día → <b>Horas de este día</b> → pon las reales (p. ej. 11) → Guardar. Sale rayado («N 11h») y se recalculan las horas. «Horas normales» lo quita.'],
-['Cambio de turno','cambio turno cambiar hago dia noche libro compañero','Toca el día → <b>Cambio de turno</b>: Hago día, Hago noche o Libro. Si dejas de hacer una noche, el saliente siguiente pasa a libre; si haces una noche que no tocaba, el día siguiente sale saliente.'],
+['Cambio de turno','cambio turno cambiar hago dia mañana noche libro libre compañero','Toca el día → <b>Cambio de turno</b>: Mañana, Noche, Saliente o Libre. Si dejas de hacer una noche, el saliente siguiente pasa a libre; si haces una noche que no tocaba, el día siguiente sale saliente.'],
 ['He cambiado de grupo','cambiado grupo fase rehacer ciclo desfasado','Ajustes → <b>«He cambiado de turno»</b> → elige desde qué día y qué te toca ese día. Lo anterior se queda como estaba.'],
-['Saliente','saliente libre noche siguiente','Solo hay saliente si el día anterior hiciste noche. Si la noche pasa a vacaciones, AP, baja o «Libro», ese día sale como libre.'],
+['Saliente','saliente libre noche siguiente','Solo hay saliente si el día anterior hiciste noche. Si la noche pasa a vacaciones, AP, baja o «Libre», ese día sale como libre.'],
 ['ICRES: qué es','icres nocturnidad festividad cobro cobrar plus puntos nomina productividad acex2','Es lo que se cobra por horas <b>nocturnas</b> (×0,25), <b>festivas</b> (×0,5) y de <b>especial significación</b> (×1,5) del mes (OG 9/2025). Los puntos se pasan a euros con la tabla del Anexo V. Sale en la pantalla principal y en Estadísticas, como estimación.'],
 ['Cuánto vale una noche','noche cuanto vale cobra sabado domingo festivo normal','Noche normal: 3 puntos. Sábado: 6. Domingo: 5,6. Festivo entre semana: 4,1. Víspera de festivo: 4,9. Entre 20 y 44 puntos al mes, cada punto vale unos <b>2,25 €</b> brutos.'],
 ['Nochebuena y Nochevieja','nochebuena nochevieja navidad fin de año plus acex3 96 especial significacion','Del 24 a las 14:00 al 26 a las 06:00 y del 31 a las 14:00 al 2 a las 06:00 son horas de <b>especial significación</b> (1,5 puntos). Si trabajas al menos 6 h entre las 22:00 y las 06:00 del 24 o del 31, cobras además el plus: <b>96 €</b> guardia, 104 € cabo, 112 € sargento a subteniente, 120 € oficiales (ponlo en Ajustes → Empleo).'],
@@ -1798,7 +1800,7 @@ function elegirFecha(inp){
   const AR=(id,l,d)=>`<button class="ib" id="${id}" aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`;
   const pinta=()=>{let cab,cuerpo;
     if(vista==='d'){const p=mk(y,m,1),u=mk(y,m+1,0),a=p-dow(p),b=u+(6-dow(u)),sel=inp.value?num(inp.value):null,hasta=db.hasta?num(db.hasta):Infinity;let h='';
-      for(let n=a;n<=b;n++){const[,mm,dd]=ymd(n),k=db.seg.length&&n<=hasta?etiqueta(n):'';h+=`<button type="button" class="c${k?' k-'+k:''}${mm!==m?' fuera':''}${n===hoyN()?' hoy':''}${n===sel?' selp':''}${esFest(n)?' fest':''}" data-pk="${n}" ${n<mn?'disabled':''}><span class="dn">${dd}</span><b>${k||'·'}</b></button>`}
+      for(let n=a;n<=b;n++){const[,mm,dd]=ymd(n),k=db.seg.length&&n<=hasta?etiqueta(n):'';h+=`<button type="button" class="c${k?' k-'+k:''}${mm!==m?' fuera':''}${n===hoyN()?' hoy':''}${n===sel?' selp':''}${esFest(n)?' fest':''}" data-pk="${n}" ${n<mn?'disabled':''}><span class="dn">${dd}</span><b>${LT(k)||'·'}</b></button>`}
       cab=`${MES[m]} ${y} ▾`;cuerpo=`<div class="g dw"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="g">${h}</div><p class="nota" style="margin:8px 2px">Toca el mes para cambiar de año. Los colores son tus turnos.</p>`}
     else if(vista==='a'){let h='';for(let k=y0;k<y0+30;k++)h+=`<button type="button" class="bt pkx pky${k===y?' on':''}" data-py="${k}" ${k<ymn?'disabled':''}>${k}</button>`;
       cab=`${y0} – ${y0+29}`;cuerpo=`<div class="pkg a4">${h}</div><p class="nota" style="margin:8px 2px">Elige el año.</p>`}
@@ -1868,7 +1870,7 @@ function pintarPin(){const bar=$('pinBar');if(!bar)return;TXT.O=db.puesto==='cen
   $('mPin').style.display=db.seg.length?'':'none';
   if(!pin){bar.hidden=true;$('mPin').textContent='✎ Pintar';return}
   bar.hidden=false;$('mPin').textContent='';
-  bar.innerHTML=pinCods().map(c=>`<button class="k-${c}${pin===c?' sel':''}" data-pc="${c}">${c}</button>`).join('')+`<button data-pc="X"${pin==='X'?' class="sel"':''}>Borrar</button><button class="fin" id="pinFin">Hecho</button>`;
+  bar.innerHTML=pinCods().map(c=>`<button class="k-${c}${pin===c?' sel':''}" data-pc="${c}">${LT(c)}</button>`).join('')+`<button data-pc="X"${pin==='X'?' class="sel"':''}>Borrar</button><button class="fin" id="pinFin">Hecho</button>`;
   bar.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{pin=b.dataset.pc;pintarPin()});
   $('pinFin').onclick=()=>{pin=null;pintarCal()}}
 function pintarDia(n){const d=str(n);if(db.hasta&&n>num(db.hasta))return;
