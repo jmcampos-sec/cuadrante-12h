@@ -313,12 +313,18 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.21.0',VFECHA='12/12/2026';
+const VERSION='3.22.0',VFECHA='12/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
 const TXT={D:'Mañana',N:'Noche',S:'Saliente',L:'Libre',V:'Vacaciones',AP:'Asuntos particulares',FS:'Fechas señaladas',P:'Otro permiso',B:'Baja',PA:'Patio',TI:'Tiro',DEX:'Defensa extensible'};
 const HOR={D:'07:30–19:30',N:'19:30–07:30'};
+/* 12 h: horario normal de mañana y noche (Ajustes → Tipo de turno, db.hdef12) y horario de un día concreto (db.h12) */
+const H12D={D:'07:30-19:30',N:'19:30-07:30'};
+const h12def=k=>((db.hdef12||{})[k])||H12D[k];
+const hor12=(n,k)=>((db.h12||{})[str(n)])||h12def(k);
+const hServ12=(n,k)=>parseH(hor12(n,k))[1];
+const horV=k=>H12D[k]?h12def(k).replace('-','–'):'';
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
 /* ===== Turno de 8 h (régimen general, modalidad de actividad: 37,5 h/semana, cómputo mensual) ===== */
 Object.assign(TXT,{MN:'Doblete mañana y noche',DS:'Descanso semanal',M:'Mañana',T:'Tarde',O:'Oficina',SE:'Servicio extraordinario',SEN:'Servicio extraordinario de noche',DF:'Descanso festivo',DC:'Compensatorio deducible',DND:'Compensatorio no deducible',DAS:'Día singularizado (DAS)'});
@@ -338,7 +344,7 @@ function parseH(t){const[a,b]=String(t).split('-'),f=x=>{const[h,m]=x.split(':')
 function horarios8(n,k){k=k||efec(n);const x=db.hdia[str(n)];if(k==='MN'){const p=x&&x.includes('|')?x.split('|'):[];return[p[0]||hdef('M'),p[1]||hdef('N')]}return TRAB8.includes(k)||k==='SE'?[x&&!x.includes('|')?x:hdef(k)]:[]}
 /* doblete: cada tramo puede ser servicio o un cometido (patio, tiro, defensa extensible). db.tcom[fecha] = [mañana, noche] */
 const tcomDe=n=>{const x=(db.tcom||{})[str(n)];return efec(n)==='MN'&&x?x:[null,null]};
-const horTxt=(n,k)=>M8()?horarios8(n,k).map((t,j)=>t.replace('-','–')+(k==='MN'&&tcomDe(n)[j]?' '+TXT[tcomDe(n)[j]].toLowerCase():'')).join(' y '):(HOR[k]||'');
+const horTxt=(n,k)=>M8()?horarios8(n,k).map((t,j)=>t.replace('-','–')+(k==='MN'&&tcomDe(n)[j]?' '+TXT[tcomDe(n)[j]].toLowerCase():'')).join(' y '):(H12D[k]?hor12(n,k).replace('-','–'):'');
 /* OG 11/2014 art. 11: duración de 5 a 8 h y horas de entrada y salida que no se nombran (salvo razones justificadas) */
 function avisoHor(t){const[i,d]=parseH(t),e=(i+d)%24,hm=x=>String(Math.floor(x)).padStart(2,'0')+':'+String(Math.round(x%1*60)).padStart(2,'0'),M=[];
   if(d<5)M.push(`dura ${f1(d)} h: menos de 5 h solo con razones justificadas`);if(d>8)M.push(`dura ${f1(d)} h: más de 8 h solo con razones justificadas`);
@@ -403,11 +409,11 @@ function horas(n){
 }
 function horasNorm(n){
   const o=db.dias[str(n)],b=base(n);
-  if(!o)return trab(b)?12:0;
-  if(o==='D'||o==='N')return 12;
+  if(!o)return trab(b)?hServ12(n,b):0;
+  if(o==='D'||o==='N')return hServ12(n,o);
   if(o==='L'||o==='S'||o==='SE'||o==='SEN')return 0;
-  if(COM.includes(o))return trab(b)?12:7.5;
-  return trab(b)?12:0;
+  if(COM.includes(o))return trab(b)?hServ12(n,b):7.5;
+  return trab(b)?hServ12(n,b):0;
 }
 function esFest(n){const k=str(n);if(db.fest&&k in db.fest)return db.fest[k];return FESTIVOS.has(k)}
 /* tramo horario del servicio de ese día (en horas absolutas), o null */
@@ -418,7 +424,7 @@ function tramos(n){
 function tramo(n){
   if(M8()){const k=efec(n);if(TRAB8.includes(k)||k==='SE'){const[i,d]=parseH(horarios8(n,k)[0]);return[n*24+i,n*24+i+d]}if(COM.includes(k))return[n*24+7.5,n*24+15];return null}
   const e=efec(n);if(e==='SE'||e==='SEN'){const x=(db.sehor||{})[str(n)];if(x){const[i,d]=parseH(x);return[n*24+i,n*24+i+d]}const i=e==='SE'?7.5:19.5;return[n*24+i,n*24+i+12]}let ini,len=horas(n);
-  if(e==='D')ini=7.5;else if(e==='N')ini=19.5;else if(COM.includes(e)&&len>0)ini=7.5;else return null;
+  if(e==='D'||e==='N')ini=parseH(hor12(n,e))[0];else if(COM.includes(e)&&len>0)ini=7.5;else return null;
   if(!(len>0))return null;return[n*24+ini,n*24+ini+len];
 }
 /* ===== OG 9/2025 ===== */
@@ -516,7 +522,7 @@ function pintarCal(){
     if(db.notas[str(n)])cl.push('nt');
     if(n>hasta){cl.push('nada');h+=`<button class="${cl.join(' ')}" data-n="${n}" aria-label="${esc(larga(n))}: sin generar">${d}<b>·</b></button>`;continue}
     cl.push('k-'+k);if(m!==vMes)cl.push('fuera');if(n===hoy)cl.push('hoy');if(!M8()&&o&&(o==='D'||o==='N'||o==='S'||o==='L'))cl.push('mod');
-    const hx=M8()?(db.hdia[str(n)]&&TRAB8.includes(k)?horas8(n):undefined):db.horas[str(n)];if(typeof hx==='number')cl.push('corto');
+    const hx=M8()?(db.hdia[str(n)]&&TRAB8.includes(k)?horas8(n):undefined):(typeof db.horas[str(n)]==='number'?db.horas[str(n)]:(db.h12||{})[str(n)]&&(k==='D'||k==='N')?horas(n):undefined);if(typeof hx==='number')cl.push('corto');
     const tc=k==='MN'?tcomDe(n).filter(Boolean):[],hh=horas(n),lab=db.verHoras?(hh?f1(hh):(k==='L'||!k?'–':LT(k))):LT(k)+(tc.length?`<small>${tc.join('+')}</small>`:typeof hx==='number'?`<small>${f1(hx)}h</small>`:'');
     if(pendSol().has(n))cl.push('sol');if((db.mod||{})[str(n)])cl.push('icm');
     if(esFest(n))cl.push('fest');
@@ -586,7 +592,7 @@ function abrirDia(n){
   const op=(arr)=>arr.map(k=>`<button data-k="${k}"><i class="k-${k}">${LT(k)}</i>${TXT[k]}</button>`).join('');
   hDia.innerHTML=`<div class="asa"></div>
   <h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
-  <p class="sub">Te toca <b>${TXT[turno(n)].toLowerCase()}</b>${HOR[b]?' ('+HOR[b]+')':''}${o?' · apuntado: <b>'+TXT[o].toLowerCase()+'</b>':''}</p>
+  <p class="sub">Te toca <b>${TXT[turno(n)].toLowerCase()}</b>${H12D[b]?' ('+hor12(n,trab(efec(n))?efec(n):b).replace('-','–')+')':''}${o?' · apuntado: <b>'+TXT[o].toLowerCase()+'</b>':''}</p>
   ${cajaNota(n)}
   <div class="fila"><label for="dFest">Festivo${FESTIVOS.has(str(n))?' (calendario de Alicante)':''}</label><input type="checkbox" id="dFest" ${esFest(n)?'checked':''} style="width:24px;height:24px"></div>
   <div class="lbl" style="margin-top:4px">Ausencias</div>
@@ -601,11 +607,14 @@ function abrirDia(n){
   ${cajaMod(n)}
   <div class="lbl">Cambio de turno</div>
   <div class="op">${['D','N','S','L'].map(k=>`<button data-k="${k}" data-cambio="1"><i class="k-${k}">${LT(k)}</i>${TXT[k]}</button>`).join('')}</div>
-  <div class="lbl">Horas de este día</div>
+  ${(efec(n)==='D'||efec(n)==='N')?(()=>{const k=efec(n),[hi,hf]=hor12(n,k).split('-');return `<div class="lbl">Horario de este día (${TXT[k].toLowerCase()})</div>
+  <div class="m2"><div><div class="nota" style="margin:0 2px 2px">Entrada</div><input type="time" class="ftxt" id="dE12" value="${hi}"></div><div><div class="nota" style="margin:0 2px 2px">Salida</div><input type="time" class="ftxt" id="dS12" value="${hf}"></div></div>
+  <div class="nota" id="dD12" style="margin:6px 2px"></div>
+  <div class="m2"><button class="bt pri" id="dG12">Guardar horario</button>${(db.h12||{})[str(n)]||typeof db.horas[str(n)]==='number'?'<button class="bt" id="dN12">Horario normal</button>':'<span></span>'}</div>`})():`<div class="lbl">Horas de este día</div>
   <div class="fila" style="margin-top:0"><label for="dHoras">Normal: ${f1(horasNorm(n))} h${typeof db.horas[str(n)]==='number'?' · puesto a mano: <b>'+f1(db.horas[str(n)])+' h</b>':''}</label><input type="number" id="dHoras" inputmode="decimal" min="0" max="24" step="0.5" value="${typeof db.horas[str(n)]==='number'?db.horas[str(n)]:''}" placeholder="${f1(horasNorm(n))}"></div>
-  <div class="m2"><button class="bt pri" id="dHGuardar">Guardar horas</button>${typeof db.horas[str(n)]==='number'?'<button class="bt" id="dHQuitar">Horas normales</button>':'<span></span>'}</div>
+  <div class="m2"><button class="bt pri" id="dHGuardar">Guardar horas</button>${typeof db.horas[str(n)]==='number'?'<button class="bt" id="dHQuitar">Horas normales</button>':'<span></span>'}</div>`}
   <div style="height:12px"></div>
-  ${(o||typeof db.horas[str(n)]==='number')?'<button class="bt" id="dQuitar">Quitar lo apuntado (volver al cuadrante)</button><div style="height:8px"></div>':''}
+  ${(o||typeof db.horas[str(n)]==='number'||(db.h12||{})[str(n)])?'<button class="bt" id="dQuitar">Quitar lo apuntado (volver al cuadrante)</button><div style="height:8px"></div>':''}
   <button class="bt" id="dCerrar">Cerrar</button>`;
   hDia.querySelectorAll('[data-k]').forEach(bt=>bt.onclick=()=>AUS.includes(bt.dataset.k)&&!bt.dataset.cambio?rango(n,bt.dataset.k):apuntar(n,bt.dataset.k,!!bt.dataset.cambio));
   enlazarNota(n);enlazarMod(n,hDia);
@@ -616,11 +625,15 @@ function abrirDia(n){
     $('seIni').oninput=lee;$('seFin2').oninput=lee;lee();$('seOk').onclick=()=>{const t=lee();if(!t){aviso('Pon la hora de inicio y la de final');return}const i=parseH(t)[0];ponSE(t,i>=18||i<4?'SEN':'SE')}})
   $('dFest').onchange=e=>{db.fest=db.fest||{};const k=str(n),v=e.target.checked;if(v===FESTIVOS.has(k))delete db.fest[k];else db.fest[k]=v;guardar();aviso(v?'Marcado como festivo':'Ya no es festivo')};
   $('dCerrar').onclick=cerrar;
-  $('dHGuardar').onclick=()=>{const v=parseFloat(String($('dHoras').value).replace(',','.'));
+  if($('dG12')){const k=efec(n),lee=()=>{const a=$('dE12').value,f=$('dS12').value;if(!a||!f){$('dD12').textContent='';return null}const t=a+'-'+f,d=parseH(t)[1];$('dD12').innerHTML=`Trabajas <b>${f1(d)} h</b>${parseH(t)[0]+d>24?' (sales al día siguiente)':''}.`;return t};
+    $('dE12').oninput=lee;$('dS12').oninput=lee;lee();
+    $('dG12').onclick=()=>{const t=lee();if(!t){aviso('Pon la entrada y la salida');return}db.h12=db.h12||{};if(t===h12def(k))delete db.h12[str(n)];else db.h12[str(n)]=t;delete db.horas[str(n)];guardar();cerrar();pintarCal();aviso(`Horario ${t.replace('-','–')} · ${f1(parseH(t)[1])} h`)};
+    if($('dN12'))$('dN12').onclick=()=>{delete (db.h12||{})[str(n)];delete db.horas[str(n)];guardar();cerrar();pintarCal();aviso('Vuelve a su horario normal')}}
+  if($('dHGuardar'))$('dHGuardar').onclick=()=>{const v=parseFloat(String($('dHoras').value).replace(',','.'));
     if(isNaN(v)||v<0||v>24){aviso('Pon entre 0 y 24 horas');$('dHoras').focus();return}
     if(v===horasNorm(n))delete db.horas[str(n)];else db.horas[str(n)]=v;guardar();cerrar();pintarCal();aviso(f1(v)+' h ese día')};
   if($('dHQuitar'))$('dHQuitar').onclick=()=>{delete db.horas[str(n)];guardar();cerrar();pintarCal();aviso('Vuelve a sus horas normales')};
-  if($('dQuitar'))$('dQuitar').onclick=()=>{delete db.dias[str(n)];delete db.horas[str(n)];guardar();cerrar();pintarCal();aviso('Vuelve a su turno del cuadrante')};
+  if($('dQuitar'))$('dQuitar').onclick=()=>{delete db.dias[str(n)];delete db.horas[str(n)];delete (db.h12||{})[str(n)];guardar();cerrar();pintarCal();aviso('Vuelve a su turno del cuadrante')};
   abrir(hDia);
 }
 function abrirDia8(n){
@@ -661,6 +674,7 @@ function abrirDia8(n){
 }
 function apuntar(n,k,cambio){
   if(M8()&&db.dias[str(n)]!==k){delete db.hdia[str(n)];delete db.tcom[str(n)]}
+  if(!M8()&&efec(n)!==k&&db.h12)delete db.h12[str(n)];
   if(cambio&&k===base(n)){delete db.dias[str(n)]}else db.dias[str(n)]=k;
   guardar();cerrar();pintarCal();aviso(TXT[k]+' apuntado');
 }
@@ -1495,7 +1509,11 @@ function menuAju(sub){
   <p class="nota" style="text-align:center;margin:14px 0 0">Versión ${VERSION} · ${VFECHA}</p></div>`;
 }
 function tipoAju(){
-  if(!M8())return `<p class="nota" style="margin-top:0">Haces el <b>turno de 12 h</b>: mañana 07:30–19:30, noche 19:30–07:30, saliente y dos libres.</p><button class="bt" id="tpCamb">Cambiar a turno de 8 h</button>`;
+  if(!M8())return `<p class="nota" style="margin-top:0">Haces el <b>turno de 12 h</b>: mañana, noche, saliente y dos libres.</p>
+  <div class="lbl">Tu horario normal</div>
+  ${['D','N'].map(c=>{const[i,f]=h12def(c).split('-');return `<div class="fila"><label>${TXT[c]}</label><input type="time" class="ftxt" data-hi12="${c}" value="${i}" style="width:7.2em"><input type="time" class="ftxt" data-hf12="${c}" value="${f}" style="width:7.2em"></div>`}).join('')}
+  <p class="nota">Si tu horario no es el de 07:30 a 19:30, cámbialo aquí y las horas y el ICRES se calculan con él. Para un día concreto, toca el día → «Horario de este día».</p>
+  <button class="bt" id="tpCamb">Cambiar a turno de 8 h</button>`;
   return `<p class="nota" style="margin-top:0">Haces el <b>turno de 8 h</b> · ${PU().t}. Referencia: 37,5 h por semana, en cómputo mensual.</p>
   <div class="lbl">Horario normal de cada turno</div>
   ${PU().cod.map(c=>{const[i,f]=hdef(c).split('-');return `<div class="fila"><label>${TXT[c]}</label><input type="time" class="ftxt" data-hi="${c}" value="${i}" style="width:7.2em"><input type="time" class="ftxt" data-hf="${c}" value="${f}" style="width:7.2em"></div>`}).join('')}
@@ -1504,6 +1522,8 @@ function tipoAju(){
 function enlazarTipo(){
   document.querySelectorAll('[data-hi],[data-hf]').forEach(x=>x.onchange=()=>{const c=x.dataset.hi||x.dataset.hf,i=document.querySelector(`[data-hi="${c}"]`).value,f=document.querySelector(`[data-hf="${c}"]`).value;if(!i||!f)return;
     db.hdef=db.hdef||{};if(i+'-'+f===PU().h[c])delete db.hdef[c];else db.hdef[c]=i+'-'+f;guardar();pintarCal();aviso(`${TXT[c]}: ${i}–${f}`)});
+  document.querySelectorAll('[data-hi12],[data-hf12]').forEach(x=>x.onchange=()=>{const c=x.dataset.hi12||x.dataset.hf12,i=document.querySelector(`[data-hi12="${c}"]`).value,f=document.querySelector(`[data-hf12="${c}"]`).value;if(!i||!f)return;
+    db.hdef12=db.hdef12||{};if(i+'-'+f===H12D[c])delete db.hdef12[c];else db.hdef12[c]=i+'-'+f;guardar();pintarCal();aviso(`${TXT[c]}: ${i}–${f} · ${f1(parseH(i+'-'+f)[1])} h`)});
   $('tpCamb').onclick=()=>asistente(false);
 }
 function abrirAju(sub){
@@ -1603,7 +1623,7 @@ function asistente(rehacer,dia){
   aRehacer=rehacer;aFase=null;
   $('aDesde').value=str(dia!=null?dia:hoyN());
   $('aHasta').value=db.hasta&&num(db.hasta)>hoyN()?db.hasta:finAnoDef();
-  $('aFases').innerHTML=[['D','Mañana',HOR.D],['N','Noche',HOR.N],['S','Saliente','vengo de noche'],['L1','Libre (1.º)','ayer fue saliente'],['L2','Libre (2.º)','mañana entro de día']]
+  $('aFases').innerHTML=[['D','Mañana',horV('D')],['N','Noche',horV('N')],['S','Saliente','vengo de noche'],['L1','Libre (1.º)','ayer fue saliente'],['L2','Libre (2.º)','mañana entro de día']]
     .map(([k,t,s])=>`<button class="k-${k[0]}" data-f="${k}">${t}<small>${s}</small></button>`).join('');
   $('aFases').querySelectorAll('button').forEach(b=>b.onclick=()=>{aFase={D:0,N:1,S:2,L1:3,L2:4}[b.dataset.f];paso(2)});
   $('aCopia').style.display=db.seg.length?'none':'';$('a1Atras').style.display=rehacer?'none':'';
@@ -1700,7 +1720,7 @@ const AYUDA=[
 ['Antigüedad: vacaciones y AP que te tocan','antiguedad trienios ejercito años servicio corresponden cuantos dias vacaciones ap tocan credito','Ajustes → <b>Antigüedad</b>: pon el tiempo en el Ejército y tu fecha de ingreso en la Guardia Civil. Cuentan como para trienios. Vacaciones: 22 días (+1 a los 15 años, +2 a los 20, +3 a los 25, +4 a los 30). AP: 6 días (+2 con el 6.º trienio y +1 por trienio desde el 8.º), +1 por cada 24 o 31 de diciembre en sábado, domingo o festivo y +1 si un festivo nacional cae en sábado. Cada día son <b>7,5 h</b> y la fracción que sobra cuenta como un servicio más.'],
 ['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
 ['Patio, tiro y DEX','patio tiro dex defensa extensible porra reciclaje cometido cuenta horas','Toca el día → Patio / Tiro / Defensa extensible (DEX). En un día de servicio cuenta <b>12 h</b>; si ese día solo haces el cometido, <b>7,5 h</b>.'],
-['Horas reales de un día','horas mano once 11 menos mas alargar cambiar horas dia rayado','Toca el día → <b>Horas de este día</b> → pon las reales (p. ej. 11) → Guardar. Sale rayado («N 11h») y se recalculan las horas. «Horas normales» lo quita.'],
+['Horas reales de un día','horas mano once 11 menos mas alargar cambiar horas dia rayado horario entrada salida distinto','En 12 h, toca un día de mañana o de noche → <b>Horario de este día</b>: pon la <b>entrada y la salida</b> y la app calcula las horas que trabajas (sale rayado con las horas). «Horario normal» lo quita. Si siempre tienes un horario distinto, ponlo en Ajustes → Tipo de turno → «Tu horario normal».'],
 ['Cambio de turno','cambio turno cambiar hago dia mañana noche libro libre compañero','Toca el día → <b>Cambio de turno</b>: Mañana, Noche, Saliente o Libre. Si dejas de hacer una noche, el saliente siguiente pasa a libre; si haces una noche que no tocaba, el día siguiente sale saliente.'],
 ['He cambiado de grupo','cambiado grupo fase rehacer ciclo desfasado','Ajustes → <b>«He cambiado de turno»</b> → elige desde qué día y qué te toca ese día. Lo anterior se queda como estaba.'],
 ['Saliente','saliente libre noche siguiente','Solo hay saliente si el día anterior hiciste noche. Si la noche pasa a vacaciones, AP, baja o «Libre», ese día sale como libre.'],
