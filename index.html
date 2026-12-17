@@ -313,7 +313,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.22.3',VFECHA='17/12/2026';
+const VERSION='3.23.0',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -337,8 +337,11 @@ const PUESTOS={grupo:{t:'Grupos de 8 h',s:'mañana, tarde y noche',cod:['M','T',
 /* 8 h: las 37,5 h semanales se exigen desde la semana del primer día apuntado (o desde que se configuró, si es antes) */
 let memoIni=null;
 const ini8=()=>{if(!(M8()&&!PU().fijo&&db.desde8))return -1e9;if(memoIni!==null)return memoIni;let m=num(db.desde8);for(const k in db.dias){const d=num(k);if(d<m)m=d}for(const k in db.hdia){const d=num(k);if(d<m)m=d}return memoIni=lunes(m)};
+const H8D={M:'06:00-14:00',T:'14:00-22:00',N:'22:00-06:00',O:'07:30-15:00'};
+/* 8 h: cualquier puesto puede apuntar mañana, tarde o noche (y oficina si es su puesto); primero los del puesto */
+const COD8=()=>[...new Set([...PU().cod,'M','T','N'])];
 const M8=()=>db.modo==='8',PU=()=>PUESTOS[db.puesto]||PUESTOS.grupo,fijo8=()=>M8()&&!!PU().fijo;
-const hdef=k=>(db.hdef&&db.hdef[k])||PU().h[k==='SE'?'M':k]||PU().h[PU().cod[0]]||'07:30-15:00';
+const hdef=k=>{k=k==='SE'?'M':k;return(db.hdef&&db.hdef[k])||PU().h[k]||H8D[k]||PU().h[PU().cod[0]]||'07:30-15:00'};
 function parseH(t){const[a,b]=String(t).split('-'),f=x=>{const[h,m]=x.split(':').map(Number);return h+(m||0)/60},i=f(a);let e=f(b);if(e<=i)e+=24;return[i,e-i]}
 /* horarios del día en 8 h: un tramo, o dos en el doblete (db.hdia guarda «M|N» con «|») */
 function horarios8(n,k){k=k||efec(n);const x=db.hdia[str(n)];if(k==='MN'){const p=x&&x.includes('|')?x.split('|'):[];return[p[0]||hdef('M'),p[1]||hdef('N')]}return TRAB8.includes(k)||k==='SE'?[x&&!x.includes('|')?x:hdef(k)]:[]}
@@ -350,7 +353,7 @@ function avisoHor(t){const[i,d]=parseH(t),e=(i+d)%24,hm=x=>String(Math.floor(x))
   if(d<5)M.push(`dura ${f1(d)} h: menos de 5 h solo con razones justificadas`);if(d>8)M.push(`dura ${f1(d)} h: más de 8 h solo con razones justificadas`);
   if((i>0&&i<6)||(i>10&&i<13)||(i>18&&i<21))M.push(`no se nombran servicios que empiecen a las ${hm(i)} (de 00 a 06, de 10 a 13 y de 18 a 21)`);
   if((e>8&&e<11)||(e>15&&e<20)||e>23||e<2)M.push(`no se nombran servicios que acaben a las ${hm(e)} (de 08 a 11, de 15 a 20 y de 23 a 02)`);return M}
-const doblete=()=>PU().cod.includes('M')&&PU().cod.includes('N');
+const doblete=()=>COD8().includes('M')&&COD8().includes('N');
 const nocheAntes=n=>{const e=efec(n-1);return e==='N'||e==='MN'};
 /* Festivos de la ciudad de Alicante (nacionales, Comunitat Valenciana y locales). Cada uno puede marcar o desmarcar días en la hoja del día. */
 const FESTIVOS=new Set([
@@ -643,7 +646,7 @@ function abrirDia8(n){
   <p class="sub">${tr?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:`<b>${TXT[k]}</b>${horas(n)?' · cuenta '+f1(horas(n))+' h':''}`}</p>
   ${cajaNota(n)}
   <div class="fila"><label for="dFest">Festivo${FESTIVOS.has(d)?' (calendario de Alicante)':''}</label><input type="checkbox" id="dFest" ${esFest(n)?'checked':''} style="width:24px;height:24px"></div>
-  <div class="lbl" style="margin-top:4px">Turno</div><div class="op">${op([...PU().cod,...(doblete()?['MN']:[]),'L'],' data-cambio="1"')}</div>
+  <div class="lbl" style="margin-top:4px">Turno</div><div class="op">${op([...COD8(),...(doblete()?['MN']:[]),'L'],' data-cambio="1"')}</div>
   ${tr?`<div class="lbl">Horario de este día</div>${HT.map((x,j)=>`${HT.length>1?`<div class="nota" style="margin:6px 2px 2px">${j?'Noche':'Mañana'}</div>`:''}<div class="m2"><input type="time" class="ftxt" id="dHi${j}" value="${x[0]}" aria-label="Entrada"><input type="time" class="ftxt" id="dHf${j}" value="${x[1]}" aria-label="Salida"></div>`).join('')}
   ${k==='MN'?`<div class="lbl">Qué haces en cada tramo</div>${['Mañana','Noche'].map((t,j)=>`<div class="nota" style="margin:6px 2px 2px">${t}</div><div class="chips">${[['','Servicio'],['PA','Patio'],['TI','Tiro'],['DEX','Defensa extensible']].map(([c,tt])=>`<button type="button" data-tc="${j}:${c}" class="${(tcomDe(n)[j]||'')===c?'sel':''}">${tt}</button>`).join('')}</div>`).join('')}`:''}
   <div id="dHAv"></div><div class="m2" style="margin-top:6px"><button class="bt pri" id="dHG">Guardar horario</button>${db.hdia[d]?'<button class="bt" id="dHN">Horario normal</button>':'<span></span>'}</div>`:''}
@@ -1528,7 +1531,7 @@ function tipoAju(){
   <button class="bt" id="tpCamb">Cambiar a turno de 8 h</button>`;
   return `<p class="nota" style="margin-top:0">Haces el <b>turno de 8 h</b> · ${PU().t}. Referencia: 37,5 h por semana, en cómputo mensual.</p>
   <div class="lbl">Horario normal de cada turno</div>
-  ${PU().cod.map(c=>{const[i,f]=hdef(c).split('-');return `<div class="fila"><label>${TXT[c]}</label><input type="time" class="ftxt" data-hi="${c}" value="${i}" style="width:7.2em"><input type="time" class="ftxt" data-hf="${c}" value="${f}" style="width:7.2em"></div>`}).join('')}
+  ${COD8().map(c=>{const[i,f]=hdef(c).split('-');return `<div class="fila"><label>${TXT[c]}</label><input type="time" class="ftxt" data-hi="${c}" value="${i}" style="width:7.2em"><input type="time" class="ftxt" data-hf="${c}" value="${f}" style="width:7.2em"></div>`}).join('')}
   <p class="nota">Para un día concreto (6 h, 16 h…) toca el día y cambia su horario.</p>
   <button class="bt" id="tpCamb">Cambiar de puesto o a turno de 12 h</button>`}
 function enlazarTipo(){
@@ -1692,7 +1695,7 @@ function hoja(){
   }
   const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
   const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja',DF:'descansos festivos',DAS:'DAS',DC:'compensatorios',DND:'compensatorios no deducibles'};
-  const ley=M8()?[...PU().cod.map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF descanso festivo'],['pDAS','DAS singularizado'],['pDC','DC compensatorio'],['pDND','DND comp. no deducible'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']]:[['pD','M mañana 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']];
+  const ley=M8()?[...COD8().map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF descanso festivo'],['pDAS','DAS singularizado'],['pDC','DC compensatorio'],['pDND','DND comp. no deducible'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']]:[['pD','M mañana 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']];
   const nm=MES[vMes].replace(/^./,x=>x.toUpperCase());
   $('papel').className='papel'+(db.impBN?' bn':'');$('papel').style.setProperty('--alto',Math.floor(190/((fin-ini+1)/7))+'mm');
   $('papel').innerHTML=`<h1>Mi cuadrante</h1>
@@ -1903,7 +1906,7 @@ function pintarAvisos8(p,u){const box=$('avis8');if(!box)return new Set();const 
 
 /* modo pincel: elegir un turno y tocar días */
 let pin=null;
-const pinCods=()=>M8()?[...PU().cod,...(doblete()?['MN']:[]),'L','DF','DAS','DC','DND','SE']:['D','N','L','SE','SEN'];
+const pinCods=()=>M8()?[...COD8(),...(doblete()?['MN']:[]),'L','DF','DAS','DC','DND','SE']:['D','N','L','SE','SEN'];
 function pintarPin(){const bar=$('pinBar');if(!bar)return;TXT.O=db.puesto==='cent'?'Centralita':'Oficina';
   $('mPin').style.display=db.seg.length?'':'none';
   if(!pin){bar.hidden=true;$('mPin').textContent='✎ Pintar';return}
