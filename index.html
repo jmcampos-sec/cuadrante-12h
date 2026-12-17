@@ -317,7 +317,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.25.3',VFECHA='17/12/2026';
+const VERSION='3.26.0',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1519,7 +1519,7 @@ function pintarAnt(){
 }
 const IC=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
 const fila_=(ic,t,sm,attr,cl)=>`<button class="row${cl?' '+cl:''}" ${attr}>${IC(ic)}<span>${t}${sm?`<small>${sm}</small>`:''}</span><svg class="ic ar"><use href="#i-arr"/></svg></button>`;
-const AJT={tipo:'Tipo de turno',apar:'Apariencia',antig:'Antigüedad y empleo',form:'Formularios y firma',imp:'Hoja impresa',cuad:'Cuadrante generado',copia:'Copia de seguridad',inst:'Instalar en el móvil',borrar:'Borrar mis datos'};
+const AJT={sug:'Sugerencias y fallos',tipo:'Tipo de turno',apar:'Apariencia',antig:'Antigüedad y empleo',form:'Formularios y firma',imp:'Hoja impresa',cuad:'Cuadrante generado',copia:'Copia de seguridad',inst:'Instalar en el móvil',borrar:'Borrar mis datos'};
 function menuAju(sub){
   if(sub)return `<button class="volver" data-go="">${IC('back')}Ajustes</button><h2 class="subt">${AJT[sub]}</h2>`;
   const t=antigEn(hoyN()),emp=(EMPLEOS.find(e=>e[0]===(db.empleo||'gc'))||EMPLEOS[0])[1],ns=(db.solic||[]).length;
@@ -1536,6 +1536,7 @@ function menuAju(sub){
   ${fila_('pal','Apariencia',{auto:'como el móvil',claro:'claro',gris:'gris',negro:'negro'}[db.tema||'auto'],'data-go="apar"')}
   ${fila_('cld','Copia de seguridad',db.copia?'última: '+db.copia.split('-').reverse().join('/'):'aún no has hecho ninguna','data-go="copia"')}
   ${fila_('phn','Instalar en el móvil','','data-go="inst"')}</div>
+  <div class="gt">Ayúdanos a mejorar</div><div class="grp">${fila_('note','Sugerencias y fallos','cuéntanos qué mejorarías o qué no funciona','data-go="sug"')}</div>
   <div class="gt">Mis datos</div><div class="grp">${fila_('trs','Borrar todos mis datos','','data-go="borrar"','peli')}</div>
   <p class="nota" style="text-align:center;margin:14px 0 6px">Versión ${VERSION} · ${VFECHA}</p><button class="bt" id="ajAct">Buscar actualización</button></div>`;
 }
@@ -1588,6 +1589,36 @@ async function buscarAct(){const b=$('ajAct');if(!navigator.onLine){aviso('Neces
     try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}
     setTimeout(()=>location.replace(location.pathname+'?act='+Date.now()),400)}
   catch(e){b.textContent='Buscar actualización';b.disabled=false;aviso('No se pudo comprobar. Prueba en unos minutos')}}
+/* buzón de sugerencias y fallos: se envía con el menú de compartir del móvil (WhatsApp, correo…), con capturas y datos técnicos. No pasa por ningún servidor. */
+let sugTipo='sug',sugImg=[];
+function infoTec(){const u=navigator.userAgent,os=/iPhone|iPad/.test(u)?'iPhone/iPad (iOS '+((u.match(/OS (\d+[_\d]*)/)||[])[1]||'?').replace(/_/g,'.')+')':/Android/.test(u)?'Android '+((u.match(/Android ([\d.]+)/)||[])[1]||'')+((u.match(/; ([^;)]+) Build/)||[])[1]?' · '+u.match(/; ([^;)]+) Build/)[1]:''):'Ordenador';
+  const nav=/SamsungBrowser/.test(u)?'Samsung Internet':/EdgA|Edg\//.test(u)?'Edge':/Firefox|FxiOS/.test(u)?'Firefox':/CriOS|Chrome/.test(u)?(/Brave/.test(u)?'Brave':'Chrome'):/Safari/.test(u)?'Safari':'otro';
+  const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'instalada':'en el navegador';
+  return `App ${VERSION} · ${M8()?'8 h · '+PU().t:'12 h'} · ${os} · ${nav} (${inst}) · pantalla ${screen.width}×${screen.height}`}
+function pintarSug(){const B=$('sugBox');if(!B)return;
+  B.innerHTML=`<div class="chips" id="sgT"><button type="button" data-sg="sug">💡 Sugerencia</button><button type="button" data-sg="fallo">⚠️ Algo falla</button></div>
+  <div class="lbl" id="sgL1">${sugTipo==='fallo'?'¿Qué ha pasado? ¿Dónde estabas (qué pantalla, qué día)?':'¿Qué mejorarías o qué has echado en falta?'}</div><textarea class="notabox" id="sgM" maxlength="1500" style="min-height:110px"></textarea>
+  <div id="sgF" style="display:${sugTipo==='fallo'?'':'none'}"><div class="lbl">¿Qué esperabas que saliera?</div><textarea class="notabox" id="sgE" maxlength="600"></textarea></div>
+  <div class="lbl">Capturas de pantalla (opcional, hasta 3)</div><div id="sgP" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  <input type="file" id="sgI" accept="image/*" multiple hidden><button class="bt" id="sgAdd" style="margin-top:6px">📎 Añadir captura</button>
+  <p class="nota">Al pulsar «Enviar» se abre el menú de compartir del móvil: elige WhatsApp, Telegram o el correo y mándaselo a quien te pasó la app. Se añaden solos estos datos para entender el problema: <i>${esc(infoTec())}</i>. No se envía nada de tu cuadrante ni tus datos personales.</p>
+  <button class="bt pri" id="sgOk">Enviar</button>`;
+  const tipo=()=>{B.querySelectorAll('[data-sg]').forEach(b=>b.classList.toggle('sel',b.dataset.sg===sugTipo));$('sgF').style.display=sugTipo==='fallo'?'':'none';$('sgL1').textContent=sugTipo==='fallo'?'¿Qué ha pasado? ¿Dónde estabas (qué pantalla, qué día)?':'¿Qué mejorarías o qué has echado en falta?'};
+  const fotos=()=>{$('sgP').innerHTML=sugImg.map((f,i)=>`<div style="position:relative"><img src="${URL.createObjectURL(f)}" style="width:76px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><button type="button" data-sq="${i}" aria-label="Quitar captura" style="position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;background:var(--bad);color:#fff;font-size:14px">✕</button></div>`).join('');
+    $('sgAdd').style.display=sugImg.length>=3?'none':'';B.querySelectorAll('[data-sq]').forEach(b=>b.onclick=()=>{sugImg.splice(+b.dataset.sq,1);fotos()})};
+  B.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{sugTipo=b.dataset.sg;tipo()});tipo();fotos();
+  $('sgAdd').onclick=()=>$('sgI').click();
+  $('sgI').onchange=e=>{const L=[...e.target.files].filter(f=>/^image\//.test(f.type));sugImg=sugImg.concat(L).slice(0,3);e.target.value='';fotos()};
+  $('sgOk').onclick=async()=>{const m=$('sgM').value.trim(),ex=$('sgE').value.trim();if(!m){aviso(sugTipo==='fallo'?'Cuenta qué ha pasado':'Escribe tu sugerencia');$('sgM').focus();return}
+    const txt=`${sugTipo==='fallo'?'⚠️ FALLO en la app Cuadrante':'💡 SUGERENCIA para la app Cuadrante'}\n\n${m}${sugTipo==='fallo'&&ex?'\n\nEsperaba: '+ex:''}\n\n— ${infoTec()}`;
+    const fin=()=>{$('sgM').value='';$('sgE').value='';sugImg=[];fotos();aviso('¡Gracias! Mensaje preparado')};
+    try{await navigator.clipboard.writeText(txt)}catch(e){}
+    const F=sugImg.map((f,i)=>new File([f],`captura-${i+1}.${(f.type.split('/')[1]||'png').replace('jpeg','jpg')}`,{type:f.type}));
+    try{if(F.length&&navigator.canShare&&navigator.canShare({files:F,text:txt})){await navigator.share({files:F,text:txt});fin();return}
+      if(navigator.share){await navigator.share({text:txt});if(F.length)aviso('Este navegador no deja enviar las capturas: adjúntalas tú en el chat');fin();return}}
+    catch(e){if(e&&e.name==='AbortError')return}
+    aviso('Texto copiado: pégalo en WhatsApp o en un correo'+(F.length?' y adjunta las capturas':''))};
+}
 function abrirAju(sub){
   sub=sub===true?'copia':(sub||'');ajSub=sub;const h=$('hAju');if(hojaAbierta)cerrar();ver('vAju');
   h.innerHTML=`${menuAju(sub)}<div class="ajs" data-s="tipo">${tipoAju()}</div><div class="ajs" data-s="apar">
@@ -1628,6 +1659,7 @@ function abrirAju(sub){
   <div id="ajRest" style="display:none;margin-top:8px"><p class="nota" style="margin:0 0 6px">Pega aquí el texto de una copia que guardaste antes y pulsa Restaurar.</p><textarea id="ajTxt" placeholder="Pega aquí tu copia"></textarea><div style="height:8px"></div><button class="bt pri" id="ajRestOk">Restaurar</button></div>
   <div id="ajVer" style="display:none;margin-top:8px"><p class="nota" style="margin:0 0 6px">No se pudo copiar solo. Mantén pulsado el texto, «Seleccionar todo» y «Copiar».</p><textarea id="ajVerTxt" readonly></textarea></div>
   <div id="ajConf"></div>
+  </div><div class="ajs" data-s="sug"><div id="sugBox"></div>
   </div><div class="ajs" data-s="inst">
   <p class="nota" style="margin-top:0"><b>iPhone</b> (Safari): botón Compartir → «Añadir a pantalla de inicio».<br><b>Android</b> (Chrome): menú ⋮ → «Añadir a pantalla de inicio» o «Instalar aplicación».</p>
   </div><div class="ajs" data-s="borrar">
@@ -1635,7 +1667,7 @@ function abrirAju(sub){
   <div id="ajBorrarZona"><button class="bt peli" id="ajBorrar">Borrar todos mis datos</button></div>
   </div><button id="ajCerrar" hidden></button>`;
   h.querySelectorAll('.ajs').forEach(x=>x.style.display=x.dataset.s===sub?'':'none');
-  if(sub==='tipo')enlazarTipo();
+  if(sub==='tipo')enlazarTipo();if(sub==='sug')pintarSug();
   h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{abrirAju(b.dataset.go);window.scrollTo(0,0)});
   if($('ajMFase'))$('ajMFase').onclick=()=>asistente(true);
   if($('ajAct'))$('ajAct').onclick=buscarAct;
@@ -1796,6 +1828,7 @@ const AYUDA=[
 ['Imprimir el mes','imprimir pdf papel hoja mes','Icono de la <b>impresora</b> arriba → vista previa → <b>Imprimir / PDF</b>. En el menú del móvil elige impresora o «Guardar como PDF».'],
 ['Copia de seguridad','copia seguridad guardar cambiar movil restaurar perder datos json','Tus datos solo están en el móvil. Ajustes → <b>Guardar archivo</b> o <b>Copiar texto</b>. En el móvil nuevo: «Tengo una copia de seguridad» o Ajustes → Restaurar.'],
 ['Ampliar el cuadrante','ampliar hasta 2032 años generar mas','Ajustes → <b>«Cuadrante generado hasta»</b> → pon la fecha (mejor un 31 de enero). Los bisiestos no desfasan.'],
+['Sugerencias y fallos','sugerencia sugerir idea mejorar mejora fallo error falla problema bug no funciona avisar informar contactar captura pantalla enviar opinion','Ajustes → <b>Sugerencias y fallos</b>. Elige <b>Sugerencia</b> o <b>Algo falla</b>, escribe qué pasa (y qué esperabas) y añade hasta 3 <b>capturas de pantalla</b>. Al pulsar <b>Enviar</b> se abre el menú de compartir: elige WhatsApp o el correo y mándalo a quien te pasó la app. Se añaden solos la versión, tu tipo de turno y el modelo de móvil y navegador. No se envía nada de tu cuadrante.'],
 ['Actualizar la app','actualizar actualizacion version nueva no sale iphone boton buscar','Ajustes → abajo del todo → <b>«Buscar actualización»</b>: si hay versión nueva, la descarga y se reinicia sola. También vale cerrar la app del todo y abrirla con internet (a veces dos veces). Tus datos no se tocan.'],
 ['Instalar','instalar icono pantalla inicio iphone android','Android (Chrome): ⋮ → Añadir a pantalla de inicio. iPhone (Safari): Compartir → Añadir a pantalla de inicio.'],
 ['Festivos y fines de semana en vacaciones (8 h)','festivo sabado domingo no cuenta computo descanso semanal lunes a viernes sexto dia pedir sabado gasta descuenta ap','En turno de 8 h (grupos, conducciones…): en <b>vacaciones</b> gasta cada día que pides, también sábado o domingo, salvo los <b>festivos</b>. Cada semana (de lunes a domingo) tiene <b>5 jornadas</b> (37,5 h) y 2 días de <b>descanso semanal</b>. Primero cuentan los días que trabajas (pintados en el calendario), los DF, DAS y DC, las fechas señaladas (7,5 h cada día, también en sábado o domingo), y también el saliente y el DND, que ocupan su jornada con 0 h; las jornadas que quedan las gastan, por orden de fecha, los días de <b>vacaciones y AP</b> que pidas; los que sobran son tu descanso semanal y no gastan. Ejemplos: AP AP V V V V V → gastan 2 AP y 3 V; de viernes a lunes habiendo trabajado de lunes a jueves → gastan viernes y lunes. En <b>AP</b> también gasta el festivo; en vacaciones, el festivo no gasta. En <b>oficina y centralita</b> solo gastan los días de lunes a viernes no festivos. En el turno de 12 h cuentan tus servicios.'],
@@ -1845,8 +1878,8 @@ const AYCAT=[
  ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Crear mis propios turnos','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES, pluses y festivos','eur',['ICRES: qué es','Exceso de jornada pagado (CREX y CREXT)','Servicios extraordinarios (SE)','ICREM: cambios en el servicio','Trabajador nocturno','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['nor','Normativa: dónde lo dice','doc',['OG 1/2016: vacaciones, permisos y licencias','OG 27/2023: personal a turnos','OG 11/2014: jornada y horario','OG 9/2025: ICRES','Escrito del crédito 2026']],
- ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
-const AYRAP=[['cal','¿Qué me toca mañana?'],['clk','¿Cómo creo mi propio turno?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
+ ['app','La app: copia, instalar y más','cld',['Sugerencias y fallos','Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
+const AYRAP=[['cal','¿Qué me toca mañana?'],['note','Enviar una sugerencia o un fallo'],['clk','¿Cómo creo mi propio turno?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
 function abrirAyu(){
   const h=$('hAyu');
   h.innerHTML=`<div class="asa"></div><h2>Ayudante</h2>
