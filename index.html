@@ -98,6 +98,9 @@ button{cursor:pointer;border:0;background:none}
 .k-M{background:var(--D);color:var(--Di);border-color:transparent}.k-T{background:var(--T);color:var(--Ti);border-color:transparent}.k-O{background:var(--S);color:var(--Si);border-color:transparent}.k-MN{background:linear-gradient(135deg,var(--D) 50%,var(--N) 50%);color:var(--Ni);border-color:transparent}.k-DS{background:var(--soft);color:var(--acc);border:1px solid var(--line)}.c.av{box-shadow:inset 0 0 0 2px var(--warn)}
 .k-DF{background:var(--R);color:var(--Ri);border-color:transparent}.k-DAS{background:var(--DA);color:var(--DAi);border-color:transparent}.k-DC{background:var(--DC);color:var(--DCi);border-color:transparent}.k-DND{background:var(--DN);color:var(--DNi);border:1px dashed var(--DNi)}
 .k-P{background:var(--P);color:var(--Pi);border-color:transparent}.k-B{background:var(--B);color:var(--Bi);border-color:transparent}.k-PA{background:var(--card);color:var(--Ci);border:2px solid var(--Ci)}.k-TI{background:var(--TI);color:var(--TIi);border-color:transparent}.k-DEX{background:var(--DX);color:var(--DXi);border-color:transparent}.op button.sel{outline:2px solid var(--acc);outline-offset:-2px}.k-SE,.k-SEN{background:var(--SE);color:var(--SEi);border-color:transparent}.c.icm{border-bottom:3px solid #D97706}
+.k-U1,.k-U2,.k-U3,.k-U4,.k-U5{border:2px dotted currentColor!important}.k-U1{background:#F9C9D4;color:#7E1631}.k-U2{background:#FFF3A3;color:#5C4A00}.k-U3{background:#C8E6F5;color:#0B4A6B}.k-U4{background:#D9D2F5;color:#3A2A85}.k-U5{background:#C9F2D9;color:#0B5D2A}
+:root[data-tema=gris] .k-U1,:root[data-tema=negro] .k-U1{background:#6E2A3D;color:#FAD3DD}:root[data-tema=gris] .k-U2,:root[data-tema=negro] .k-U2{background:#5E5317;color:#FFF3B0}:root[data-tema=gris] .k-U3,:root[data-tema=negro] .k-U3{background:#1F4E66;color:#CDEBFA}:root[data-tema=gris] .k-U4,:root[data-tema=negro] .k-U4{background:#3F3670;color:#E2DBFB}:root[data-tema=gris] .k-U5,:root[data-tema=negro] .k-U5{background:#1E5A38;color:#CFF5DD}
+.papel .pU1{background:#F9C9D4}.papel .pU2{background:#FFF3A3}.papel .pU3{background:#C8E6F5}.papel .pU4{background:#D9D2F5}.papel .pU5{background:#C9F2D9}
 .lg{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12px;color:var(--muted);margin:10px 2px 2px}
 .lg i{font-style:normal;display:inline-block;padding:0 6px;border-radius:5px;margin-right:4px;font-weight:600}
 .lbl{font-size:13px;color:var(--muted);margin:14px 2px 6px}
@@ -313,7 +316,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.23.0',VFECHA='17/12/2026';
+const VERSION='3.24.0',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -328,7 +331,12 @@ const horV=k=>H12D[k]?h12def(k).replace('-','–'):'';
 const AUS=['V','AP','FS','P','B'],COM=['PA','TI','DEX'];
 /* ===== Turno de 8 h (régimen general, modalidad de actividad: 37,5 h/semana, cómputo mensual) ===== */
 Object.assign(TXT,{MN:'Doblete mañana y noche',DS:'Descanso semanal',M:'Mañana',T:'Tarde',O:'Oficina',SE:'Servicio extraordinario',SEN:'Servicio extraordinario de noche',DF:'Descanso festivo',DC:'Compensatorio deducible',DND:'Compensatorio no deducible',DAS:'Día singularizado (DAS)'});
-const AUS8=['V','AP','FS','P','B','DF','DAS','DC','DND'],TRAB8=['M','T','N','O','MN'];
+const AUS8=['V','AP','FS','P','B','DF','DAS','DC','DND'],TRAB8=['M','T','N','O','MN','U1','U2','U3','U4','U5'];
+/* turnos propios del 8 h (Ajustes → Tipo de turno → Mis turnos): hasta 5, códigos internos U1…U5; db.mis[U] = {c: letra que se ve, n: nombre, h: horario} */
+const UCOD=['U1','U2','U3','U4','U5'],esU=k=>UCOD.includes(k),misDe=k=>((db.mis||{})[k])||null;
+const misCods=()=>UCOD.filter(k=>misDe(k));
+const RESERV=['M','T','N','O','MN','L','S','D','V','AP','FS','P','B','DF','DAS','DC','DND','SE','SEN','PA','TI','DEX','DS','SN','X'];
+function aplicaMis(){UCOD.forEach(k=>{const m=misDe(k);if(m)TXT[k]=m.n||m.c;else delete TXT[k]})}
 const PUESTOS={grupo:{t:'Grupos de 8 h',s:'mañana, tarde y noche',cod:['M','T','N'],h:{M:'06:00-14:00',T:'14:00-22:00',N:'22:00-06:00'}},
  cond:{t:'Conducciones',s:'mañana o tarde, de lunes a viernes',cod:['M','T'],h:{M:'07:30-15:00',T:'13:00-20:30'}},
  ofi:{t:'Oficina',s:'de lunes a viernes no festivos',cod:['O'],h:{O:'07:30-15:00'},fijo:1},
@@ -339,9 +347,9 @@ let memoIni=null;
 const ini8=()=>{if(!(M8()&&!PU().fijo&&db.desde8))return -1e9;if(memoIni!==null)return memoIni;let m=num(db.desde8);for(const k in db.dias){const d=num(k);if(d<m)m=d}for(const k in db.hdia){const d=num(k);if(d<m)m=d}return memoIni=lunes(m)};
 const H8D={M:'06:00-14:00',T:'14:00-22:00',N:'22:00-06:00',O:'07:30-15:00'};
 /* 8 h: cualquier puesto puede apuntar mañana, tarde o noche (y oficina si es su puesto); primero los del puesto */
-const COD8=()=>[...new Set([...PU().cod,'M','T','N'])];
+const COD8=()=>[...new Set([...PU().cod,'M','T','N',...misCods()])];
 const M8=()=>db.modo==='8',PU=()=>PUESTOS[db.puesto]||PUESTOS.grupo,fijo8=()=>M8()&&!!PU().fijo;
-const hdef=k=>{k=k==='SE'?'M':k;return(db.hdef&&db.hdef[k])||PU().h[k]||H8D[k]||PU().h[PU().cod[0]]||'07:30-15:00'};
+const hdef=k=>{k=k==='SE'?'M':k;if(esU(k))return(misDe(k)||{}).h||'07:30-15:00';return(db.hdef&&db.hdef[k])||PU().h[k]||H8D[k]||PU().h[PU().cod[0]]||'07:30-15:00'};
 function parseH(t){const[a,b]=String(t).split('-'),f=x=>{const[h,m]=x.split(':').map(Number);return h+(m||0)/60},i=f(a);let e=f(b);if(e<=i)e+=24;return[i,e-i]}
 /* horarios del día en 8 h: un tramo, o dos en el doblete (db.hdia guarda «M|N» con «|») */
 function horarios8(n,k){k=k||efec(n);const x=db.hdia[str(n)];if(k==='MN'){const p=x&&x.includes('|')?x.split('|'):[];return[p[0]||hdef('M'),p[1]||hdef('N')]}return TRAB8.includes(k)||k==='SE'?[x&&!x.includes('|')?x:hdef(k)]:[]}
@@ -368,7 +376,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const DSEM=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const $=id=>document.getElementById(id);
 /* letra que se ve: el turno de día del 12 h se guarda como «D» pero se muestra «M» (mañana) */
-const LT=k=>k==='D'?'M':k;
+const LT=k=>k==='D'?'M':esU(k)?((misDe(k)||{}).c||k):k;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* fechas como número de día (UTC) */
@@ -396,7 +404,7 @@ function base(n){
   let a=s[0];for(const x of s){if(num(x.desde)<=n)a=x}
   return CIC[(((n-num(a.ancla))%5)+5)%5];
 }
-const trab=k=>k==='D'||k==='N'||k==='M'||k==='T'||k==='O'||k==='MN';
+const trab=k=>k==='D'||k==='N'||k==='M'||k==='T'||k==='O'||k==='MN'||esU(k);
 function efec(n){return db.dias[str(n)]||base(n)}
 function horas8(n){const k=efec(n);
   if(TRAB8.includes(k))return horarios8(n,k).reduce((a,t)=>a+parseH(t)[1],0);
@@ -641,7 +649,7 @@ function abrirDia(n){
 }
 function abrirDia8(n){
   const d=str(n),k=etiqueta(n),o=db.dias[d],h=$('hDia'),tr=TRAB8.includes(k)||k==='SE',HT=tr?horarios8(n,k).map(t=>t.split('-')):[];
-  const op=(arr,ex)=>arr.map(c=>`<button data-k="${c}"${ex||''}><i class="k-${c}">${c}</i>${TXT[c]}</button>`).join('');
+  const op=(arr,ex)=>arr.map(c=>`<button data-k="${c}"${ex||''}><i class="k-${c}">${LT(c)}</i>${esc(TXT[c]||c)}</button>`).join('');
   h.innerHTML=`<div class="asa"></div><h2 id="hdTit">${esc(larga(n).replace(/^./,c=>c.toUpperCase()))}</h2>
   <p class="sub">${tr?`<b>${TXT[k]}</b> · ${horTxt(n,k)} · cuenta ${f1(horas(n))} h`:`<b>${TXT[k]}</b>${horas(n)?' · cuenta '+f1(horas(n))+' h':''}`}</p>
   ${cajaNota(n)}
@@ -1531,15 +1539,36 @@ function tipoAju(){
   <button class="bt" id="tpCamb">Cambiar a turno de 8 h</button>`;
   return `<p class="nota" style="margin-top:0">Haces el <b>turno de 8 h</b> · ${PU().t}. Referencia: 37,5 h por semana, en cómputo mensual.</p>
   <div class="lbl">Horario normal de cada turno</div>
-  ${COD8().map(c=>{const[i,f]=hdef(c).split('-');return `<div class="fila"><label>${TXT[c]}</label><input type="time" class="ftxt" data-hi="${c}" value="${i}" style="width:7.2em"><input type="time" class="ftxt" data-hf="${c}" value="${f}" style="width:7.2em"></div>`}).join('')}
+  ${COD8().filter(c=>!esU(c)).map(c=>{const[i,f]=hdef(c).split('-');return `<div class="fila"><label>${TXT[c]}</label><input type="time" class="ftxt" data-hi="${c}" value="${i}" style="width:7.2em"><input type="time" class="ftxt" data-hf="${c}" value="${f}" style="width:7.2em"></div>`}).join('')}
   <p class="nota">Para un día concreto (6 h, 16 h…) toca el día y cambia su horario.</p>
+  <div class="lbl">Mis turnos</div><p class="nota" style="margin:0 2px 6px">Crea tus propios turnos con su nombre, su letra y su horario (por ejemplo, «Tarde 2 · T2 · 15:30–23:00»). Salen en el pincel y al tocar un día, y cuentan horas e ICRES como los demás. Hasta 5.</p>
+  <div id="misBox"></div>
   <button class="bt" id="tpCamb">Cambiar de puesto o a turno de 12 h</button>`}
+function pintarMis(){const B=$('misBox');if(!B)return;const L=misCods();
+  B.innerHTML=L.map(k=>{const m=misDe(k),[i,f]=m.h.split('-');return `<div class="sc" style="margin:0 0 8px"><div style="display:flex;align-items:center;gap:8px"><i class="k-${k}" style="font-style:normal;font-weight:700;font-size:13px;padding:3px 8px;border-radius:7px">${esc(m.c)}</i><b style="flex:1">${esc(m.n)}</b><span class="nota">${i}–${f} · ${f1(parseH(m.h)[1])} h</span></div><div class="m2" style="margin-top:8px"><button class="bt" data-me="${k}">Cambiar</button><button class="bt peli" data-mb="${k}">Borrar</button></div><div id="mb${k}"></div></div>`}).join('')+
+  (L.length<5?'<button class="bt pri" id="misNuevo">+ Añadir un turno</button><div id="misForm"></div>':'<p class="nota">Ya tienes 5 turnos propios.</p>')+'<div style="height:10px"></div>';
+  const form=(k,donde)=>{const m=misDe(k)||{c:'',n:'',h:'15:30-23:00'},[i,f]=m.h.split('-');
+    $(donde).innerHTML=`<div class="sc" style="margin:8px 0"><div class="m2"><input class="ftxt" id="mfN" maxlength="24" placeholder="Nombre (Tarde 2)" value="${esc(m.n)}"><input class="ftxt" id="mfC" maxlength="3" placeholder="Letra (T2)" value="${esc(m.c)}" style="text-transform:uppercase"></div>
+    <div class="m2" style="margin-top:6px"><div><div class="nota" style="margin:0 2px 2px">Entrada</div><input type="time" class="ftxt" id="mfI" value="${i}"></div><div><div class="nota" style="margin:0 2px 2px">Salida</div><input type="time" class="ftxt" id="mfF" value="${f}"></div></div>
+    <div class="nota" id="mfD" style="margin:6px 2px"></div><div class="m2"><button class="bt" id="mfX">Cancelar</button><button class="bt pri" id="mfOk">Guardar</button></div></div>`;
+    const lee=()=>{const a=$('mfI').value,b=$('mfF').value;if(!a||!b){$('mfD').innerHTML='';return null}const t=a+'-'+b,M=avisoHor(t);$('mfD').innerHTML=`Dura <b>${f1(parseH(t)[1])} h</b>.`+(M.length?`<br><span style="color:var(--warn)">⚠️ ${M.join('<br>⚠️ ')} (OG 11/2014, art. 11). Puedes guardarlo igualmente.</span>`:'');return t};
+    $('mfI').oninput=lee;$('mfF').oninput=lee;lee();$('mfX').onclick=pintarMis;
+    $('mfOk').onclick=()=>{const n=$('mfN').value.trim(),c=$('mfC').value.trim().toUpperCase().replace(/[^A-Z0-9ÑÁÉÍÓÚ]/g,''),t=lee();
+      if(!n){aviso('Ponle un nombre');return}if(!c){aviso('Ponle una letra o dos (por ejemplo T2)');return}if(!t){aviso('Pon la entrada y la salida');return}
+      if(RESERV.includes(c)||misCods().some(x=>x!==k&&misDe(x).c===c)){aviso(`La letra ${c} ya la usa otro turno: elige otra`);return}
+      const kk=k||UCOD.find(x=>!misDe(x));db.mis=db.mis||{};db.mis[kk]={c,n,h:t};aplicaMis();guardar();pintarCal();pintarMis();aviso(`Turno «${n}» guardado`)}};
+  B.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>form(b.dataset.me,'mb'+b.dataset.me));
+  B.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>{const k=b.dataset.mb,D=Object.keys(db.dias).filter(d=>db.dias[d]===k);
+    $('mb'+k).innerHTML=`<p class="nota" style="margin:8px 2px">${D.length?`Tienes <b>${D.length} ${D.length===1?'día apuntado':'días apuntados'}</b> con este turno: se quitan del calendario.`:'No tienes días apuntados con este turno.'} ¿Borrarlo?</p><div class="m2"><button class="bt" id="mbNo">Cancelar</button><button class="bt peli" id="mbSi">Borrar</button></div>`;
+    $('mbNo').onclick=pintarMis;$('mbSi').onclick=()=>{D.forEach(d=>{delete db.dias[d];delete db.hdia[d]});delete db.mis[k];aplicaMis();guardar();pintarCal();pintarMis();aviso('Turno borrado')}});
+  if($('misNuevo'))$('misNuevo').onclick=()=>{$('misNuevo').style.display='none';form(null,'misForm')};
+}
 function enlazarTipo(){
   document.querySelectorAll('[data-hi],[data-hf]').forEach(x=>x.onchange=()=>{const c=x.dataset.hi||x.dataset.hf,i=document.querySelector(`[data-hi="${c}"]`).value,f=document.querySelector(`[data-hf="${c}"]`).value;if(!i||!f)return;
     db.hdef=db.hdef||{};if(i+'-'+f===PU().h[c])delete db.hdef[c];else db.hdef[c]=i+'-'+f;guardar();pintarCal();aviso(`${TXT[c]}: ${i}–${f}`)});
   document.querySelectorAll('[data-hi12],[data-hf12]').forEach(x=>x.onchange=()=>{const c=x.dataset.hi12||x.dataset.hf12,i=document.querySelector(`[data-hi12="${c}"]`).value,f=document.querySelector(`[data-hf12="${c}"]`).value;if(!i||!f)return;
     db.hdef12=db.hdef12||{};if(i+'-'+f===H12D[c])delete db.hdef12[c];else db.hdef12[c]=i+'-'+f;guardar();pintarCal();aviso(`${TXT[c]}: ${i}–${f} · ${f1(parseH(i+'-'+f)[1])} h`)});
-  $('tpCamb').onclick=()=>asistente(false);
+  $('tpCamb').onclick=()=>asistente(false);pintarMis();
 }
 function abrirAju(sub){
   sub=sub===true?'copia':(sub||'');ajSub=sub;const h=$('hAju');if(hojaAbierta)cerrar();ver('vAju');
@@ -1686,7 +1715,7 @@ function hoja(){
     if(!fuera&&n<=hasta){
       const k=etiqueta(n),hx=db.horas[str(n)],hh=horas(n);
       const ht=horTxt(n,k),sub=ht?ht.replace(/–/g,' - '):(TXT[k]&&!['S','L'].includes(k)?TXT[k]:'');
-      t=`<div class="t ${CIMP(k)}">${TIMP[k]||k}${typeof hx==='number'?' · '+f1(hx)+' h':''}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+      t=`<div class="t ${CIMP(k)}">${TIMP[k]||esc(LT(k))}${typeof hx==='number'?' · '+f1(hx)+' h':''}${sub?`<small>${esc(sub)}</small>`:''}</div>`;
       hm+=hh;const e=efec(n);if(trab(e)){sv++;if(e==='N')no++}else if(M8()?((e==='V'||e==='AP')&&!fijo8()?gastaDia8(n,e):AUS8.includes(e)&&(dow(n)<5||e==='B'||e==='FS'||e==='DND')):(AUS.includes(e)&&(e==='B'||trab(base(n)))))au[e]=(au[e]||0)+1;
     }
     const nt=!fuera&&db.notas[str(n)]?`<div class="ntx">${esc(db.notas[str(n)])}</div>`:'';
@@ -1695,7 +1724,7 @@ function hoja(){
   }
   const c=cuatri(hoy>=p&&hoy<=u?hoy:mk(vAno,vMes,15)),tot=suma(c.a,c.b),dif=tot-c.req;
   const DE={V:'vacaciones',AP:'AP',FS:'fechas señaladas',P:'permisos',B:'días de baja',DF:'descansos festivos',DAS:'DAS',DC:'compensatorios',DND:'compensatorios no deducibles'};
-  const ley=M8()?[...COD8().map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF descanso festivo'],['pDAS','DAS singularizado'],['pDC','DC compensatorio'],['pDND','DND comp. no deducible'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']]:[['pD','M mañana 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']];
+  const ley=M8()?[...COD8().map(c=>['p'+c,c+' '+TXT[c].toLowerCase()+' '+hdef(c).replace('-',' - ')]),...(doblete()?[['pMN','MN doblete']]:[]),...misCods().map(k=>['p'+k,LT(k)+' '+TXT[k].toLowerCase()+' '+misDe(k).h.replace('-',' - ')]),['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pDF','DF descanso festivo'],['pDAS','DAS singularizado'],['pDC','DC compensatorio'],['pDND','DND comp. no deducible'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']]:[['pD','M mañana 07:30 - 19:30'],['pN','N noche 19:30 - 07:30'],['pS','SN saliente'],['pL','L libre'],['pV','V vacaciones'],['pAP','AP asuntos part.'],['pFS','FS fechas señaladas'],['pP','P permiso'],['pB','B baja'],['pC','PA patio'],['pTI','TI tiro'],['pDEX','DEX defensa extensible'],['pSE','SE servicio extraordinario']];
   const nm=MES[vMes].replace(/^./,x=>x.toUpperCase());
   $('papel').className='papel'+(db.impBN?' bn':'');$('papel').style.setProperty('--alto',Math.floor(190/((fin-ini+1)/7))+'mm');
   $('papel').innerHTML=`<h1>Mi cuadrante</h1>
@@ -1727,6 +1756,7 @@ const AYUDA=[
 ['Turnos de Navidad y Semana Santa','navidad semana santa turnos fechas senaladas fs prioridad historial que turno me toca recomendacion','Al apuntar <b>Fechas señaladas</b> en esas fechas salen botones con los turnos (Navidad 2026/27: 1.º 21–27/12, 2.º 28/12–3/1, 3.º 4–10/1). Para pedirlo: Ajustes → Formularios → <b>Nueva solicitud de fechas señaladas</b> (impreso oficial, 3 preferencias, con tu prioridad recomendada); cuando te lo concedan, en Mis solicitudes pulsa «Me han dado» y ajusta los días. En Estadísticas → Vacaciones, AP y fechas verás qué turno disfrutaste cada año y en cuál tienes más prioridad la próxima vez (OG 1/2016 art. 14.3). Es solo una recomendación.'],
 ['Pintar varios días (pincel)','pintar pincel varios dias rapido rellenar mes turnos apuntar','Encima del calendario pulsa <b>✎ Pintar</b>, elige un turno (M, T, N, L…) y toca los días. «Borrar» los deja como estaban. Pulsa <b>Hecho</b> al acabar.'],
 ['Doblete y saliente (8 h)','doblete mañana y noche mn dos turnos mismo dia saliente despues noche patio tiro defensa extensible tramo','En el doblete, al tocar el día puedes decir qué haces en cada tramo: <b>servicio, patio, tiro o defensa extensible</b> (p. ej., mañana de patio y noche de servicio); las horas son las del horario de cada tramo. Para hacer <b>mañana y noche el mismo día</b> elige <b>MN</b> (en el pincel o tocando el día): cuenta las dos (16 h) y el ICRES se calcula con cada tramo. Después de una noche, el día siguiente sale solo como <b>S (saliente)</b> si no tiene nada pintado; el saliente no cuenta como libre para el descanso semanal.'],
+['Crear mis propios turnos','crear tipo servicio propio propios personalizado personalizar al gusto nuevo turno tarde2 tarde 2 horario especial distinto mis turnos añadir anadir poner apuntar inventar letra nombre comandancia','En turno de 8 h: <b>Ajustes → Tipo de turno → Mis turnos → «+ Añadir un turno»</b>. Pones el <b>nombre</b> (Tarde 2), la <b>letra</b> que sale en el calendario (T2) y la <b>entrada y salida</b> (15:30 a 23:00). Puedes tener hasta 5. Salen en el pincel y al tocar un día, cada uno con su color y borde punteado, y cuentan horas, ICRES y jornada como los demás. Si el horario no cumple la OG 11/2014 (art. 11) te avisa. «Cambiar» cambia el horario de todos los días con ese turno; «Borrar» quita también los días apuntados.'],
 ['Horario de un día (6 h, 16 h…)','horario dia cambiar seis dieciseis horas mas menos entrada salida','En turno de 8 h toca el día → <b>Horario de este día</b> → pon entrada y salida → Guardar. Cuenta esas horas y el ICRES se calcula con ese horario. El horario normal de cada turno se cambia en Ajustes → Tipo de turno.'],
 ['Firma con el dedo','firma dedo certificado autofirma fnmt valida legal digital','La firma con el dedo se pone tal cual en «Firma del solicitante», pero es una imagen. Si la unidad la pide con <b>certificado</b>, firma el PDF después con <b>Cliente móvil @firma</b> (Autofirma) o la <b>app de la FNMT</b>, con el certificado instalado en el móvil.'],
 ['Horas computadas y exigidas','horas computadas exigidas cuatrimestre 559 592 referencia llegar','Por cuatrimestre (feb–may, jun–sep, oct–ene) se exigen <b>559 h</b> (17 semanas) o <b>592 h</b> (18). Las semanas van de lunes a domingo y cada una cuenta para el mes de su jueves. Solo las <b>computadas</b> se comparan con las exigidas.'],
@@ -1765,7 +1795,7 @@ const AYUDA=[
 ['Escrito del crédito 2026','escrito credito 2026 7 marzo plazo año anterior','Según el escrito de este año, las vacaciones y los AP del crédito 2026 se pueden disfrutar <b>hasta el 7 de marzo de 2027, incluido</b>. En la solicitud hay que marcar «Solicitar días del crédito 2026» y poner en observaciones «Crédito correspondiente al cupo 2026» (la app lo pone sola). Cada año el escrito puede cambiar la fecha.'],
 ['Reloj y temas','reloj horas letras tema oscuro claro gris negro','El <b>reloj</b> cambia las letras por las horas de cada día. El tema (claro, gris, negro o como el móvil) está en Ajustes.']
 ];
-const AYREF={'Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Descansos compensatorios (DC y DND)':'OG 11/2014, arts. 3.f, 9.6, 9.9 y 15.4','Exceso de jornada pagado (CREX y CREXT)':'OG 9/2025, disp. 4.ª y anexo VIII; OG 11/2014, art. 21','Servicios extraordinarios (SE)':'OG 9/2025, disp. 5.ª y anexo IX; OG 11/2014, arts. 16.5, 20.10 y 25.5','ICREM: cambios en el servicio':'OG 9/2025, disp. 2.ª 1.d y anexo VI','Trabajador nocturno':'OG 11/2014, art. 13.3 (redacción de la OG 9/2025)','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16 a 20, 27 y 28'};
+const AYREF={'Crear mis propios turnos':'OG 11/2014, art. 11 (duración y horas de entrada y salida)','Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Descansos compensatorios (DC y DND)':'OG 11/2014, arts. 3.f, 9.6, 9.9 y 15.4','Exceso de jornada pagado (CREX y CREXT)':'OG 9/2025, disp. 4.ª y anexo VIII; OG 11/2014, art. 21','Servicios extraordinarios (SE)':'OG 9/2025, disp. 5.ª y anexo IX; OG 11/2014, arts. 16.5, 20.10 y 25.5','ICREM: cambios en el servicio':'OG 9/2025, disp. 2.ª 1.d y anexo VI','Trabajador nocturno':'OG 11/2014, art. 13.3 (redacción de la OG 9/2025)','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16 a 20, 27 y 28'};
 const ayRef=t=>AYREF[t]?`<div class="fechas" style="margin-top:6px">📖 Dónde lo dice: ${AYREF[t]}. En «Normativa» tienes cada orden.</div>`:'';
 const ayN=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ/ ]/g,' ');
 const AYSTOP=new Set('el la los las de del a al en un una y o que como se me le lo por para con es son cuando cual hay tengo puedo quiero mi mis su este esta cuanto cuantos cuantas'.split(' '));
@@ -1793,11 +1823,11 @@ function ayDatos(q){
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);const kt=ayT(ti);return{ti,tx:tx+ayRef(ti),sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length+t.filter(w=>kt.some(k=>ayPega(w,k))).length*.5}}).filter(x=>x.sc>=1).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
  ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Festivos y fines de semana en vacaciones (8 h)','Días sueltos de vacaciones','Crédito del año anterior','Permisos por causa justificada','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Pedir asuntos particulares o descansos','Turnos de Navidad y Semana Santa','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
- ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
+ ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Crear mis propios turnos','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES, pluses y festivos','eur',['ICRES: qué es','Exceso de jornada pagado (CREX y CREXT)','Servicios extraordinarios (SE)','ICREM: cambios en el servicio','Trabajador nocturno','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['nor','Normativa: dónde lo dice','doc',['OG 1/2016: vacaciones, permisos y licencias','OG 27/2023: personal a turnos','OG 11/2014: jornada y horario','OG 9/2025: ICRES','Escrito del crédito 2026']],
  ['app','La app: copia, instalar y más','cld',['Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
-const AYRAP=[['cal','¿Qué me toca mañana?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
+const AYRAP=[['cal','¿Qué me toca mañana?'],['clk','¿Cómo creo mi propio turno?'],['clk','¿Cuántas horas llevo?'],['sun','¿Cómo pido vacaciones?'],['eur','¿Cuánto ICRES este mes?'],['cal','Próximos libres']];
 function abrirAyu(){
   const h=$('hAyu');
   h.innerHTML=`<div class="asa"></div><h2>Ayudante</h2>
@@ -1947,7 +1977,7 @@ $('bAju').onclick=()=>abrirAju('');
 $('bHor').onclick=()=>{if(enEst()||$('vAju').classList.contains('on')){inicio();return}if(!db.seg.length){aviso('Primero configura tu turno');asistente(false);return}db.verHoras=!db.verHoras;guardar();pintarCal();aviso(db.verHoras?'Viendo horas de cada día':'Viendo turnos')};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema);
 
-function arrancar(){const[y,m]=ymd(hoyN());vAno=y;vMes=m;ver('vCal');pintarCal()}
+function arrancar(){aplicaMis();const[y,m]=ymd(hoyN());vAno=y;vMes=m;ver('vCal');pintarCal()}
 tema();
 arrancar();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
