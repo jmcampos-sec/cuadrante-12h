@@ -317,7 +317,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.25.2',VFECHA='17/12/2026';
+const VERSION='3.25.3',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -411,6 +411,7 @@ function horas8(n){const k=efec(n);
   if(TRAB8.includes(k))return horarios8(n,k).reduce((a,t)=>a+parseH(t)[1],0);
   if(k==='DF'||k==='DAS'||k==='DC')return 7.5;
   if(k==='DND')return 0;
+  if(k==='FS')return 7.5;
   if((k==='V'||k==='AP')&&!fijo8())return horaDia8(n)?7.5:0;
   if(AUS8.includes(k))return dow(n)<5&&!(fijo8()&&esFest(n))?7.5:0;
   if(COM.includes(k))return 7.5;return 0}
@@ -561,7 +562,7 @@ function pintarCal(){
    ${fila('ICRES · índice '+r.idx,r.eur)}${r.x3?fila(r.x3===1?'Nochebuena/Nochevieja':r.x3+' servicios 24/31 dic',r.x3*acex3()):''}${ns?fila(`${ns} ${ns===1?'servicio extraordinario':'servicios extraordinarios'} × ${eur(acex3())}`,ns*acex3()):''}${im.idx?fila(`ICREM · índice ${im.idx} (${f1(im.PS)} h desc. semanal, ${f1(im.NS)} h cambios)`,im.eur):''}${cx&&cx.pts?fila(`Exceso de jornada (CREX) · ${cx.pts} h × 12 €`,cx.eur):''}
    ${avSE.length?`<div class="nota" style="color:var(--warn)">⚠️ Servicios extraordinarios: ${avSE.join('; ')} (OG 9/2025, disp. 5.ª).</div>`:''}${cx&&cx.HE40>0?`<div class="nota">Pasas de 40 h semanales en ${f1(cx.HE40)} h: eso no se paga, se compensa con descansos (OG 11/2014, art. 21).</div>`:''}
    <div class="lin" style="margin-top:4px"><span class="k" style="align-self:center">Total estimado</span><span class="v">≈ ${eur(tot)}</span></div>`}
-  {const ns=seMes(vAno,vMes);$('resMes').textContent=`Este mes: ${sv} servicios · ${no} noches · ${f1(hm)} h`+(ns?` · ${ns} ${ns===1?'extraordinario':'extraordinarios'}`:'')+(ex.length?' · '+ex.join(' · '):'')}
+  {const ns=seMes(vAno,vMes);$('resMes').textContent=`Este mes: ${sv} ${sv===1?"servicio":"servicios"} · ${no} ${no===1?"noche":"noches"} · ${f1(hm)} h`+(ns?` · ${ns} ${ns===1?'extraordinario':'extraordinarios'}`:'')+(ex.length?' · '+ex.join(' · '):'')}
   /* cuatrimestre del mes que se ve (o el actual si es este mes) */
   const ref=(hoy>=p&&hoy<=u)?hoy:mk(vAno,vMes,15);
   if(M8()){const x=mesRef(vAno,vMes),dif=x.h-x.r,fd_=v=>corta(v);
@@ -1246,7 +1247,7 @@ function bloqueTempFS(Y){const T=[['S'+Y,`Semana Santa ${Y}`],['N'+Y,`Navidad ${
    Las jornadas que quedan las gastan los días pedidos de V y AP por orden de fecha (V en festivo ocupa jornada pero no gasta crédito).
    Los días pedidos que sobran son descanso semanal: no gastan y cuentan 0 h. */
 function semana8(m,ov){const cod=d=>ov&&d in ov?ov[d]:efec(d);let J=5;const P=[];
-  for(let d=m;d<m+7;d++){const c=cod(d);if(c==='V'||c==='AP')P.push(d);else if(c==='MN')J-=2;else if(TRAB8.includes(c)||COM.includes(c)||c==='DF'||c==='DAS'||c==='DC'||c==='DND'||(c==='L'&&nocheAntes(d))||(c==='B'&&dow(d)<5))J--}
+  for(let d=m;d<m+7;d++){const c=cod(d);if(c==='V'||c==='AP')P.push(d);else if(c==='MN')J-=2;else if(TRAB8.includes(c)||COM.includes(c)||c==='DF'||c==='DAS'||c==='DC'||c==='DND'||c==='FS'||(c==='L'&&nocheAntes(d))||(c==='B'&&dow(d)<5))J--}
   const G=new Set(),H=new Set();P.forEach(d=>{if(J>0){J--;H.add(d);if(!(cod(d)==='V'&&esFest(d)))G.add(d)}});return{G,H}}
 function cuenta8(k,L,conH){L=[...new Set(L)].sort((a,b)=>a-b);if(k==='FS')return L;if(fijo8())return L.filter(hab);
   const S=new Set(L),out=[];new Set(L.map(lunes)).forEach(m=>{const ov={};for(let d=m;d<m+7;d++){if(S.has(d))ov[d]=k;else if(db.dias[str(d)]===k)ov[d]='L'}
@@ -1750,7 +1751,7 @@ function hoja(){
   <div class="per"><b>Periodo mensual:</b> ${nm} &nbsp; <b>Año:</b> ${vAno}</div>
   <table><thead><tr>${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table>
   <div class="pie"><div class="ley">${ley.map(([k,t])=>`<span><i class="${k}"></i>${t}</span>`).join('')}</div>
-  <div class="rs"><b>Este mes:</b> ${sv} servicios · ${no} noches · ${f1(hm)} h${Object.entries(au).map(([k,v])=>' · '+v+' '+DE[k]).join('')}<br>
+  <div class="rs"><b>Este mes:</b> ${sv} ${sv===1?"servicio":"servicios"} · ${no} ${no===1?"noche":"noches"} · ${f1(hm)} h${Object.entries(au).map(([k,v])=>' · '+v+' '+DE[k]).join('')}<br>
   <b>Cuatrimestre ${c.etq}:</b> exigidas ${f1(c.req)} h · previstas ${f1(tot)} h (${dif>0?'+':''}${f1(dif)} h)</div></div>
   <div class="fin"><span>Hoja personal, sin valor oficial.</span><span>Impreso el ${corta(hoy)}/${ymd(hoy)[0]} · Cuadrante 12 h v${VERSION}</span></div>`;
   escalar();
@@ -1797,7 +1798,7 @@ const AYUDA=[
 ['Ampliar el cuadrante','ampliar hasta 2032 años generar mas','Ajustes → <b>«Cuadrante generado hasta»</b> → pon la fecha (mejor un 31 de enero). Los bisiestos no desfasan.'],
 ['Actualizar la app','actualizar actualizacion version nueva no sale iphone boton buscar','Ajustes → abajo del todo → <b>«Buscar actualización»</b>: si hay versión nueva, la descarga y se reinicia sola. También vale cerrar la app del todo y abrirla con internet (a veces dos veces). Tus datos no se tocan.'],
 ['Instalar','instalar icono pantalla inicio iphone android','Android (Chrome): ⋮ → Añadir a pantalla de inicio. iPhone (Safari): Compartir → Añadir a pantalla de inicio.'],
-['Festivos y fines de semana en vacaciones (8 h)','festivo sabado domingo no cuenta computo descanso semanal lunes a viernes sexto dia pedir sabado gasta descuenta ap','En turno de 8 h (grupos, conducciones…): en <b>vacaciones</b> gasta cada día que pides, también sábado o domingo, salvo los <b>festivos</b>. Cada semana (de lunes a domingo) tiene <b>5 jornadas</b> (37,5 h) y 2 días de <b>descanso semanal</b>. Primero cuentan los días que trabajas (pintados en el calendario), los DF, DAS y DC, y también el saliente y el DND, que ocupan su jornada con 0 h; las jornadas que quedan las gastan, por orden de fecha, los días de <b>vacaciones y AP</b> que pidas; los que sobran son tu descanso semanal y no gastan. Ejemplos: AP AP V V V V V → gastan 2 AP y 3 V; de viernes a lunes habiendo trabajado de lunes a jueves → gastan viernes y lunes. En <b>AP</b> también gasta el festivo; en vacaciones, el festivo no gasta. En <b>oficina y centralita</b> solo gastan los días de lunes a viernes no festivos. En el turno de 12 h cuentan tus servicios.'],
+['Festivos y fines de semana en vacaciones (8 h)','festivo sabado domingo no cuenta computo descanso semanal lunes a viernes sexto dia pedir sabado gasta descuenta ap','En turno de 8 h (grupos, conducciones…): en <b>vacaciones</b> gasta cada día que pides, también sábado o domingo, salvo los <b>festivos</b>. Cada semana (de lunes a domingo) tiene <b>5 jornadas</b> (37,5 h) y 2 días de <b>descanso semanal</b>. Primero cuentan los días que trabajas (pintados en el calendario), los DF, DAS y DC, las fechas señaladas (7,5 h cada día, también en sábado o domingo), y también el saliente y el DND, que ocupan su jornada con 0 h; las jornadas que quedan las gastan, por orden de fecha, los días de <b>vacaciones y AP</b> que pidas; los que sobran son tu descanso semanal y no gastan. Ejemplos: AP AP V V V V V → gastan 2 AP y 3 V; de viernes a lunes habiendo trabajado de lunes a jueves → gastan viernes y lunes. En <b>AP</b> también gasta el festivo; en vacaciones, el festivo no gasta. En <b>oficina y centralita</b> solo gastan los días de lunes a viernes no festivos. En el turno de 12 h cuentan tus servicios.'],
 ['Exceso de jornada pagado (CREX y CREXT)','exceso horas de mas sobreesfuerzo cobrar horas extra crex crext 12 euros 13 horas cuatrimestre mes pagan','Las horas por encima de tu jornada se pagan a <b>12 € cada una, hasta 13</b> (OG 9/2025, anexo VIII). <b>Turno de 12 h (CREXT)</b>: lo que pases de las horas exigidas en el cuatrimestre (vacaciones, AP y fechas señaladas cuentan como hechas); se cobra en el último mes del cuatrimestre y lo que pase de 13 h se compensa con descansos. <b>Turno de 8 h (CREX)</b>: cada mes, las horas entre 37,5 y 40 por semana; lo que pase de 40 se compensa con descansos (OG 11/2014, art. 21). Los decimales se redondean. Lo ves bajo las horas y en la casilla de pluses del mes.'],
 ['Servicios extraordinarios (SE)','servicio extraordinario se sen cambiar das df por dinero voluntario 96 euros libre pagado','Son servicios voluntarios retribuidos (OG 9/2025, disp. 5.ª): en 8 h, en lugar de disfrutar un <b>DF o un DAS</b>; en 12 h, en un <b>día libre</b>. Se pagan como el plus de Nochebuena según tu empleo (guardia civil 96 €, cabo 104 €, sargento a subteniente 112 €, oficiales 120 €). Máximo 4 al mes; en turnos, además, 12 por cuatrimestre y 32 al año. Toca el día → <b>Servicio extraordinario</b>: en 12 h pones su <b>hora de inicio y de final</b>; en 8 h eliges a qué descanso sustituye y su horario. No cuentan para tu jornada ni para el cuatrimestre, pero sus horas nocturnas o festivas sí cuentan para el ICRES.'],
 ['ICREM: cambios en el servicio','icrem acex4 modificacion cambio servicio descanso semanal alterado me cambiaron me llamaron cobrar','El ICREM paga las horas trabajadas por <b>modificaciones</b> (OG 9/2025, anexo VI): ×0,75 si te alteran el <b>descanso semanal</b> planificado y ×0,50 si te cambian un <b>servicio ya nombrado</b>. Toca el día → «¿Te modificaron este servicio?» y elige. El día queda con una raya naranja abajo. Es compatible con el ICRES: las mismas horas cuentan para los dos.'],
