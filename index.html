@@ -313,7 +313,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.22.2',VFECHA='17/12/2026';
+const VERSION='3.22.3',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1485,7 +1485,7 @@ function pintarAnt(){
   c.innerHTML=`<p class="nota" style="margin:0 0 6px">Para calcular las vacaciones y los AP que te tocan. Los años del Ejército cuentan igual que para los trienios.</p>
   <div class="lbl" style="margin-top:0">Tiempo en el Ejército (si no estuviste, déjalo vacío)</div>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><input class="ftxt" type="number" inputmode="numeric" min="0" id="antY" placeholder="Años" aria-label="Años en el Ejército" value="${a.ey||''}"><input class="ftxt" type="number" inputmode="numeric" min="0" max="11" id="antM" placeholder="Meses" aria-label="Meses en el Ejército" value="${a.em||''}"><input class="ftxt" type="number" inputmode="numeric" min="0" max="30" id="antD" placeholder="Días" aria-label="Días en el Ejército" value="${a.ed||''}"></div>
-  <div class="fila"><label for="antG">Ingreso en la Guardia Civil</label><input type="date" id="antG" value="${a.gc||''}"></div>
+  <div class="fila"><label for="antG">Ingreso en la Guardia Civil</label><input type="date" id="antG" data-pkv="a" value="${a.gc||''}"></div>
   <button class="bt pri" id="antCalc">Calcular</button><div id="antConf"></div>`;
   $('antCalc').onclick=()=>{
     const o={ey:+$('antY').value||0,em:+$('antM').value||0,ed:+$('antD').value||0,gc:$('antG').value};
@@ -1828,7 +1828,7 @@ function pkPrev(inp){const L=[...document.querySelectorAll('input[type=date]')];
 function elegirFecha(inp){
   const ini=inp.value||(inp.min&&num(inp.min)>hoyN()?inp.min:'')||pkPrev(inp)||str(hoyN());let[y,m]=ymd(num(ini));
   let box=$('pkBox');if(!box){box=document.createElement('div');box.id='pkBox';document.body.appendChild(box)}
-  let vista='d',y0=y-24;const mn=inp.min?num(inp.min):-1e9,ymn=inp.min?ymd(mn)[0]:-1e9;
+  let vista=inp.dataset.pkv||'d',y0=y-24;if(inp.dataset.pkv==='a'&&!inp.value){y=ymd(hoyN())[0]-15;y0=y-15}const mn=inp.min?num(inp.min):-1e9,ymn=inp.min?ymd(mn)[0]:-1e9;
   const AR=(id,l,d)=>`<button class="ib" id="${id}" aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></button>`;
   const pinta=()=>{let cab,cuerpo;
     if(vista==='d'){const p=mk(y,m,1),u=mk(y,m+1,0),a=p-dow(p),b=u+(6-dow(u)),sel=inp.value?num(inp.value):null,hasta=db.hasta?num(db.hasta):Infinity;let h='';
