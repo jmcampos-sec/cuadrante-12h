@@ -313,7 +313,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.22.0',VFECHA='12/12/2026';
+const VERSION='3.22.1',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1042,6 +1042,18 @@ function nombreSol(r,P){
   if(r.tipo==='DES')return `${n||'Solicitud'}${ini}_${(r.mes||'').slice(5,7)}-${(r.mes||'').slice(2,4)}_DES.pdf`;
   return `${n||'Solicitud'}${ini}_${f(ds[0])}_${f(as[as.length-1])}_${r.tipo==='FS'?'FS':r.sec==='B'?'VB':r.tipo}${r.mod==='anul'?'_ANUL':r.mod==='modi'?'_MOD':''}.pdf`;
 }
+/* compartir: Outlook, Yahoo y otras apps de correo devuelven «cancelado» (o no devuelven nada) aunque el correo se haya enviado.
+   Si la app se fue a segundo plano durante el envío, no damos por cancelado: preguntamos. Devuelve 'ok', 'no' o 'duda'. */
+function compartirPdf(file,titulo){return new Promise(res=>{
+  let fuera=false,hecho=false,t=null;const vis=()=>{if(document.hidden)fuera=true;else if(fuera&&!hecho)t=setTimeout(()=>acabar('duda'),1500)};
+  const acabar=r=>{if(hecho)return;hecho=true;clearTimeout(t);document.removeEventListener('visibilitychange',vis);res(r)};
+  document.addEventListener('visibilitychange',vis);
+  navigator.share({files:[file],title:titulo}).then(()=>acabar('ok'),e=>{
+    if(e&&e.name==='AbortError')acabar(fuera?'duda':'no');else{aviso('No se pudo compartir: usa «Descargar»');acabar('no')}});
+})}
+function preguntaEnvio(si){let b=$('envDuda');if(b)b.remove();b=document.createElement('div');b.id='envDuda';
+  b.innerHTML=`<div style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px"><div class="sc" style="max-width:420px;width:100%;margin:0"><h3>¿Se envió la solicitud?</h3><p class="nota">Algunas apps de correo (Outlook, Yahoo…) no avisan a la app de si el correo salió.</p><div class="m2"><button class="bt" id="edNo">No, volver</button><button class="bt pri" id="edSi">Sí, se envió</button></div></div></div>`;
+  document.body.appendChild(b);$('edNo').onclick=()=>b.remove();$('edSi').onclick=()=>{b.remove();si()}}
 /* PDF listo: botones que pulsa la persona (Firefox y otros bloquean descargas que no vienen de un toque) */
 function pdfListo(file,nombre){
   let box=$('pdfBox');if(!box){box=document.createElement('div');box.id='pdfBox';document.body.appendChild(box)}
@@ -1054,7 +1066,7 @@ function pdfListo(file,nombre){
   <div style="height:8px"></div><button class="bt" id="pdfCerrar">Cerrar</button>
   <p class="nota" style="margin:10px 0 0">Si lo descargas, lo tienes en la carpeta Descargas del móvil para adjuntarlo a un correo.${comp?'':' Este navegador no deja compartir archivos: si la descarga no funciona desde la app instalada, ábrela en el navegador (menú ⋮ → «Abrir en…») o usa Chrome.'}</p></div></div>`;
   const fin=()=>{box.innerHTML='';setTimeout(()=>URL.revokeObjectURL(u),60000)};
-  if(comp)$('pdfComp').onclick=async()=>{try{await navigator.share({files:[file],title:'Solicitud de vacaciones'});fin();aviso('Solicitud lista')}catch(e){if(e.name!=='AbortError')aviso('No se pudo compartir: usa «Descargar PDF»')}};
+  if(comp)$('pdfComp').onclick=async()=>{const r=await compartirPdf(file,'Solicitud de vacaciones');const ok=()=>{fin();aviso('Solicitud lista')};if(r==='ok')ok();else if(r==='duda')preguntaEnvio(ok)};
   $('pdfDesc').onclick=()=>{setTimeout(()=>{fin();aviso('PDF descargado: '+nombre)},400)};
   $('pdfCerrar').onclick=fin;
   $('pdfVer').onclick=()=>verPdf(file);
@@ -1075,7 +1087,7 @@ function revisarPdf(file,nombre,titulo){if(!centinela){try{history.pushState({c:
   let cv=null;const fin=r=>{v.innerHTML='';const pp=$('printPdf');if(pp)pp.remove();document.body.classList.remove('impPdf');setTimeout(()=>URL.revokeObjectURL(u),60000);res(r)};
   $('pvCor').onclick=()=>fin('no');$('pvVol').onclick=()=>fin('no');
   $('pvDes').onclick=()=>{setTimeout(()=>{aviso('PDF descargado: '+nombre);fin('ok')},400)};
-  if(comp)$('pvEnv').onclick=async()=>{try{await navigator.share({files:[file],title:titulo||'Solicitud'});aviso('Solicitud enviada');fin('ok')}catch(e){if(e.name!=='AbortError')aviso('No se pudo compartir: usa «Descargar»')}};
+  if(comp)$('pvEnv').onclick=async()=>{const r=await compartirPdf(file,titulo||'Solicitud');const ok=()=>{aviso('Solicitud enviada');fin('ok')};if(r==='ok')ok();else if(r==='duda')preguntaEnvio(ok)};
   $('pvImp').onclick=()=>{if(!cv){aviso('Espera a que cargue la vista previa');return}
     let pp=$('printPdf');if(!pp){pp=document.createElement('div');pp.id='printPdf';document.body.appendChild(pp)}
     pp.innerHTML=`<img src="${cv.toDataURL('image/png')}" style="width:100%;display:block">`;document.body.classList.add('impPdf');
