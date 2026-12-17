@@ -117,7 +117,7 @@ button{cursor:pointer;border:0;background:none}
 @media(prefers-reduced-motion:reduce){.hoja{transition:none}}
 .hoja h2{font-size:18px;margin:2px 0 2px;font-weight:650}
 .hoja .sub{color:var(--muted);font-size:14px;margin:0 0 10px}
-.xw{position:sticky;top:0;height:0;z-index:3}.xw button{position:absolute;right:-4px;top:-2px;width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.xw{position:sticky;top:0;height:0;z-index:3}.xw .ok{top:44px;background:var(--acc);color:var(--card);font-weight:700;border-color:var(--acc)}.xw button{position:absolute;right:-4px;top:-2px;width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--ink);border:1px solid var(--muted);font-size:20px;line-height:1;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 .asa{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .op button,.bt{min-height:46px;border-radius:12px;padding:8px 10px;text-align:left;font-size:15px;background:var(--soft);display:flex;align-items:center;gap:8px}
@@ -317,7 +317,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.26.0',VFECHA='17/12/2026';
+const VERSION='3.26.1',VFECHA='17/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -585,7 +585,13 @@ function pintarCal(){
 
 /* hoja de un día */
 const vel=$('vel');let hojaAbierta=null;
-function abrir(h){if(!h.querySelector(':scope>.xw')){const x=document.createElement('div');x.className='xw';x.innerHTML='<button type="button" aria-label="Cerrar">✕</button>';x.firstChild.onclick=cerrar;h.prepend(x)}if(hojaAbierta&&hojaAbierta!==h)hojaAbierta.classList.remove('on');hojaAbierta=h;vel.classList.add('on');h.classList.add('on');sincNav()}
+/* ✓ de la hoja del día: guarda lo cambiado (horario, horas, servicio extraordinario) o confirma la ausencia, y cierra */
+function okDia(){const h=$('hDia');if(h.querySelector('#rOk')){$('rOk').click();return}
+  if(h.dataset.dirty==='1'){for(const id of ['seOk','dG12','dHG','dHGuardar'])if($(id)&&$(id).offsetParent!==null){$(id).click();return}}
+  cerrar()}
+function ponX(h){if(!h.querySelector(':scope>.xw')){const x=document.createElement('div');x.className='xw';x.innerHTML='<button type="button" aria-label="Cerrar">✕</button>'+(h.id==='hDia'?'<button type="button" class="ok" aria-label="Guardar y cerrar">✓</button>':'');x.firstChild.onclick=cerrar;if(h.id==='hDia')x.querySelector('.ok').onclick=okDia;h.prepend(x)}}
+function abrir(h){ponX(h);
+  h.dataset.dirty='0';if(!h.dataset.dl){h.dataset.dl=1;h.addEventListener('input',e=>{if(e.target.matches('input[type=time],input[type=number]'))h.dataset.dirty='1'})}if(hojaAbierta&&hojaAbierta!==h)hojaAbierta.classList.remove('on');hojaAbierta=h;vel.classList.add('on');h.classList.add('on');sincNav()}
 function cerrar(){if($('vCal').classList.contains('on')&&hojaAbierta&&hojaAbierta.id==='hDia')pintarCal();if(hojaAbierta)hojaAbierta.classList.remove('on');vel.classList.remove('on');hojaAbierta=null;sincNav()}
 vel.onclick=cerrar;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
@@ -761,6 +767,7 @@ function rango(n,k,b0){
     if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}
     pon(r);guardar();cerrar();pintarCal();
     aviso(M8()?`${TXT[k]}: ${r.L.length} ${r.L.length===1?'día':'días'}${k==='B'?'':fijo8()?' ('+r.L.filter(hab).length+' hábiles)':''}`:k==='B'?`Baja apuntada (${r.L.length} ${r.L.length>1?'días':'día'})`:`${TXT[k]}: ${r.L.length} ${r.L.length>1?'servicios':'servicio'} (${r.L.length*12} h)`)};
+  ponX(h);
   if($('rFormAP'))$('rFormAP').onclick=()=>{const r=act();if(!r)return;if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}if(r.L.length){pon(r);guardar();pintarCal()}abrirFormAP(r.a,r.b,RA&&$('rAntC')?r.Ya!=null:undefined)};
   if($('rFormFS'))$('rFormFS').onclick=()=>{const r=act();if(!r)return;abrirFormFS(r.a,r.b)};
   if($('rForm'))$('rForm').onclick=()=>{const r=act();if(!r)return;if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}if(esVerano(r.a,r.b)){abrirForm(r.a,r.b);return}if(r.L.length){pon(r);guardar();pintarCal()}abrirForm(r.a,r.b,RA&&$('rAntC')?r.Ya!=null:undefined)};
