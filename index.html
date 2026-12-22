@@ -152,7 +152,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 .fase button{min-height:54px;border-radius:14px;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
 .fase button small{font-weight:400;font-size:13px;opacity:.8}
 .prev{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 .nota{font-size:13px;color:var(--muted);line-height:1.5}
 .sep{height:1px;background:var(--line);margin:14px 0}
@@ -320,7 +320,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.27.1',VFECHA='22/12/2026';
+const VERSION='3.28.0',VFECHA='22/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1110,11 +1110,13 @@ function revisarPdf(file,nombre,titulo,op={}){if(!centinela){try{history.pushSta
   v.innerHTML=`<div style="position:fixed;inset:0;background:#2b2b2b;z-index:60;display:flex;flex-direction:column">
   <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><button class="volver" id="pvVol" style="padding:0 4px 0 0"><svg class="ic"><use href="#i-back"/></svg></button><div style="flex:1;min-width:0"><b>${esc(op.cab||'Revisa la solicitud')}</b><div class="nota" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nombre)}</div></div><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 12px">Ampliar</button></div>
   <div id="pvCaja" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"><p class="nota" style="color:#ddd;text-align:center">Cargando la vista previa…</p></div>
+  ${(db.contactos||[]).length?`<div style="background:var(--bg);padding:8px 10px 0"><div class="nota" style="margin:0 2px 4px">Toca un contacto para copiar su correo y pégalo en «Para»:</div><div class="chips" style="flex-wrap:nowrap;overflow-x:auto">${db.contactos.map((x,i)=>`<button type="button" data-pc2="${i}" style="flex:none">✉ ${esc(x.n)}</button>`).join('')}</div></div>`:''}
   <div style="display:grid;grid-template-columns:repeat(${comp?4:3},minmax(0,1fr));gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)">
    <button class="bt" id="pvCor" style="padding:6px 4px;font-size:14px">Corregir</button>
    <button class="bt" id="pvImp" style="padding:6px 4px;font-size:14px">Imprimir</button>
    <a class="bt${comp?'':' pri'}" id="pvDes" href="${u}" download="${esc(nombre)}" style="padding:6px 4px;font-size:14px;text-decoration:none;${comp?'color:inherit':''}">Descargar</a>
    ${comp?'<button class="bt pri" id="pvEnv" style="padding:6px 4px;font-size:14px">Enviar</button>':''}</div></div>`;
+  v.querySelectorAll('[data-pc2]').forEach(b=>b.onclick=()=>{copiarDir(db.contactos[+b.dataset.pc2].c);v.querySelectorAll('[data-pc2]').forEach(y=>y.classList.toggle('sel',y===b))});
   let cv=null,hojas=[],impreso=false;const fin=r=>{v.innerHTML='';const pp=$('printPdf');if(pp)pp.remove();document.body.classList.remove('impPdf');setTimeout(()=>URL.revokeObjectURL(u),60000);res(r)};
   $('pvCor').onclick=()=>fin(impreso?'ok':'no');$('pvVol').onclick=()=>fin('no');
   $('pvDes').onclick=()=>{setTimeout(()=>{aviso('PDF descargado: '+nombre);fin('ok')},400)};
@@ -1203,6 +1205,7 @@ function abrirFormIT(){
   const h=$('hForm'),D0=datosIT();
   h.innerHTML=`<div class="asa"></div><h2>Parte médico de baja</h2>
   <p class="sub">Impreso oficial de incapacidad temporal, para llevarlo al médico. Trae los 3 ejemplares: órgano médico, unidad y para ti.</p>
+  <button class="bt" id="itFi">Ya lo tengo firmado: enviarlo</button><div style="height:8px"></div>
   <button class="bt" id="itBl">En blanco, para rellenarlo a mano</button>
   <div class="lbl">O con tus datos ya puestos (apartado 1)</div>
   ${CAMPOS_IT.map(([k,t])=>`<input class="ftxt" id="it_${k}" placeholder="${t}" aria-label="${t}" maxlength="90" ${k==='tel'?'inputmode="tel"':k==='mail'?'type="email"':''} autocomplete="off" value="${esc(D0[k]||'')}" style="margin-top:6px">`).join('')}
@@ -1224,7 +1227,60 @@ function abrirFormIT(){
     if(datos)recIT();
     if(x!=='ok')return;
     db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();setTimeout(()=>aviso('Guardado en Mis solicitudes'),300)};
-  $('itBl').onclick=()=>saca(false,$('itBl'));$('itOk').onclick=()=>saca(true,$('itOk'));
+  $('itFi').onclick=abrirFirmado;$('itBl').onclick=()=>saca(false,$('itBl'));$('itOk').onclick=()=>saca(true,$('itOk'));
+}
+/* libreta de correos: cada uno mete los suyos (ninguno viene de serie: el código es público). Una web no puede abrir el correo con destinatario y adjunto a la vez: se copia la dirección */
+const copiarDir=async c=>{try{await navigator.clipboard.writeText(c);aviso('Dirección copiada: pégala en «Para»')}catch(e){aviso('No se pudo copiar. Es: '+c)}};
+function pintarLib(ed){const B=$('libBox');if(!B)return;const L=db.contactos||[];
+  B.innerHTML=L.map((x,i)=>`<div class="lin" style="align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400;overflow-wrap:anywhere">${esc(x.n)}<br><small class="nota">${esc(x.c)}</small></span><span style="display:flex;gap:6px"><button class="bt" style="width:auto;min-height:36px;padding:4px 10px;font-size:13px" data-le="${i}">Cambiar</button><button class="bt peli" style="width:auto;min-height:36px;padding:4px 10px;font-size:13px" data-lb="${i}">Borrar</button></span></div>`).join('')+
+   (ed==null?'<button class="bt" id="libN" style="margin-top:6px">+ Añadir un correo</button>':`<div class="sc" style="margin:8px 0 0"><input class="ftxt" id="libNom" maxlength="30" placeholder="Nombre (Oficina, Sanidad…)" aria-label="Nombre" value="${esc((L[ed]||{}).n||'')}"><input class="ftxt" id="libCor" type="email" maxlength="90" autocomplete="off" placeholder="Correo" aria-label="Correo" value="${esc((L[ed]||{}).c||'')}" style="margin-top:6px"><div class="m2" style="margin-top:8px"><button class="bt" id="libX">Cancelar</button><button class="bt pri" id="libOk">Guardar</button></div></div>`);
+  B.querySelectorAll('[data-le]').forEach(b=>b.onclick=()=>pintarLib(+b.dataset.le));
+  B.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{if(b.dataset.ok){db.contactos.splice(+b.dataset.lb,1);guardar();pintarLib();aviso('Correo borrado')}else{b.dataset.ok=1;b.textContent='¿Seguro?'}});
+  if($('libN'))$('libN').onclick=()=>pintarLib(L.length);
+  if($('libOk')){$('libX').onclick=()=>pintarLib();$('libOk').onclick=()=>{const n=$('libNom').value.trim(),c=$('libCor').value.trim();
+    if(!n){aviso('Ponle un nombre');return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)){aviso('Revisa la dirección de correo');return}
+    db.contactos=db.contactos||[];db.contactos[ed]={n,c};guardar();pintarLib();aviso('Correo guardado')}}}
+/* enviar el parte ya firmado: fotos → PDF → compartir. Las fotos pueden llevar el diagnóstico: solo están en memoria mientras la hoja está abierta, no se guardan */
+async function fotoLienzo(f,giro,claro){const u=URL.createObjectURL(f.file);try{
+  const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+  const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k),g=giro%2;
+  const c=document.createElement('canvas');c.width=g?h:w;c.height=g?w:h;const x=c.getContext('2d',{willReadFrequently:true});x.translate(c.width/2,c.height/2);x.rotate(giro*Math.PI/2);x.drawImage(im,-w/2,-h/2,w,h);x.setTransform(1,0,0,1,0,0);
+  if(claro){/* fondo del papel = máximo local suavizado; dividir por él quita sombras y deja el papel blanco */
+    const m=document.createElement('canvas'),q=24;m.width=Math.ceil(c.width/q);m.height=Math.ceil(c.height/q);const D=x.getImageData(0,0,c.width,c.height),d=D.data,W=m.width,H=m.height,M=new Float32Array(W*H);
+    for(let y=0;y<c.height;y+=2)for(let X=0;X<c.width;X+=2){const i=(y*c.width+X)*4,l=(d[i]+d[i+1]+d[i+2])/3,j=(y/q|0)*W+(X/q|0);if(l>M[j])M[j]=l}
+    const mx=m.getContext('2d'),I=mx.createImageData(W,H);for(let y=0;y<H;y++)for(let X=0;X<W;X++){let a=0,n=0;for(let v=-2;v<=2;v++)for(let z=-2;z<=2;z++){const yy=y+v,xx=X+z;if(yy>=0&&yy<H&&xx>=0&&xx<W){a+=M[yy*W+xx];n++}}const o=(y*W+X)*4;I.data[o]=I.data[o+1]=I.data[o+2]=a/n;I.data[o+3]=255}
+    mx.putImageData(I,0,0);const b=document.createElement('canvas');b.width=c.width;b.height=c.height;const bx=b.getContext('2d',{willReadFrequently:true});bx.imageSmoothingQuality='high';bx.drawImage(m,0,0,W*q,H*q);const B=bx.getImageData(0,0,c.width,c.height).data;
+    for(let i=0;i<d.length;i+=4){const f_=1.08/Math.max(60,B[i])*255;for(let z=0;z<3;z++){const v=d[i+z]*f_;d[i+z]=v>255?255:v<0?0:255*Math.pow(v/255,1.35)}}x.putImageData(D,0,0)}
+  return c}finally{URL.revokeObjectURL(u)}}
+function abrirFirmado(){
+  const h=$('hForm');let dest='',F=[],vez=0;
+  h.innerHTML=`<div class="asa"></div><h2>Enviar el parte firmado</h2><p class="sub">Haz una foto del papel y la app la convierte en PDF para mandarla por correo.</p>
+  <div class="lbl">¿A quién va?</div><div class="chips"><button type="button" data-fd="UNIDAD">Unidad</button><button type="button" data-fd="SANIDAD">Sanidad (órgano médico)</button></div><div id="fiAv"></div>
+  <div class="lbl">Foto del papel</div><div id="fiP" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+  <input type="file" id="fiC" accept="image/*" capture="environment" hidden><input type="file" id="fiG" accept="image/*" multiple hidden>
+  <div class="m2" id="fiB" style="margin-top:6px"><button class="bt" id="fiCam">📷 Hacer foto</button><button class="bt" id="fiGal">De la galería</button></div>
+  <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="fiCl" checked style="width:22px;height:22px"> Aclarar el papel (como un escáner)</label>
+  <p class="nota">Pon la hoja plana, con luz y que ocupe toda la foto. La app no guarda ni la foto ni el PDF; si queda una copia en la galería o en Descargas, bórrala tú.</p>
+  <div class="m2"><button class="bt" id="fiX">Cancelar</button><button class="bt pri" id="fiOk">Revisar y enviar</button></div>`;
+  abrir(h);$('fiX').onclick=cerrar;
+  const pinta=async()=>{const v=++vez,C=[];for(const f of F){try{C.push(await fotoLienzo(f,f.g,$('fiCl').checked))}catch(e){C.push(null)}}if(v!==vez||!$('fiP'))return;
+    if(C.includes(null)){F=F.filter((_,i)=>C[i]);aviso('No se pudo abrir esa imagen')}const K=C.filter(Boolean);F.forEach((f,i)=>f.cv=K[i]);$('fiP').innerHTML='';
+    F.forEach((f,i)=>{const d=document.createElement('div');d.style.cssText='width:104px';const m=document.createElement('canvas');m.width=208;m.height=Math.round(208*f.cv.height/f.cv.width);m.getContext('2d').drawImage(f.cv,0,0,m.width,m.height);m.style.cssText='width:104px;display:block;border-radius:8px;border:1px solid var(--line)';d.appendChild(m);
+      const b=document.createElement('div');b.className='m2';b.style.cssText='gap:4px;margin-top:4px';b.innerHTML=`<button class="bt" data-fg aria-label="Girar" style="min-height:40px;padding:2px">↻</button><button class="bt peli" data-fq aria-label="Quitar" style="min-height:40px;padding:2px">✕</button>`;
+      b.querySelector('[data-fg]').onclick=()=>{f.g=(f.g+1)%4;pinta()};b.querySelector('[data-fq]').onclick=()=>{F.splice(F.indexOf(f),1);pinta()};d.appendChild(b);$('fiP').appendChild(d)});
+    $('fiB').style.display=F.length>=3?'none':''};
+  const mete=e=>{F=F.concat([...e.target.files].filter(f=>/^image\//.test(f.type)).map(file=>({file,g:0}))).slice(0,3);e.target.value='';pinta()};
+  $('fiCam').onclick=()=>$('fiC').click();$('fiGal').onclick=()=>$('fiG').click();$('fiC').onchange=mete;$('fiG').onchange=mete;$('fiCl').onchange=pinta;
+  h.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{dest=b.dataset.fd;h.querySelectorAll('[data-fd]').forEach(y=>y.classList.toggle('sel',y===b));
+    $('fiAv').innerHTML=dest==='UNIDAD'?`<div class="aviso" style="display:block;margin:10px 0 0"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="fiSin" style="width:24px;height:24px;flex:none"><span>Es el <b>«Ejemplar para la unidad»</b>: no lleva la causa ni el diagnóstico.</span></label></div>`:'<p class="nota" style="margin:8px 2px 0">Al órgano médico va el <b>original</b>, con la causa y el diagnóstico.</p>'});
+  $('fiOk').onclick=async()=>{if(!dest){aviso('Elige a quién va');return}if(dest==='UNIDAD'&&!$('fiSin').checked){aviso('Comprueba que es el ejemplar para la unidad y márcalo');$('fiAv').scrollIntoView({behavior:'smooth',block:'center'});return}
+    if(!F.length){aviso('Añade la foto del papel');return}if(F.some(f=>!f.cv)){aviso('Espera a que cargue la foto');return}
+    const b=$('fiOk');b.textContent='Creando…';let x;
+    try{await cargarPdfLib();const doc=await PDFLib.PDFDocument.create();for(const f of F){const c=f.cv,t=c.width>c.height,W=t?841.89:595.28,H=t?595.28:841.89,j=await doc.embedJpg(c.toDataURL('image/jpeg',.82)),k=Math.min((W-20)/c.width,(H-20)/c.height),g=doc.addPage([W,H]);g.drawImage(j,{x:(W-c.width*k)/2,y:(H-c.height*k)/2,width:c.width*k,height:c.height*k})}
+      const D=datosIT(),nombre=nombreSol({tipo:'IT',env:str(hoyN()),filas:[]},{nom:`${D.ape1||''} ${D.ape2||''}, ${D.nom||''}`}).replace('PARTE_BAJA','PARTE_'+dest);
+      x=await revisarPdf(new File([await doc.save()],nombre,{type:'application/pdf'}),nombre,'Parte médico',{cab:dest==='UNIDAD'?'Para la unidad':'Para Sanidad'})}
+    catch(e){b.textContent='Revisar y enviar';aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');return}
+    b.textContent='Revisar y enviar';if(x==='ok'){F=[];cerrar()}};
 }
 async function crearPdfVac(o){
   if(o.tipo==='IT')return crearPdfIT(o);
@@ -1687,7 +1743,8 @@ function abrirAju(sub){
   ${[['nom','Apellidos y nombre'],['emp','Empleo'],['tip','TIP'],['uni','Unidad'],['loc','Localización (teléfono, domicilio)']].map(([k,t])=>`<input class="ftxt pf" data-k="${k}" placeholder="${t}" aria-label="${t}" value="${esc((db.perfil||{})[k]||'')}" style="margin-top:6px">`).join('')}
   <div class="lbl">Mi firma (se pone sola en las solicitudes)</div><canvas class="firma" id="ajFirma"></canvas>
   <div class="fnota" id="ajFN"></div><div class="m2" style="margin-top:6px"><button class="bt" id="ajFB">Borrar</button><button class="bt pri" id="ajFG">Guardar firma</button></div><div id="ajFC"></div>
-  <div style="height:8px"></div><button class="bt" id="ajSol">Nueva solicitud de vacaciones</button><div style="height:8px"></div><button class="bt" id="ajSolFS">Nueva solicitud de fechas señaladas</button><div style="height:8px"></div><button class="bt" id="ajSolAP">Nueva solicitud de asuntos particulares</button>${M8()?'<div style="height:8px"></div><button class="bt" id="ajSolDes">Nueva solicitud de descanso</button>':''}<div style="height:8px"></div><button class="bt" id="ajSolIT">Parte médico de baja</button>
+  <div style="height:8px"></div><button class="bt" id="ajSol">Nueva solicitud de vacaciones</button><div style="height:8px"></div><button class="bt" id="ajSolFS">Nueva solicitud de fechas señaladas</button><div style="height:8px"></div><button class="bt" id="ajSolAP">Nueva solicitud de asuntos particulares</button>${M8()?'<div style="height:8px"></div><button class="bt" id="ajSolDes">Nueva solicitud de descanso</button>':''}<div style="height:8px"></div><button class="bt" id="ajSolIT">Parte médico de baja</button><div style="height:8px"></div><button class="bt" id="ajFirm">Enviar el parte firmado</button>
+  <div class="lbl">Libreta de correos</div><p class="nota" style="margin:0 2px 4px">Tus direcciones para enviar los formularios. Se guardan solo en este móvil. Al enviar, tocas el contacto y se copia.</p><div id="libBox"></div>
   <div class="lbl">Mis solicitudes</div>
   ${(db.solic||[]).length?[...db.solic].reverse().map(r=>{const fl=faltan(r).length,pr=([x,y])=>x.slice(8,10)+'/'+x.slice(5,7)+'–'+(y||x).slice(8,10)+'/'+(y||x).slice(5,7),B=r.sec==='B',pend=B&&r.conc==null;
     const IT=r.tipo==='IT',DES=r.tipo==='DES'||IT,per=IT?`parte médico ${r.datos?'con mis datos':'en blanco'}`:DES?`${r.mes?MES[+r.mes.slice(5,7)-1]+' '+r.mes.slice(0,4):''}: ${Object.values(r.items||{}).join(' · ')}`:r.mod?`${r.mod==='anul'?'Anulación':'Modificación'} de ${(r.filasRef||[]).filter(x=>x[0]).map(pr).join(', ')}${r.mod==='modi'?' → '+r.filas.filter(x=>x[0]).map(pr).join(', '):''}`:B?r.filas.map((f,i)=>f[0]?`${i+1}.ª ${pr(f)}`:'').filter(Boolean).join(', '):r.filas.filter(x=>x[0]).map(pr).join(', ');
@@ -1745,6 +1802,7 @@ function abrirAju(sub){
   $('ajSol').onclick=()=>{cerrar();setTimeout(()=>abrirForm(null,null),250)};
   $('ajSolFS').onclick=()=>{cerrar();setTimeout(()=>abrirFormFS(null,null),250)};
   $('ajSolAP').onclick=()=>{cerrar();setTimeout(()=>abrirFormAP(null,null),250)};
+  pintarLib();$('ajFirm').onclick=()=>{cerrar();setTimeout(abrirFirmado,250)};
   $('ajSolIT').onclick=()=>{cerrar();setTimeout(abrirFormIT,250)};
   if($('ajSolDes'))$('ajSolDes').onclick=()=>{cerrar();setTimeout(()=>abrirFormDes(),250)};
   pintarAnt();
@@ -1867,6 +1925,7 @@ const AYUDA=[
 ['Horas computadas y exigidas','horas computadas exigidas cuatrimestre 559 592 referencia llegar','Por cuatrimestre (feb–may, jun–sep, oct–ene) se exigen <b>559 h</b> (17 semanas) o <b>592 h</b> (18). Las semanas van de lunes a domingo y cada una cuenta para el mes de su jueves. Solo las <b>computadas</b> se comparan con las exigidas.'],
 ['Trabajadas y deducibles','trabajadas reales deducibles diferencia computadas','<b>Computadas = trabajadas + deducibles.</b> Vacaciones, AP, fechas señaladas, permisos y bajas son deducibles: cuentan como hechas para llegar a la referencia (12 h si ese día te tocaba servicio).'],
 ['Parte médico de baja','parte medico baja incapacidad temporal impreso medico papel firmar rellenar confirmacion alta enfermo it','Ajustes → Formularios → <b>Parte médico de baja</b> (o toca el día → Baja). Puedes sacarlo <b>en blanco</b> o <b>con tus datos</b>: rellena el apartado 1 en los 3 ejemplares y el resto lo completa el médico. Al imprimirlo, descargarlo o enviarlo queda constancia en <b>Mis solicitudes</b>. La app no guarda la causa ni el diagnóstico. El original va al órgano médico y la copia sin diagnóstico, a la unidad.'],
+['Enviar el parte firmado y libreta de correos','enviar parte firmado foto pdf escanear escaner correo email libreta direccion direcciones contactos oficina sanidad unidad adjuntar','Ajustes → Formularios → <b>Enviar el parte firmado</b>: elige si va a la <b>unidad</b> (ejemplar sin causa ni diagnóstico) o a <b>Sanidad</b> (el original), haz la <b>foto</b> del papel y la app la convierte en <b>PDF</b>. En la <b>Libreta de correos</b> guardas tus direcciones: antes de enviar, toca el contacto, se copia, pulsa <b>Enviar</b>, elige tu correo y pégala en «Para». La app no guarda la foto.'],
 ['Horas de la baja','baja bajas cuenta horas computa enfermedad','La baja ocupa todos los días del periodo y <b>no gasta crédito</b>. Para horas cuenta <b>12 h los días que te tocaba día o noche</b> y 0 los salientes y libres.'],
 ['Antigüedad: vacaciones y AP que te tocan','antiguedad trienios ejercito años servicio corresponden cuantos dias vacaciones ap tocan credito','Ajustes → <b>Antigüedad</b>: pon el tiempo en el Ejército y tu fecha de ingreso en la Guardia Civil. Cuentan como para trienios. Vacaciones: 22 días (+1 a los 15 años, +2 a los 20, +3 a los 25, +4 a los 30). AP: 6 días (+2 con el 6.º trienio y +1 por trienio desde el 8.º), +1 por cada 24 o 31 de diciembre en sábado, domingo o festivo y +1 si un festivo nacional cae en sábado. Cada día son <b>7,5 h</b> y la fracción que sobra cuenta como un servicio más.'],
 ['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
@@ -1930,7 +1989,7 @@ function ayDatos(q){
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);const kt=ayT(ti);return{ti,tx:tx+ayRef(ti),sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length+t.filter(w=>kt.some(k=>ayPega(w,k))).length*.5}}).filter(x=>x.sc>=1).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
  ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Festivos y fines de semana en vacaciones (8 h)','Días sueltos de vacaciones','Crédito del año anterior','Permisos por causa justificada','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Pedir asuntos particulares o descansos','Turnos de Navidad y Semana Santa','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
- ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Crear mis propios turnos','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Parte médico de baja','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
+ ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Crear mis propios turnos','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Parte médico de baja','Enviar el parte firmado y libreta de correos','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES, pluses y festivos','eur',['ICRES: qué es','Exceso de jornada pagado (CREX y CREXT)','Servicios extraordinarios (SE)','ICREM: cambios en el servicio','Trabajador nocturno','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['nor','Normativa: dónde lo dice','doc',['OG 1/2016: vacaciones, permisos y licencias','OG 27/2023: personal a turnos','OG 11/2014: jornada y horario','OG 9/2025: ICRES','Escrito del crédito 2026']],
  ['app','La app: copia, instalar y más','cld',['Sugerencias y fallos','Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
