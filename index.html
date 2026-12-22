@@ -320,7 +320,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.28.2',VFECHA='22/12/2026';
+const VERSION='3.29.0',VFECHA='22/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1242,9 +1242,59 @@ function pintarLib(ed){const B=$('libBox');if(!B)return;const L=db.contactos||[]
     if(!n){aviso('Ponle un nombre');return}if(!correoOk(c)){aviso('Revisa la dirección de correo');return}
     db.contactos=db.contactos||[];db.contactos[ed]={n,c};guardar();pintarLib();aviso('Correo guardado')}}}
 /* enviar el parte ya firmado: fotos → PDF → compartir. Las fotos pueden llevar el diagnóstico: solo están en memoria mientras la hoja está abierta, no se guardan */
-async function fotoLienzo(f,giro,claro){const u=URL.createObjectURL(f.file);try{
+async function abrirFoto(file){const u=URL.createObjectURL(file);try{
   const im=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
-  const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*k),h=Math.round(im.naturalHeight*k),g=giro%2;
+  const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(u)}}
+/* busca la hoja: zona clara y poco coloreada más grande; esquinas = extremos en diagonal. Devuelve 4 puntos (0–1) o null si no está claro */
+function buscaHoja(o){const k=240/Math.max(o.width,o.height),w=Math.round(o.width*k),h=Math.round(o.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(o,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,N=w*h,V=new Uint8Array(N),H=new Array(256).fill(0);
+  for(let i=0;i<N;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],M=Math.max(r,g,b),m=Math.min(r,g,b);V[i]=Math.max(0,m-(M-m)*.6);H[V[i]]++}
+  let S=0;for(let i=0;i<256;i++)S+=i*H[i];let wb=0,sb=0,best=0,T=128;for(let i=0;i<256;i++){wb+=H[i];if(!wb||wb===N)continue;sb+=i*H[i];const q=wb*(N-wb)*Math.pow(sb/wb-(S-sb)/(N-wb),2);if(q>best){best=q;T=i}}
+  /* cierra las letras (máximo local) y se queda con la mancha más grande */
+  const mor=(A,f)=>{const B=new Uint8Array(N);for(let y=0;y<h;y++)for(let X=0;X<w;X++){let v=f?0:1;for(let a=-2;a<=2;a++)for(let e=-2;e<=2;e++){const yy=y+a,xx=X+e,q=yy<0||xx<0||yy>=h||xx>=w?(f?0:1):A[yy*w+xx];v=f?v|q:v&q}B[y*w+X]=v}return B};
+  let A=new Uint8Array(N);for(let i=0;i<N;i++)A[i]=V[i]>T?1:0;A=mor(mor(A,1),0);
+  const L=new Int32Array(N);let n=0,mejor=null;for(let i=0;i<N;i++){if(!A[i]||L[i])continue;n++;const P=[i];L[i]=n;let t=0,E=[[1e9,0],[-1e9,0],[-1e9,0],[1e9,0]];
+    while(P.length){const q=P.pop(),X=q%w,y=(q/w)|0;t++;const a=X+y,b=X-y;if(a<E[0][0])E[0]=[a,q];if(b>E[1][0])E[1]=[b,q];if(a>E[2][0])E[2]=[a,q];if(b<E[3][0])E[3]=[b,q];
+      for(const z of[X>0?q-1:-1,X<w-1?q+1:-1,y>0?q-w:-1,y<h-1?q+w:-1])if(z>=0&&A[z]&&!L[z]){L[z]=n;P.push(z)}}
+    if(!mejor||t>mejor.t)mejor={t,E}}
+  if(!mejor)return null;const Q=mejor.E.map(e=>[e[1]%w+.5,((e[1]/w)|0)+.5]);let a=0;for(let i=0;i<4;i++){const p=Q[i],q=Q[(i+1)%4];a+=p[0]*q[1]-q[0]*p[1]}a=Math.abs(a)/2;
+  if(a<N*.2||mejor.t/a<.9||mejor.t/a>1.12||!convexo(Q))return null;
+  /* mejor no recortar que comerse texto: lados opuestos parecidos y salto claro de papel a mesa en los 4 bordes */
+  const lar=i=>Math.hypot(Q[i][0]-Q[(i+1)%4][0],Q[i][1]-Q[(i+1)%4][1]);if(Math.min(lar(0),lar(2))/Math.max(lar(0),lar(2))<.6||Math.min(lar(1),lar(3))/Math.max(lar(1),lar(3))<.6)return null;
+  for(let i=0;i<4;i++){const p=Q[i],q=Q[(i+1)%4],l=lar(i),nx=-(q[1]-p[1])/l,ny=(q[0]-p[0])/l,D=[];for(let t=.06;t<.95;t+=.04){const X=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t,G=e=>{const xx=Math.round(X+nx*e),yy=Math.round(y+ny*e);return xx<0||yy<0||xx>=w||yy>=h?null:V[yy*w+xx]},de=G(5),fu=G(-5);if(fu!==null&&de!==null)D.push(de-fu)}
+    if(D.length>8&&D.filter(z=>z>14).length<D.length*.8)return null}
+  const cx=Q.reduce((z,p)=>z+p[0],0)/4,cy=Q.reduce((z,p)=>z+p[1],0)/4;return Q.map(p=>[(p[0]+(cx-p[0])*.012)/w,(p[1]+(cy-p[1])*.012)/h])}
+function convexo(Q){let s_=0;for(let i=0;i<4;i++){const[a,b,c]=[Q[i],Q[(i+1)%4],Q[(i+2)%4]],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(!z||(s_&&Math.sign(z)!==s_))return false;s_=Math.sign(z)}return true}
+const ENTERA=[[0,0],[1,0],[1,1],[0,1]],esEntera=q=>q.every((p,i)=>p[0]===ENTERA[i][0]&&p[1]===ENTERA[i][1]);
+/* endereza el cuadrilátero a un rectángulo (perspectiva); si la proporción es casi la de un folio, la deja en A4 */
+function endereza(o,q){if(esEntera(q))return o;const P=q.map(p=>[p[0]*o.width,p[1]*o.height]),D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  let W=(D(P[0],P[1])+D(P[3],P[2]))/2,H=(D(P[0],P[3])+D(P[1],P[2]))/2;const r=H/W;if(r>1.2&&r<1.65)W=H/1.4142;else if(r>.6&&r<.84)H=W/1.4142;const k=Math.min(1,2000/Math.max(W,H));W=Math.max(8,Math.round(W*k));H=Math.max(8,Math.round(H*k));
+  const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P,dx1=x1-x2,dx2=x3-x2,sx=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,sy=y0-y1+y2-y3,de=dx1*dy2-dx2*dy1,g=(sx*dy2-dx2*sy)/de,h=(dx1*sy-sx*dy1)/de,a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
+  const w=o.width,hh=o.height,I=o.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,hh).data,c=document.createElement('canvas');c.width=W;c.height=H;const cx=c.getContext('2d',{willReadFrequently:true}),J=cx.createImageData(W,H),O=J.data;
+  for(let v=0;v<H;v++)for(let u=0;u<W;u++){const U=(u+.5)/W,T=(v+.5)/H,z=g*U+h*T+1;let X=(a*U+b*T+x0)/z-.5,Y=(d*U+e*T+y0)/z-.5;X=Math.max(0,Math.min(w-1.001,X));Y=Math.max(0,Math.min(hh-1.001,Y));const xi=X|0,yi=Y|0,fx=X-xi,fy=Y-yi,m=(yi*w+xi)*4,n=(v*W+u)*4;
+    for(let t=0;t<3;t++)O[n+t]=(I[m+t]*(1-fx)+I[m+4+t]*fx)*(1-fy)+(I[m+w*4+t]*(1-fx)+I[m+w*4+4+t]*fx)*fy;O[n+3]=255}
+  cx.putImageData(J,0,0);return c}
+/* recortar a mano: se arrastra la esquina más cercana al dedo; lupa arriba para afinar */
+function recortar(o,q0){return new Promise(res=>{let v=$('recBox');if(!v){v=document.createElement('div');v.id='recBox';document.body.appendChild(v)}let q=q0.map(p=>[...p]);
+  v.innerHTML=`<div style="position:fixed;inset:0;background:#222;z-index:65;display:flex;flex-direction:column"><div style="display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bg)"><b style="flex:1">Recortar la hoja</b><button class="bt" id="rcD" style="width:auto;min-height:40px;padding:4px 12px;font-size:14px">Buscar bordes</button><button class="bt" id="rcE" style="width:auto;min-height:40px;padding:4px 12px;font-size:14px">Foto entera</button></div>
+  <div id="rcZ" style="flex:1;min-height:0;position:relative;touch-action:none;overflow:hidden"><canvas id="rcC" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+  <div style="padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg)"><p class="nota" style="margin:0 2px 8px;text-align:center">Arrastra las 4 esquinas hasta las del papel.</p><div class="m2"><button class="bt" id="rcX">Cancelar</button><button class="bt pri" id="rcOk">Recortar</button></div></div></div>`;
+  const Z=$('rcZ'),c=$('rcC'),x=c.getContext('2d');let B,sel=-1,of;
+  const pinta=()=>{const r=Z.getBoundingClientRect(),dp=devicePixelRatio||1;c.width=r.width*dp;c.height=r.height*dp;x.setTransform(dp,0,0,dp,0,0);const k=Math.min((r.width-44)/o.width,(r.height-44)/o.height);B={x:(r.width-o.width*k)/2,y:(r.height-o.height*k)/2,w:o.width*k,h:o.height*k};
+    x.drawImage(o,B.x,B.y,B.w,B.h);const P=q.map(p=>[B.x+p[0]*B.w,B.y+p[1]*B.h]);x.fillStyle='rgba(0,0,0,.5)';x.beginPath();x.rect(B.x,B.y,B.w,B.h);P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fill('evenodd');
+    x.lineWidth=2.5;x.strokeStyle='#4DA3FF';x.beginPath();P.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.stroke();P.forEach((p,i)=>{x.beginPath();x.arc(...p,i===sel?17:13,0,7);x.fillStyle='rgba(77,163,255,.35)';x.fill();x.strokeStyle='#fff';x.stroke()});
+    if(sel>=0){const L=54,p=q[sel],lx=P[sel][0]<r.width/2?r.width-L-10:L+10,ly=L+10;x.save();x.beginPath();x.arc(lx,ly,L,0,7);x.clip();x.fillStyle='#222';x.fillRect(lx-L,ly-L,2*L,2*L);const z=3*k;x.drawImage(o,lx-p[0]*o.width*z,ly-p[1]*o.height*z,o.width*z,o.height*z);x.restore();x.lineWidth=2;x.strokeStyle='#fff';x.beginPath();x.arc(lx,ly,L,0,7);x.stroke();x.strokeStyle='#4DA3FF';x.beginPath();x.moveTo(lx-12,ly);x.lineTo(lx+12,ly);x.moveTo(lx,ly-12);x.lineTo(lx,ly+12);x.stroke()}};
+  const pos=e=>{const r=Z.getBoundingClientRect();return[(e.clientX-r.left-B.x)/B.w,(e.clientY-r.top-B.y)/B.h]};
+  Z.onpointerdown=e=>{const p=pos(e);let m=1e9;q.forEach((a,i)=>{const d=Math.hypot((a[0]-p[0])*B.w,(a[1]-p[1])*B.h);if(d<m){m=d;sel=i}});if(m>70){sel=-1;return}of=[q[sel][0]-p[0],q[sel][1]-p[1]];Z.setPointerCapture(e.pointerId);pinta()};
+  Z.onpointermove=e=>{if(sel<0)return;const p=pos(e);q[sel]=[0,1].map(t=>Math.max(0,Math.min(1,p[t]+of[t])));pinta()};
+  Z.onpointerup=Z.onpointercancel=()=>{sel=-1;pinta()};
+  const re=()=>pinta();addEventListener('resize',re);const fin=r=>{removeEventListener('resize',re);v.innerHTML='';res(r)};
+  $('rcX').onclick=()=>fin(null);$('rcE').onclick=()=>{q=ENTERA.map(p=>[...p]);pinta()};$('rcD').onclick=()=>{const b=buscaHoja(o);if(b){q=b;pinta()}else aviso('No encuentro los bordes: arrastra tú las esquinas')};
+  $('rcOk').onclick=()=>{if(!convexo(q)){aviso('Las esquinas están cruzadas: colócalas otra vez');return}fin(q)};pinta()})}
+async function fotoLienzo(f,giro,claro){{
+  if(!f.o){f.o=await abrirFoto(f.file);const b=buscaHoja(f.o);f.q=b||ENTERA;f.auto=!!b}
+  const im=endereza(f.o,f.q),w=im.width,h=im.height,g=giro%2;
   const c=document.createElement('canvas');c.width=g?h:w;c.height=g?w:h;const x=c.getContext('2d',{willReadFrequently:true});x.translate(c.width/2,c.height/2);x.rotate(giro*Math.PI/2);x.drawImage(im,-w/2,-h/2,w,h);x.setTransform(1,0,0,1,0,0);
   if(claro){/* fondo del papel = máximo local suavizado; dividir por él quita sombras y deja el papel blanco */
     const m=document.createElement('canvas'),q=24;m.width=Math.ceil(c.width/q);m.height=Math.ceil(c.height/q);const D=x.getImageData(0,0,c.width,c.height),d=D.data,W=m.width,H=m.height,M=new Float32Array(W*H);
@@ -1252,17 +1302,17 @@ async function fotoLienzo(f,giro,claro){const u=URL.createObjectURL(f.file);try{
     const mx=m.getContext('2d'),I=mx.createImageData(W,H);for(let y=0;y<H;y++)for(let X=0;X<W;X++){let a=0,n=0;for(let v=-2;v<=2;v++)for(let z=-2;z<=2;z++){const yy=y+v,xx=X+z;if(yy>=0&&yy<H&&xx>=0&&xx<W){a+=M[yy*W+xx];n++}}const o=(y*W+X)*4;I.data[o]=I.data[o+1]=I.data[o+2]=a/n;I.data[o+3]=255}
     mx.putImageData(I,0,0);const b=document.createElement('canvas');b.width=c.width;b.height=c.height;const bx=b.getContext('2d',{willReadFrequently:true});bx.imageSmoothingQuality='high';bx.drawImage(m,0,0,W*q,H*q);const B=bx.getImageData(0,0,c.width,c.height).data;
     for(let i=0;i<d.length;i+=4){const f_=1.08/Math.max(60,B[i])*255;for(let z=0;z<3;z++){const v=d[i+z]*f_;d[i+z]=v>255?255:v<0?0:255*Math.pow(v/255,1.35)}}x.putImageData(D,0,0)}
-  return c}finally{URL.revokeObjectURL(u)}}
+  return c}}
 function abrirFirmado(){
   const h=$('hForm');let dest='',F=[],vez=0;
   h.innerHTML=`<div class="asa"></div><h2>Enviar parte de baja</h2><p class="sub">Cuando el médico ya lo haya firmado. Sigue los pasos: la app convierte la foto en PDF.</p>
   <div class="lbl"><b>1.</b> ¿A quién va?</div><div class="chips"><button type="button" data-fd="UNIDAD">Unidad</button><button type="button" data-fd="SANIDAD">Sanidad (órgano médico)</button></div><div id="fiAv"></div>
   <div class="lbl"><b>2.</b> ¿A qué correo?</div><div id="fiCo"></div>
   <div class="lbl"><b>3.</b> Foto del papel firmado</div><div id="fiP" style="display:flex;gap:10px;flex-wrap:wrap"></div>
-  <input type="file" id="fiC" accept="image/*" capture="environment" hidden><input type="file" id="fiG" accept="image/*" multiple hidden>
+  <p class="nota" id="fiR" style="margin:6px 2px 0"></p><input type="file" id="fiC" accept="image/*" capture="environment" hidden><input type="file" id="fiG" accept="image/*" multiple hidden>
   <div class="m2" id="fiB" style="margin-top:6px"><button class="bt" id="fiCam">📷 Hacer foto</button><button class="bt" id="fiGal">De la galería</button></div>
   <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="fiCl" checked style="width:22px;height:22px"> Aclarar el papel (como un escáner)</label>
-  <p class="nota">Pon la hoja plana, con luz y que ocupe toda la foto. La app no guarda ni la foto ni el PDF; si queda una copia en la galería o en Descargas, bórrala tú.</p>
+  <p class="nota">Pon la hoja plana, con luz y sobre un fondo más oscuro que el papel, y que se vean las 4 esquinas. La app no guarda ni la foto ni el PDF; si queda una copia en la galería o en Descargas, bórrala tú.</p>
   <div class="m2"><button class="bt" id="fiX">Cancelar</button><button class="bt pri" id="fiOk">Revisar y enviar</button></div>`;
   let para=null;const corr=nuevo=>{const L=db.contactos||[];$('fiCo').innerHTML=`<div class="chips">${L.map((x,i)=>`<button type="button" data-fc="${i}" class="${para===x.c?'sel':''}">✉ ${esc(x.n)}</button>`).join('')}${nuevo?'':'<button type="button" id="fcN">+ Añadir</button>'}</div>${para?`<p class="nota" style="margin:6px 2px 0;overflow-wrap:anywhere">${esc(para)}</p>`:''}${nuevo?'<div class="sc" style="margin:8px 0 0"><input class="ftxt" id="fcNom" maxlength="30" placeholder="Nombre (Oficina, Sanidad…)" aria-label="Nombre"><input class="ftxt" id="fcCor" type="email" maxlength="90" autocomplete="off" placeholder="Correo" aria-label="Correo" style="margin-top:6px"><div class="m2" style="margin-top:8px"><button class="bt" id="fcX">Cancelar</button><button class="bt pri" id="fcOk">Guardar</button></div></div>':''}`;
     h.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{para=L[+b.dataset.fc].c;corr()});if($('fcN'))$('fcN').onclick=()=>corr(1);
@@ -1271,9 +1321,9 @@ function abrirFirmado(){
   const pinta=async()=>{const v=++vez,C=[];for(const f of F){try{C.push(await fotoLienzo(f,f.g,$('fiCl').checked))}catch(e){C.push(null)}}if(v!==vez||!$('fiP'))return;
     if(C.includes(null)){F=F.filter((_,i)=>C[i]);aviso('No se pudo abrir esa imagen')}const K=C.filter(Boolean);F.forEach((f,i)=>f.cv=K[i]);$('fiP').innerHTML='';
     F.forEach((f,i)=>{const d=document.createElement('div');d.style.cssText='width:104px';const m=document.createElement('canvas');m.width=208;m.height=Math.round(208*f.cv.height/f.cv.width);m.getContext('2d').drawImage(f.cv,0,0,m.width,m.height);m.style.cssText='width:104px;display:block;border-radius:8px;border:1px solid var(--line)';d.appendChild(m);
-      const b=document.createElement('div');b.className='m2';b.style.cssText='gap:4px;margin-top:4px';b.innerHTML=`<button class="bt" data-fg aria-label="Girar" style="min-height:40px;padding:2px">↻</button><button class="bt peli" data-fq aria-label="Quitar" style="min-height:40px;padding:2px">✕</button>`;
-      b.querySelector('[data-fg]').onclick=()=>{f.g=(f.g+1)%4;pinta()};b.querySelector('[data-fq]').onclick=()=>{F.splice(F.indexOf(f),1);pinta()};d.appendChild(b);$('fiP').appendChild(d)});
-    $('fiB').style.display=F.length>=3?'none':''};
+      const b=document.createElement('div');b.className='m2';b.style.cssText='gap:4px;margin-top:4px';b.innerHTML=`<button class="bt" data-fg aria-label="Girar" style="min-height:40px;padding:2px">↻</button><button class="bt peli" data-fq aria-label="Quitar" style="min-height:40px;padding:2px">✕</button>`;const r=document.createElement('button');r.className='bt';r.dataset.fr='';r.style.cssText='min-height:40px;padding:2px;margin-top:4px;font-size:14px';r.textContent='Recortar';r.onclick=async()=>{const q=await recortar(f.o,f.q);if(q){f.q=q;f.auto=true;pinta()}};
+      b.querySelector('[data-fg]').onclick=()=>{f.g=(f.g+1)%4;pinta()};b.querySelector('[data-fq]').onclick=()=>{F.splice(F.indexOf(f),1);pinta()};d.appendChild(b);d.appendChild(r);$('fiP').appendChild(d)});
+    $('fiB').style.display=F.length>=3?'none':'';$('fiR').textContent=!F.length?'':F.every(f=>f.auto)?'Hoja recortada. Si no ha quedado bien, pulsa «Recortar».':'No he encontrado los bordes de la hoja: pulsa «Recortar» y marca las 4 esquinas.'};
   const mete=e=>{F=F.concat([...e.target.files].filter(f=>/^image\//.test(f.type)).map(file=>({file,g:0}))).slice(0,3);e.target.value='';pinta()};
   $('fiCam').onclick=()=>$('fiC').click();$('fiGal').onclick=()=>$('fiG').click();$('fiC').onchange=mete;$('fiG').onchange=mete;$('fiCl').onchange=pinta;
   h.querySelectorAll('[data-fd]').forEach(b=>b.onclick=()=>{dest=b.dataset.fd;{const u=(db.ultCorreo||{})[dest];para=(db.contactos||[]).some(x=>x.c===u)?u:null;corr()}h.querySelectorAll('[data-fd]').forEach(y=>y.classList.toggle('sel',y===b));
@@ -1282,7 +1332,7 @@ function abrirFirmado(){
     if(!para){aviso('Elige a qué correo va');$('fiCo').scrollIntoView({behavior:'smooth',block:'center'});return}
     if(!F.length){aviso('Añade la foto del papel');return}if(F.some(f=>!f.cv)){aviso('Espera a que cargue la foto');return}
     const b=$('fiOk');b.textContent='Creando…';let x;
-    try{await cargarPdfLib();const doc=await PDFLib.PDFDocument.create();for(const f of F){const c=f.cv,t=c.width>c.height,W=t?841.89:595.28,H=t?595.28:841.89,j=await doc.embedJpg(c.toDataURL('image/jpeg',.82)),k=Math.min((W-20)/c.width,(H-20)/c.height),g=doc.addPage([W,H]);g.drawImage(j,{x:(W-c.width*k)/2,y:(H-c.height*k)/2,width:c.width*k,height:c.height*k})}
+    try{await cargarPdfLib();const doc=await PDFLib.PDFDocument.create();for(const f of F){const c=f.cv,t=c.width>c.height,W=t?841.89:595.28,H=t?595.28:841.89,j=await doc.embedJpg(c.toDataURL('image/jpeg',.82)),a4=Math.abs(c.width/c.height-W/H)<.02,k=a4?W/c.width:Math.min((W-20)/c.width,(H-20)/c.height),g=doc.addPage([W,H]);g.drawImage(j,{x:(W-c.width*k)/2,y:(H-c.height*k)/2,width:c.width*k,height:c.height*k})}
       const D=datosIT(),nombre=nombreSol({tipo:'IT',env:str(hoyN()),filas:[]},{nom:`${D.ape1||''} ${D.ape2||''}, ${D.nom||''}`}).replace('PARTE_BAJA','PARTE_'+dest);
       x=await revisarPdf(new File([await doc.save()],nombre,{type:'application/pdf'}),nombre,'Parte médico',{cab:dest==='UNIDAD'?'Para la unidad':'Para Sanidad',para});if(x==='ok'){db.ultCorreo=db.ultCorreo||{};db.ultCorreo[dest]=para;guardar()}}
     catch(e){b.textContent='Revisar y enviar';aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');return}
@@ -1933,7 +1983,7 @@ const AYUDA=[
 ['Trabajadas y deducibles','trabajadas reales deducibles diferencia computadas','<b>Computadas = trabajadas + deducibles.</b> Vacaciones, AP, fechas señaladas, permisos y bajas son deducibles: cuentan como hechas para llegar a la referencia (12 h si ese día te tocaba servicio).'],
 ['Crear parte de baja','estoy enfermo enferma medico causa diagnostico guarda privacidad dni rellenar mis datos recordar crear parte medico baja incapacidad temporal impreso medico papel firmar rellenar confirmacion alta enfermo it','Ajustes → Formularios → <b>Crear parte de baja</b> (o toca el día → Baja). Puedes sacarlo <b>en blanco</b> o <b>con tus datos</b>: rellena el apartado 1 en los 3 ejemplares y el resto lo completa el médico. Al imprimirlo, descargarlo o enviarlo queda constancia en <b>Mis solicitudes</b>. La app no guarda la causa ni el diagnóstico. El original va al órgano médico y la copia sin diagnóstico, a la unidad.'],
 ['Direcciones de correo','direccion direcciones correo correos email emails libreta contactos contacto poner guardar añadir anadir puesto sale pegar para oficina sanidad','Ajustes → <b>Direcciones de correo</b> → <b>«+ Añadir un correo»</b>: pones un nombre (Oficina, Sanidad…) y la dirección. Se guardan solo en tu móvil. Al enviar cualquier formulario, elige el contacto: su dirección <b>se copia sola</b> y la <b>pegas en «Para»</b>. La app no puede dejarla ya escrita en el correo, porque una web no puede poner a la vez el destinatario y el PDF adjunto.'],
-['Enviar parte de baja','enviar mandar parte firmado papel foto pdf escanear escaneo escaner correo adjuntar oficina sanidad unidad diagnostico','Ajustes → Formularios → <b>Enviar parte de baja</b> te guía: 1) si va a la <b>unidad</b> (ejemplar sin causa ni diagnóstico) o a <b>Sanidad</b> (el original); 2) a qué <b>correo</b> va (se ponen en Ajustes → <b>Direcciones de correo</b>); 3) la <b>foto</b> del papel, que se convierte en <b>PDF</b>. Al pulsar <b>Enviar</b> se copia la dirección sola: elige tu correo y pégala en «Para». La app no guarda la foto.'],
+['Enviar parte de baja','recortar bordes esquinas mesa girar enderezar foto torcida enviar mandar parte firmado papel foto pdf escanear escaneo escaner correo adjuntar oficina sanidad unidad diagnostico','Ajustes → Formularios → <b>Enviar parte de baja</b> te guía: 1) si va a la <b>unidad</b> (ejemplar sin causa ni diagnóstico) o a <b>Sanidad</b> (el original); 2) a qué <b>correo</b> va (se ponen en Ajustes → <b>Direcciones de correo</b>); 3) la <b>foto</b> del papel, que se convierte en <b>PDF</b>. La app busca sola los bordes de la hoja, quita la mesa y la endereza; si no acierta, pulsa <b>Recortar</b> y arrastra las 4 esquinas (↻ gira la foto). Al pulsar <b>Enviar</b> se copia la dirección sola: elige tu correo y pégala en «Para». La app no guarda la foto.'],
 ['Horas de la baja','baja bajas cuenta horas computa enfermedad','La baja ocupa todos los días del periodo y <b>no gasta crédito</b>. Para horas cuenta <b>12 h los días que te tocaba día o noche</b> y 0 los salientes y libres.'],
 ['Antigüedad: vacaciones y AP que te tocan','antiguedad trienios ejercito años servicio corresponden cuantos dias vacaciones ap tocan credito','Ajustes → <b>Antigüedad</b>: pon el tiempo en el Ejército y tu fecha de ingreso en la Guardia Civil. Cuentan como para trienios. Vacaciones: 22 días (+1 a los 15 años, +2 a los 20, +3 a los 25, +4 a los 30). AP: 6 días (+2 con el 6.º trienio y +1 por trienio desde el 8.º), +1 por cada 24 o 31 de diciembre en sábado, domingo o festivo y +1 si un festivo nacional cae en sábado. Cada día son <b>7,5 h</b> y la fracción que sobra cuenta como un servicio más.'],
 ['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
@@ -2076,6 +2126,7 @@ function sincNav(){setTimeout(()=>{const n=!!hojaAbierta||!enCal();
   else if(!n&&centinela){centinela=false;ignorar=true;history.back()}},0)}
 function atras(){
   if(pkAbierto()){cerrarPk();return}
+  if($('recBox')&&$('recBox').innerHTML){$('rcX').click();return}
   if($('pdfVisor')&&$('pdfVisor').innerHTML){const b=$('pvCor')||$('pvC');if(b){b.click();return}}
   if($('pdfBox')&&$('pdfBox').innerHTML){$('pdfBox').innerHTML='';return}
   if(hojaAbierta){if(hojaAbierta.id==='hAyu'){const v=hojaAbierta.querySelector('#ayL .volver');if(v){v.click();return}}cerrar();return}
