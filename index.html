@@ -185,7 +185,10 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
   html,body{background:#fff!important}
   body *{visibility:hidden}
   #papel,#papel *,#printPdf,#printPdf *{visibility:visible}
-  #printPdf{position:absolute;left:0;top:0;width:100%}
+  body.impPdf>*:not(#printPdf){display:none!important}
+  body.impPdf{padding:0;overflow:visible}
+  #printPdf{position:static;width:100%}
+  #printPdf img{width:auto!important;max-width:100%;height:auto;max-height:280mm;margin:0 auto}
   body.impPdf #papel{display:none}
   #papel{position:absolute;left:0;top:0;transform:none!important;width:194mm;padding:0}
   .fija,.noimp,.toast{display:none!important}
@@ -317,7 +320,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.26.1',VFECHA='17/12/2026';
+const VERSION='3.27.0',VFECHA='22/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -723,7 +726,7 @@ function rango(n,k,b0){
   ${k==='FS'&&temporadaCerca(n)?(()=>{const x=temporadaCerca(n),f=v=>v.slice(8,10)+'/'+v.slice(5,7);return `<div class="lbl">Turnos de ${x.p} ${x.ano}</div><div class="chips">${x.t.map((t,i)=>`<button type="button" data-tfs="${t[0]}|${t[1]}">${ordT(i)} ${f(t[0])}–${f(t[1])}</button>`).join('')}</div><p class="nota" style="margin:6px 2px 0">Son 3 días seguidos dentro del turno: ajusta «Desde» y «Hasta» si hace falta.</p>`})():''}
   ${k==='V'||k==='AP'?'<div id="rAnt"></div>':''}${k==='P'?`<div class="lbl">Motivo</div><select id="rMot" class="ftxt"><option value="">Elige el motivo…</option>${MOTIVOS.map(m=>`<option value="${m.id}">${esc(m.t)}</option>`).join('')}</select><label class="fila" id="rMismoL" style="font-size:14px;color:var(--muted);display:none"><input type="checkbox" id="rMismo" style="width:22px;height:22px"> Empiezo el mismo día del hecho (si no, empieza al día siguiente)</label><div class="nota" id="rMotN" style="margin:4px 2px 0"></div>`:''}<div class="sc" id="rRes" style="margin:8px 0 12px"></div>
   <div class="m2"><button class="bt" id="rAtras">Atrás</button><button class="bt pri" id="rOk">Apuntar</button></div>
-  ${k==='V'?'<div style="height:8px"></div><button class="bt" id="rForm">Apuntar y rellenar la solicitud</button>':''}${k==='FS'?'<div style="height:8px"></div><button class="bt" id="rFormFS">Rellenar la solicitud (sin apuntar)</button>':''}${k==='AP'?'<div style="height:8px"></div><button class="bt" id="rFormAP">Apuntar y rellenar la solicitud</button>':''}`;
+  ${k==='V'?'<div style="height:8px"></div><button class="bt" id="rForm">Apuntar y rellenar la solicitud</button>':''}${k==='B'?'<div style="height:8px"></div><button class="bt" id="rFormIT">Sacar el parte médico (sin apuntar)</button>':''}${k==='FS'?'<div style="height:8px"></div><button class="bt" id="rFormFS">Rellenar la solicitud (sin apuntar)</button>':''}${k==='AP'?'<div style="height:8px"></div><button class="bt" id="rFormAP">Apuntar y rellenar la solicitud</button>':''}`;
   const RA=k==='V'||k==='AP'?cajaAnt('rAnt',()=>num($('rDesde').value||str(n)),'-',k):null;
   const extra=(a,b,L,Ya,Y)=>{let t='';if(Ya!=null&&b>plazoAnt(Ya))t+=`<div class="nota" style="color:var(--bad);margin-top:8px">El crédito ${Ya} solo vale hasta el ${fPl(Ya)}: cambia «Hasta» o quita la marca del crédito ${Ya}.</div>`;
     if(k==='V'){const w=avisoSueltos(Y,L,Ya!=null);if(w)t+=`<div class="nota" style="color:var(--warn);margin-top:8px">⚠️ ${w}</div>`;else{const r=sueltos(Y,L);if(r.nuevo)t+=`<div class="fechas">Bloque corto: cuenta como días sueltos (llevarías ${r.n} de 6 en el año).</div>`}}return t};
@@ -769,6 +772,7 @@ function rango(n,k,b0){
     aviso(M8()?`${TXT[k]}: ${r.L.length} ${r.L.length===1?'día':'días'}${k==='B'?'':fijo8()?' ('+r.L.filter(hab).length+' hábiles)':''}`:k==='B'?`Baja apuntada (${r.L.length} ${r.L.length>1?'días':'día'})`:`${TXT[k]}: ${r.L.length} ${r.L.length>1?'servicios':'servicio'} (${r.L.length*12} h)`)};
   ponX(h);
   if($('rFormAP'))$('rFormAP').onclick=()=>{const r=act();if(!r)return;if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}if(r.L.length){pon(r);guardar();pintarCal()}abrirFormAP(r.a,r.b,RA&&$('rAntC')?r.Ya!=null:undefined)};
+  if($('rFormIT'))$('rFormIT').onclick=abrirFormIT;
   if($('rFormFS'))$('rFormFS').onclick=()=>{const r=act();if(!r)return;abrirFormFS(r.a,r.b)};
   if($('rForm'))$('rForm').onclick=()=>{const r=act();if(!r)return;if(r.mal){aviso(`El crédito ${r.Ya} solo vale hasta el ${fPl(r.Ya)}`);return}if(esVerano(r.a,r.b)){abrirForm(r.a,r.b);return}if(r.L.length){pon(r);guardar();pintarCal()}abrirForm(r.a,r.b,RA&&$('rAntC')?r.Ya!=null:undefined)};
   act();
@@ -1009,7 +1013,7 @@ function borrarSol(r){
   if(!r)return;const k=TIPO_SOL[r.tipo]||'V',L=apuntadosSol(r),h=$('hForm');
   const per=r.filas.filter(x=>x[0]).map(([x,y])=>x.slice(8,10)+'/'+x.slice(5,7)+'–'+(y||x).slice(8,10)+'/'+(y||x).slice(5,7)).join(', ');
   h.innerHTML=`<div class="asa"></div><h2>¿Borrar esta solicitud?</h2>
-  <p class="sub">${TXT[k]} · ${esc(per)}.${L.length?` En el calendario tienes <b>${L.length} ${L.length===1?'servicio apuntado':'servicios apuntados'}</b> de esas fechas: se quitan, vuelves a tu turno y las <b>${L.length*12} h</b> vuelven a tu crédito.`:' No tiene días apuntados en el calendario.'}</p>
+  <p class="sub">${r.tipo==='IT'?'Parte médico del '+r.env.split('-').reverse().join('/'):r.tipo==='DES'?'Solicitud de descanso':TXT[k]+' · '+esc(per)}.${L.length?` En el calendario tienes <b>${L.length} ${L.length===1?'servicio apuntado':'servicios apuntados'}</b> de esas fechas: se quitan, vuelves a tu turno y las <b>${L.length*12} h</b> vuelven a tu crédito.`:' No tiene días apuntados en el calendario.'}</p>
   ${L.length?`<div class="fechas" style="margin:-4px 0 10px">${rangos(L)}</div>`:''}
   <button class="bt peli" id="bsSi">${L.length?'Borrar solicitud y quitar los días':'Borrar solicitud'}</button>
   ${L.length?'<div style="height:8px"></div><button class="bt" id="bsSolo">Borrar solo la solicitud (dejar los días)</button>':''}
@@ -1065,6 +1069,7 @@ function nombreSol(r,P){
   const ini=ap.split(/\s+/).filter(w=>w&&!/^(de|del|la|las|los|y)$/i.test(w)).map(w=>w[0].toUpperCase()).join('').normalize('NFD').replace(/[^A-Z]/g,'');
   const f=v=>v?v.slice(8,10)+'-'+v.slice(5,7)+'-'+v.slice(2,4):'';
   const FF=r.mod==='anul'?(r.filasRef||[]):r.filas,ds=FF.map(x=>x[0]).filter(Boolean).sort(),as=FF.map(x=>x[1]||x[0]).filter(Boolean).sort();
+  if(r.tipo==='IT')return `${n||'Parte'}${ini}_${f(r.env)}_PARTE_BAJA.pdf`;
   if(r.tipo==='DES')return `${n||'Solicitud'}${ini}_${(r.mes||'').slice(5,7)}-${(r.mes||'').slice(2,4)}_DES.pdf`;
   return `${n||'Solicitud'}${ini}_${f(ds[0])}_${f(as[as.length-1])}_${r.tipo==='FS'?'FS':r.sec==='B'?'VB':r.tipo}${r.mod==='anul'?'_ANUL':r.mod==='modi'?'_MOD':''}.pdf`;
 }
@@ -1099,32 +1104,33 @@ function pdfListo(file,nombre){
 }
 /* revisar el PDF antes de enviarlo: se ve tal cual y se elige Corregir / Imprimir / Descargar / Enviar.
    Devuelve 'ok' si se envió, descargó o imprimió (entonces se guarda la solicitud) o 'no' si se vuelve a corregir. */
-function revisarPdf(file,nombre,titulo){if(!centinela){try{history.pushState({c:1},'')}catch(e){}centinela=true}return new Promise(res=>{
+function revisarPdf(file,nombre,titulo,op={}){if(!centinela){try{history.pushState({c:1},'')}catch(e){}centinela=true}return new Promise(res=>{
   let v=$('pdfVisor');if(!v){v=document.createElement('div');v.id='pdfVisor';document.body.appendChild(v)}
   const comp=!!(navigator.canShare&&navigator.canShare({files:[file]})),u=URL.createObjectURL(file);
   v.innerHTML=`<div style="position:fixed;inset:0;background:#2b2b2b;z-index:60;display:flex;flex-direction:column">
-  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><button class="volver" id="pvVol" style="padding:0 4px 0 0"><svg class="ic"><use href="#i-back"/></svg></button><div style="flex:1;min-width:0"><b>Revisa la solicitud</b><div class="nota" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nombre)}</div></div><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 12px">Ampliar</button></div>
+  <div style="display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg)"><button class="volver" id="pvVol" style="padding:0 4px 0 0"><svg class="ic"><use href="#i-back"/></svg></button><div style="flex:1;min-width:0"><b>${esc(op.cab||'Revisa la solicitud')}</b><div class="nota" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nombre)}</div></div><button class="bt" id="pvZ" style="width:auto;min-height:40px;padding:4px 12px">Ampliar</button></div>
   <div id="pvCaja" style="flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch"><p class="nota" style="color:#ddd;text-align:center">Cargando la vista previa…</p></div>
   <div style="display:grid;grid-template-columns:repeat(${comp?4:3},minmax(0,1fr));gap:6px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg)">
    <button class="bt" id="pvCor" style="padding:6px 4px;font-size:14px">Corregir</button>
    <button class="bt" id="pvImp" style="padding:6px 4px;font-size:14px">Imprimir</button>
    <a class="bt${comp?'':' pri'}" id="pvDes" href="${u}" download="${esc(nombre)}" style="padding:6px 4px;font-size:14px;text-decoration:none;${comp?'color:inherit':''}">Descargar</a>
    ${comp?'<button class="bt pri" id="pvEnv" style="padding:6px 4px;font-size:14px">Enviar</button>':''}</div></div>`;
-  let cv=null;const fin=r=>{v.innerHTML='';const pp=$('printPdf');if(pp)pp.remove();document.body.classList.remove('impPdf');setTimeout(()=>URL.revokeObjectURL(u),60000);res(r)};
-  $('pvCor').onclick=()=>fin('no');$('pvVol').onclick=()=>fin('no');
+  let cv=null,hojas=[],impreso=false;const fin=r=>{v.innerHTML='';const pp=$('printPdf');if(pp)pp.remove();document.body.classList.remove('impPdf');setTimeout(()=>URL.revokeObjectURL(u),60000);res(r)};
+  $('pvCor').onclick=()=>fin(impreso?'ok':'no');$('pvVol').onclick=()=>fin('no');
   $('pvDes').onclick=()=>{setTimeout(()=>{aviso('PDF descargado: '+nombre);fin('ok')},400)};
   if(comp)$('pvEnv').onclick=async()=>{const r=await compartirPdf(file,titulo||'Solicitud');const ok=()=>{aviso('Solicitud enviada');fin('ok')};if(r==='ok')ok();else if(r==='duda')preguntaEnvio(ok)};
   $('pvImp').onclick=()=>{if(!cv){aviso('Espera a que cargue la vista previa');return}
     let pp=$('printPdf');if(!pp){pp=document.createElement('div');pp.id='printPdf';document.body.appendChild(pp)}
-    pp.innerHTML=`<img src="${cv.toDataURL('image/png')}" style="width:100%;display:block">`;document.body.classList.add('impPdf');
+    const L=hojas.filter((_,i)=>!(op.noImp||[]).includes(i+1));pp.innerHTML=L.map((c,i)=>`<img src="${c.toDataURL('image/png')}" style="width:100%;display:block${i<L.length-1?';break-after:page':''}">`).join('');document.body.classList.add('impPdf');
     const vuelta=()=>{document.body.classList.remove('impPdf');removeEventListener('afterprint',vuelta)};addEventListener('afterprint',vuelta);
     setTimeout(()=>{try{window.print()}catch(e){aviso('Este navegador no deja imprimir desde aquí: usa «Descargar»');return}
-      setTimeout(()=>{const ok=document.getElementById('pdfVisor')&&document.getElementById('pvCor');if(ok){$('pvImp').textContent='Impreso ✓'}},300)},150)};
-  (async()=>{try{await cargarPdfJs();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,pg=await pdf.getPage(1);
-    const W=Math.min(innerWidth,900)*2.5,vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/vp0.width});
-    cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.cssText='width:100%;display:block;margin:0 auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)';
-    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const caja=$('pvCaja');if(!caja)return;caja.innerHTML='';caja.appendChild(cv);let z=false;
-    $('pvZ').onclick=()=>{z=!z;cv.style.width=z?'220%':'100%';$('pvZ').textContent=z?'Reducir':'Ampliar'}}
+      setTimeout(()=>{const ok=document.getElementById('pdfVisor')&&document.getElementById('pvCor');if(ok){impreso=true;$('pvImp').textContent='Impreso ✓';$('pvCor').textContent='Hecho'}},300)},150)};
+  (async()=>{try{await cargarPdfJs();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,H=[];
+    for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),W=Math.min(innerWidth,900)*2.5,vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/vp0.width});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.cssText='width:100%;display:block;margin:0 auto 10px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4)';
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp,intent:'print'}).promise;H.push(c)}
+    const caja=$('pvCaja');if(!caja)return;hojas=H;cv=H[0];caja.innerHTML='';H.forEach(c=>caja.appendChild(c));let z=false;
+    $('pvZ').onclick=()=>{z=!z;H.forEach(c=>{c.style.width=z?'220%':'100%'});$('pvZ').textContent=z?'Reducir':'Ampliar'}}
    catch(e){const caja=$('pvCaja');if(caja)caja.innerHTML='<p class="nota" style="color:#ddd;text-align:center">No se pudo mostrar la vista previa (la primera vez necesita internet). Puedes descargarlo y abrirlo.</p>'}})();
 })}
 /* visor de PDF dentro de la app (pdf.js de Mozilla, se descarga la primera vez que se usa) */
@@ -1181,7 +1187,42 @@ async function crearPdfDes(o){
   const bytes=await doc.save(),nombre=nombreSol(o,P),file=new File([bytes],nombre,{type:'application/pdf'});
   return revisarPdf(file,nombre,'Solicitud de descanso');
 }
+/* parte médico de incapacidad temporal (impreso del RD 67/2026): en blanco o con el apartado 1 relleno. Se rellenan los campos del propio PDF (pdf.js), sin quitarle la protección.
+   La app no pide ni guarda nada médico: tipo de parte, causa, diagnóstico y fechas los pone el médico. */
+const CAMPOS_IT=[['ape1','Primer apellido','Ape1_p'],['ape2','Segundo apellido','Ape2_p'],['nom','Nombre','Nom_p'],['dni','DNI','NIF_p'],['emp','Empleo','emp_p'],['des','Destino','des_p'],['tel','Teléfono','tel_p'],['mail','Correo electrónico','mail_p'],['dir','Domicilio (calle, número, localidad)','dir_p']];
+function datosIT(){const P=db.perfil||{};if(P.it)return P.it;const[a,n]=(P.nom||'').includes(',')?P.nom.split(','):['',P.nom||''],w=a.trim().split(/\s+/).filter(Boolean);
+  return{ape1:w[0]||'',ape2:w.slice(1).join(' '),nom:(n||'').trim(),emp:P.emp||'',des:P.uni||''}}
+async function crearPdfIT(o,D){
+  const r=await fetch('form-parte-it.pdf');if(!r.ok)throw new Error('sin impreso');const base=await r.arrayBuffer();let bytes=base;
+  if(o.datos){D=D||datosIT();await cargarPdfJs();const pdf=await pdfjsLib.getDocument({data:new Uint8Array(base.slice(0))}).promise,M={};CAMPOS_IT.forEach(([k,,f])=>{M[f]=String(D[k]||'').trim()});
+    for(let i=1;i<=pdf.numPages;i++)for(const a of await (await pdf.getPage(i)).getAnnotations())if(M[a.fieldName])pdf.annotationStorage.setValue(a.id,{value:M[a.fieldName]});
+    bytes=await pdf.saveDocument()}
+  const nombre=o.datos?nombreSol(o,{nom:`${D.ape1||''} ${D.ape2||''}, ${D.nom||''}`}):'Parte_medico_IT_en_blanco.pdf';
+  return revisarPdf(new File([bytes],nombre,{type:'application/pdf'}),nombre,'Parte médico',{cab:o.datos?'Revisa el parte':'Parte en blanco',noImp:[2]})}
+function abrirFormIT(){
+  const h=$('hForm'),D0=datosIT();
+  h.innerHTML=`<div class="asa"></div><h2>Parte médico de baja</h2>
+  <p class="sub">Impreso oficial de incapacidad temporal, para llevarlo al médico. Trae los 3 ejemplares: órgano médico, unidad y para ti.</p>
+  <button class="bt" id="itBl">En blanco, para rellenarlo a mano</button>
+  <div class="lbl">O con tus datos ya puestos (apartado 1)</div>
+  ${CAMPOS_IT.map(([k,t])=>`<input class="ftxt" id="it_${k}" placeholder="${t}" aria-label="${t}" maxlength="90" ${k==='tel'?'inputmode="tel"':k==='mail'?'type="email"':''} autocomplete="off" value="${esc(D0[k]||'')}" style="margin-top:6px">`).join('')}
+  <p class="nota">Lo que dejes vacío sale en blanco. El resto del parte (tipo, causa, diagnóstico, fechas y firma) lo rellena el médico: la app no lo pide ni lo guarda.</p>
+  <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="itRec" ${(db.perfil||{}).noIt?'':'checked'} style="width:22px;height:22px"> Recordar estos datos en este móvil</label>
+  <p class="nota" style="margin-top:0">Si los recuerdas, el DNI, el teléfono y el domicilio también van dentro de tu copia de seguridad: no se la mandes a nadie.</p>
+  <div class="m2"><button class="bt" id="itX">Cancelar</button><button class="bt pri" id="itOk">Revisar y sacar</button></div>`;
+  abrir(h);$('itX').onclick=cerrar;
+  const saca=async(datos,b)=>{const t=b.textContent,D={};CAMPOS_IT.forEach(([k])=>{D[k]=$('it_'+k).value.trim()});
+    if(datos&&!Object.values(D).some(Boolean)){aviso('Pon algún dato o usa «En blanco»');return}
+    b.textContent='Creando…';const r={id:Date.now(),tipo:'IT',env:str(hoyN()),filas:[],datos};let x;
+    try{x=await crearPdfIT(r,D)}catch(e){b.textContent=t;aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');return}
+    b.textContent=t;
+    if(datos){db.perfil=db.perfil||{};if($('itRec').checked){db.perfil.it=D;delete db.perfil.noIt}else{delete db.perfil.it;db.perfil.noIt=1}guardar()}
+    if(x!=='ok')return;
+    db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();setTimeout(()=>aviso('Guardado en Mis solicitudes'),300)};
+  $('itBl').onclick=()=>saca(false,$('itBl'));$('itOk').onclick=()=>saca(true,$('itOk'));
+}
 async function crearPdfVac(o){
+  if(o.tipo==='IT')return crearPdfIT(o);
   await cargarPdfLib();const{PDFDocument,PDFName,StandardFonts,rgb}=PDFLib,P=db.perfil||{};
   if(o.tipo==='DES')return crearPdfDes(o);
   const LY=LAYOUT_PERM[o.tipo],FS_=!!LY,base=await (await fetch(LY?LY.file:'form-vacaciones.pdf')).arrayBuffer();
@@ -1641,13 +1682,13 @@ function abrirAju(sub){
   ${[['nom','Apellidos y nombre'],['emp','Empleo'],['tip','TIP'],['uni','Unidad'],['loc','Localización (teléfono, domicilio)']].map(([k,t])=>`<input class="ftxt pf" data-k="${k}" placeholder="${t}" aria-label="${t}" value="${esc((db.perfil||{})[k]||'')}" style="margin-top:6px">`).join('')}
   <div class="lbl">Mi firma (se pone sola en las solicitudes)</div><canvas class="firma" id="ajFirma"></canvas>
   <div class="fnota" id="ajFN"></div><div class="m2" style="margin-top:6px"><button class="bt" id="ajFB">Borrar</button><button class="bt pri" id="ajFG">Guardar firma</button></div><div id="ajFC"></div>
-  <div style="height:8px"></div><button class="bt" id="ajSol">Nueva solicitud de vacaciones</button><div style="height:8px"></div><button class="bt" id="ajSolFS">Nueva solicitud de fechas señaladas</button><div style="height:8px"></div><button class="bt" id="ajSolAP">Nueva solicitud de asuntos particulares</button>${M8()?'<div style="height:8px"></div><button class="bt" id="ajSolDes">Nueva solicitud de descanso</button>':''}
+  <div style="height:8px"></div><button class="bt" id="ajSol">Nueva solicitud de vacaciones</button><div style="height:8px"></div><button class="bt" id="ajSolFS">Nueva solicitud de fechas señaladas</button><div style="height:8px"></div><button class="bt" id="ajSolAP">Nueva solicitud de asuntos particulares</button>${M8()?'<div style="height:8px"></div><button class="bt" id="ajSolDes">Nueva solicitud de descanso</button>':''}<div style="height:8px"></div><button class="bt" id="ajSolIT">Parte médico de baja</button>
   <div class="lbl">Mis solicitudes</div>
   ${(db.solic||[]).length?[...db.solic].reverse().map(r=>{const fl=faltan(r).length,pr=([x,y])=>x.slice(8,10)+'/'+x.slice(5,7)+'–'+(y||x).slice(8,10)+'/'+(y||x).slice(5,7),B=r.sec==='B',pend=B&&r.conc==null;
-    const DES=r.tipo==='DES',per=DES?`${r.mes?MES[+r.mes.slice(5,7)-1]+' '+r.mes.slice(0,4):''}: ${Object.values(r.items||{}).join(' · ')}`:r.mod?`${r.mod==='anul'?'Anulación':'Modificación'} de ${(r.filasRef||[]).filter(x=>x[0]).map(pr).join(', ')}${r.mod==='modi'?' → '+r.filas.filter(x=>x[0]).map(pr).join(', '):''}`:B?r.filas.map((f,i)=>f[0]?`${i+1}.ª ${pr(f)}`:'').filter(Boolean).join(', '):r.filas.filter(x=>x[0]).map(pr).join(', ');
+    const IT=r.tipo==='IT',DES=r.tipo==='DES'||IT,per=IT?`parte médico ${r.datos?'con mis datos':'en blanco'}`:DES?`${r.mes?MES[+r.mes.slice(5,7)-1]+' '+r.mes.slice(0,4):''}: ${Object.values(r.items||{}).join(' · ')}`:r.mod?`${r.mod==='anul'?'Anulación':'Modificación'} de ${(r.filasRef||[]).filter(x=>x[0]).map(pr).join(', ')}${r.mod==='modi'?' → '+r.filas.filter(x=>x[0]).map(pr).join(', '):''}`:B?r.filas.map((f,i)=>f[0]?`${i+1}.ª ${pr(f)}`:'').filter(Boolean).join(', '):r.filas.filter(x=>x[0]).map(pr).join(', ');
     const cerr=r.anulada||r.modificada,fe=v=>v.slice(8,10)+'/'+v.slice(5,7);
     const bs='min-height:36px;width:auto;padding:4px 10px;font-size:13px';
-    return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400${cerr?';opacity:.6':''}">${r.mod?'':(DES?'Descanso':r.tipo==='FS'?'Fechas señaladas':r.tipo==='PA'?'AP':B?'Verano':r.tipo)+' · '}${esc(per)}<br><small class="nota">${r.cupo!=null?'Crédito '+r.cupo+' · ':''}Enviada ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${r.fsol&&r.fsol!==r.env?' · fecha en el impreso '+r.fsol.split('-').reverse().join('/'):''}${r.anulada?' · anulada el '+fe(r.anulada):r.modificada?' · modificada el '+fe(r.modificada):r.mod==='anul'?' · días quitados del calendario':pend?' · <span style="color:var(--warn)">pendiente de concesión</span>':`${B?' · concedida la '+(r.conc+1)+'.ª':''}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:(DES?'':' · apuntada ✓')}`}</small>
+    return `<div class="lin" style="flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="font-weight:400${cerr?';opacity:.6':''}">${r.mod?'':(IT?'Baja':DES?'Descanso':r.tipo==='FS'?'Fechas señaladas':r.tipo==='PA'?'AP':B?'Verano':r.tipo)+' · '}${esc(per)}<br><small class="nota">${r.cupo!=null?'Crédito '+r.cupo+' · ':''}${IT?'Sacado el':'Enviada'} ${r.env.slice(8,10)}/${r.env.slice(5,7)}/${r.env.slice(0,4)}${r.fsol&&r.fsol!==r.env?' · fecha en el impreso '+r.fsol.split('-').reverse().join('/'):''}${r.anulada?' · anulada el '+fe(r.anulada):r.modificada?' · modificada el '+fe(r.modificada):r.mod==='anul'?' · días quitados del calendario':pend?' · <span style="color:var(--warn)">pendiente de concesión</span>':`${B?' · concedida la '+(r.conc+1)+'.ª':''}${fl?` · <span style="color:var(--warn)">faltan ${fl} en el calendario</span>`:(DES?'':' · apuntada ✓')}`}</small>
     ${pend?`<span style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><small class="nota">Me han dado:</small>${r.filas.map((f,i)=>f[0]?`<button class="bt" style="${bs}" data-sc="${r.id}:${i}">${i+1}.ª</button>`:'').join('')}</span>`:''}</span>
     <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${fl&&!cerr?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sa="${r.id}">Apuntar</button>`:''}<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sd="${r.id}">PDF</button>${!r.mod&&!cerr&&!DES?`<button class="bt" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sm="${r.id}">Anular / modificar</button>`:''}<button class="bt peli" style="min-height:36px;width:auto;padding:4px 10px;font-size:13px" data-sb="${r.id}">Borrar</button></span></div>`}).join(''):'<p class="nota" style="margin:0">Aún no has hecho ninguna.</p>'}
   </div><div class="ajs" data-s="imp">
@@ -1659,7 +1700,7 @@ function abrirAju(sub){
   <div class="fila" style="margin-top:0"><label for="ajHasta">Cuadrante generado hasta</label><input type="date" id="ajHasta" value="${db.hasta||''}"></div>
   <button class="bt" id="ajFase">He cambiado de turno (rehacer desde un día)</button>
   </div><div class="ajs" data-s="copia" id="ajCopiaSec">
-  <p class="nota" style="margin-top:0">Tus datos solo están en este móvil. Guarda una copia de vez en cuando y siempre antes de cambiar de teléfono.${db.copia?' Última copia: <b>'+corta(num(db.copia))+'/'+db.copia.slice(0,4)+'</b>.':''}</p>
+  <p class="nota" style="margin-top:0">Tus datos solo están en este móvil. Guarda una copia de vez en cuando y siempre antes de cambiar de teléfono.${db.copia?' Última copia: <b>'+corta(num(db.copia))+'/'+db.copia.slice(0,4)+'</b>.':''}${(db.perfil||{}).it?' <b>Lleva dentro tu DNI y tus datos de contacto</b>, si los has puesto en el parte médico: guárdala solo para ti.':''}</p>
   ${enMarco?'<p class="nota">Pulsa «Copiar copia» y pégala donde quieras guardarla: un chat de WhatsApp contigo mismo, Notas o un correo.</p><button class="bt pri" id="ajCopiar">Copiar copia</button>':'<div class="m2"><button class="bt pri" id="ajGuardar">Guardar archivo</button><button class="bt" id="ajCopiar">Copiar texto</button></div>'}
   <div style="height:8px"></div>
   <div class="m2"><button class="bt" id="ajAbrir">Restaurar archivo</button><button class="bt" id="ajPegar">Restaurar texto</button></div>
@@ -1699,6 +1740,7 @@ function abrirAju(sub){
   $('ajSol').onclick=()=>{cerrar();setTimeout(()=>abrirForm(null,null),250)};
   $('ajSolFS').onclick=()=>{cerrar();setTimeout(()=>abrirFormFS(null,null),250)};
   $('ajSolAP').onclick=()=>{cerrar();setTimeout(()=>abrirFormAP(null,null),250)};
+  $('ajSolIT').onclick=()=>{cerrar();setTimeout(abrirFormIT,250)};
   if($('ajSolDes'))$('ajSolDes').onclick=()=>{cerrar();setTimeout(()=>abrirFormDes(),250)};
   pintarAnt();
   $('ajEmp').onchange=e=>{db.empleo=e.target.value;guardar();pintarCal();aviso('Empleo guardado')};
@@ -1819,6 +1861,7 @@ const AYUDA=[
 ['Firma con el dedo','firma dedo certificado autofirma fnmt valida legal digital','La firma con el dedo se pone tal cual en «Firma del solicitante», pero es una imagen. Si la unidad la pide con <b>certificado</b>, firma el PDF después con <b>Cliente móvil @firma</b> (Autofirma) o la <b>app de la FNMT</b>, con el certificado instalado en el móvil.'],
 ['Horas computadas y exigidas','horas computadas exigidas cuatrimestre 559 592 referencia llegar','Por cuatrimestre (feb–may, jun–sep, oct–ene) se exigen <b>559 h</b> (17 semanas) o <b>592 h</b> (18). Las semanas van de lunes a domingo y cada una cuenta para el mes de su jueves. Solo las <b>computadas</b> se comparan con las exigidas.'],
 ['Trabajadas y deducibles','trabajadas reales deducibles diferencia computadas','<b>Computadas = trabajadas + deducibles.</b> Vacaciones, AP, fechas señaladas, permisos y bajas son deducibles: cuentan como hechas para llegar a la referencia (12 h si ese día te tocaba servicio).'],
+['Parte médico de baja','parte medico baja incapacidad temporal impreso medico papel firmar rellenar confirmacion alta enfermo it','Ajustes → Formularios → <b>Parte médico de baja</b> (o toca el día → Baja). Puedes sacarlo <b>en blanco</b> o <b>con tus datos</b>: rellena el apartado 1 en los 3 ejemplares y el resto lo completa el médico. Al imprimirlo, descargarlo o enviarlo queda constancia en <b>Mis solicitudes</b>. La app no guarda la causa ni el diagnóstico. El original va al órgano médico y la copia sin diagnóstico, a la unidad.'],
 ['Horas de la baja','baja bajas cuenta horas computa enfermedad','La baja ocupa todos los días del periodo y <b>no gasta crédito</b>. Para horas cuenta <b>12 h los días que te tocaba día o noche</b> y 0 los salientes y libres.'],
 ['Antigüedad: vacaciones y AP que te tocan','antiguedad trienios ejercito años servicio corresponden cuantos dias vacaciones ap tocan credito','Ajustes → <b>Antigüedad</b>: pon el tiempo en el Ejército y tu fecha de ingreso en la Guardia Civil. Cuentan como para trienios. Vacaciones: 22 días (+1 a los 15 años, +2 a los 20, +3 a los 25, +4 a los 30). AP: 6 días (+2 con el 6.º trienio y +1 por trienio desde el 8.º), +1 por cada 24 o 31 de diciembre en sábado, domingo o festivo y +1 si un festivo nacional cae en sábado. Cada día son <b>7,5 h</b> y la fracción que sobra cuenta como un servicio más.'],
 ['Vacaciones, AP y fechas señaladas: horas','credito gastado quedan cuantas horas ap asuntos particulares fechas senaladas navidad semana santa','Cada servicio que dejas de hacer gasta <b>12 h</b> (también en fechas señaladas). El crédito en horas lo pones tú en <b>Estadísticas</b> y la app te dice lo que te queda.'],
@@ -1854,7 +1897,7 @@ const AYUDA=[
 ['Escrito del crédito 2026','escrito credito 2026 7 marzo plazo año anterior','Según el escrito de este año, las vacaciones y los AP del crédito 2026 se pueden disfrutar <b>hasta el 7 de marzo de 2027, incluido</b>. En la solicitud hay que marcar «Solicitar días del crédito 2026» y poner en observaciones «Crédito correspondiente al cupo 2026» (la app lo pone sola). Cada año el escrito puede cambiar la fecha.'],
 ['Reloj y temas','reloj horas letras tema oscuro claro gris negro','El <b>reloj</b> cambia las letras por las horas de cada día. El tema (claro, gris, negro o como el móvil) está en Ajustes.']
 ];
-const AYREF={'Crear mis propios turnos':'OG 11/2014, art. 11 (duración y horas de entrada y salida)','Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Descansos compensatorios (DC y DND)':'OG 11/2014, arts. 3.f, 9.6, 9.9 y 15.4','Exceso de jornada pagado (CREX y CREXT)':'OG 9/2025, disp. 4.ª y anexo VIII; OG 11/2014, art. 21','Servicios extraordinarios (SE)':'OG 9/2025, disp. 5.ª y anexo IX; OG 11/2014, arts. 16.5, 20.10 y 25.5','ICREM: cambios en el servicio':'OG 9/2025, disp. 2.ª 1.d y anexo VI','Trabajador nocturno':'OG 11/2014, art. 13.3 (redacción de la OG 9/2025)','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16 a 20, 27 y 28'};
+const AYREF={'Parte médico de baja':'Real Decreto 67/2026, de 4 de febrero (instrucciones del propio impreso)','Crear mis propios turnos':'OG 11/2014, art. 11 (duración y horas de entrada y salida)','Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Descansos compensatorios (DC y DND)':'OG 11/2014, arts. 3.f, 9.6, 9.9 y 15.4','Exceso de jornada pagado (CREX y CREXT)':'OG 9/2025, disp. 4.ª y anexo VIII; OG 11/2014, art. 21','Servicios extraordinarios (SE)':'OG 9/2025, disp. 5.ª y anexo IX; OG 11/2014, arts. 16.5, 20.10 y 25.5','ICREM: cambios en el servicio':'OG 9/2025, disp. 2.ª 1.d y anexo VI','Trabajador nocturno':'OG 11/2014, art. 13.3 (redacción de la OG 9/2025)','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16 a 20, 27 y 28'};
 const ayRef=t=>AYREF[t]?`<div class="fechas" style="margin-top:6px">📖 Dónde lo dice: ${AYREF[t]}. En «Normativa» tienes cada orden.</div>`:'';
 const ayN=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ/ ]/g,' ');
 const AYSTOP=new Set('el la los las de del a al en un una y o que como se me le lo por para con es son cuando cual hay tengo puedo quiero mi mis su este esta cuanto cuantos cuantas'.split(' '));
@@ -1882,7 +1925,7 @@ function ayDatos(q){
 function ayBuscar(q){const t=ayT(q);if(!t.length)return[];return AYUDA.map(([ti,cl,tx])=>{const ks=ayT(ti+' '+cl);const kt=ayT(ti);return{ti,tx:tx+ayRef(ti),sc:t.filter(w=>ks.some(k=>ayPega(w,k))).length+t.filter(w=>kt.some(k=>ayPega(w,k))).length*.5}}).filter(x=>x.sc>=1).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 const AYCAT=[
  ['vac','Vacaciones y solicitudes','sun',['Apuntar vacaciones','Festivos y fines de semana en vacaciones (8 h)','Días sueltos de vacaciones','Crédito del año anterior','Permisos por causa justificada','Solicitud de vacaciones (formulario)','Anular o modificar una solicitud','Pedir asuntos particulares o descansos','Turnos de Navidad y Semana Santa','Turnos de verano (apartado B)','Sin crédito suficiente','Mis solicitudes y borde discontinuo','No hay cupo: borrar una solicitud','Firma con el dedo','Antigüedad: vacaciones y AP que te tocan','Vacaciones, AP y fechas señaladas: horas']],
- ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Crear mis propios turnos','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
+ ['hor','Horas, turnos y bajas','clk',['Turno de 8 h','Crear mis propios turnos','Descansos compensatorios (DC y DND)','Doblete y saliente (8 h)','Descanso semanal y descanso diario','Pintar varios días (pincel)','Horario de un día (6 h, 16 h…)','Horas computadas y exigidas','Trabajadas y deducibles','Parte médico de baja','Horas de la baja','Patio, tiro y DEX','Horas reales de un día','Cambio de turno','He cambiado de grupo','Saliente']],
  ['icr','ICRES, pluses y festivos','eur',['ICRES: qué es','Exceso de jornada pagado (CREX y CREXT)','Servicios extraordinarios (SE)','ICREM: cambios en el servicio','Trabajador nocturno','Cuánto vale una noche','Nochebuena y Nochevieja','Festivos']],
  ['nor','Normativa: dónde lo dice','doc',['OG 1/2016: vacaciones, permisos y licencias','OG 27/2023: personal a turnos','OG 11/2014: jornada y horario','OG 9/2025: ICRES','Escrito del crédito 2026']],
  ['app','La app: copia, instalar y más','cld',['Sugerencias y fallos','Notas y agenda','Imprimir el mes','Copia de seguridad','Ampliar el cuadrante','Actualizar la app','Instalar','Reloj y temas']]];
