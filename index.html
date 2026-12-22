@@ -320,7 +320,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.27.0',VFECHA='22/12/2026';
+const VERSION='3.27.1',VFECHA='22/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -1207,16 +1207,21 @@ function abrirFormIT(){
   <div class="lbl">O con tus datos ya puestos (apartado 1)</div>
   ${CAMPOS_IT.map(([k,t])=>`<input class="ftxt" id="it_${k}" placeholder="${t}" aria-label="${t}" maxlength="90" ${k==='tel'?'inputmode="tel"':k==='mail'?'type="email"':''} autocomplete="off" value="${esc(D0[k]||'')}" style="margin-top:6px">`).join('')}
   <p class="nota">Lo que dejes vacío sale en blanco. El resto del parte (tipo, causa, diagnóstico, fechas y firma) lo rellena el médico: la app no lo pide ni lo guarda.</p>
-  <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="itRec" ${(db.perfil||{}).noIt?'':'checked'} style="width:22px;height:22px"> Recordar estos datos en este móvil</label>
+  <label class="fila" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="itRec" ${(db.perfil||{}).noIt?'':'checked'} style="width:22px;height:22px"> Recordar mis datos: la próxima vez salen ya puestos</label>
   <p class="nota" style="margin-top:0">Si los recuerdas, el DNI, el teléfono y el domicilio también van dentro de tu copia de seguridad: no se la mandes a nadie.</p>
   <div class="m2"><button class="bt" id="itX">Cancelar</button><button class="bt pri" id="itOk">Revisar y sacar</button></div>`;
   abrir(h);$('itX').onclick=cerrar;
-  const saca=async(datos,b)=>{const t=b.textContent,D={};CAMPOS_IT.forEach(([k])=>{D[k]=$('it_'+k).value.trim()});
+  /* con la casilla marcada, lo escrito se guarda al momento y sale puesto la próxima vez; al quitarla, se borra del móvil */
+  const leeIT=()=>{const D={};CAMPOS_IT.forEach(([k])=>{D[k]=$('it_'+k).value.trim()});return D};
+  const recIT=()=>{db.perfil=db.perfil||{};if($('itRec').checked){db.perfil.it=leeIT();delete db.perfil.noIt}else{delete db.perfil.it;db.perfil.noIt=1}guardar()};
+  CAMPOS_IT.forEach(([k])=>{$('it_'+k).oninput=()=>{if($('itRec').checked)recIT()}});
+  $('itRec').onchange=()=>{recIT();aviso($('itRec').checked?'Datos guardados en este móvil':'Datos borrados de este móvil')};
+  const saca=async(datos,b)=>{const t=b.textContent,D=leeIT();
     if(datos&&!Object.values(D).some(Boolean)){aviso('Pon algún dato o usa «En blanco»');return}
     b.textContent='Creando…';const r={id:Date.now(),tipo:'IT',env:str(hoyN()),filas:[],datos};let x;
     try{x=await crearPdfIT(r,D)}catch(e){b.textContent=t;aviso('No se pudo crear el PDF. Abre la app con internet una vez y vuelve a probar.');return}
     b.textContent=t;
-    if(datos){db.perfil=db.perfil||{};if($('itRec').checked){db.perfil.it=D;delete db.perfil.noIt}else{delete db.perfil.it;db.perfil.noIt=1}guardar()}
+    if(datos)recIT();
     if(x!=='ok')return;
     db.solic=db.solic||[];db.solic.push(r);guardar();cerrar();setTimeout(()=>aviso('Guardado en Mis solicitudes'),300)};
   $('itBl').onclick=()=>saca(false,$('itBl'));$('itOk').onclick=()=>saca(true,$('itOk'));
