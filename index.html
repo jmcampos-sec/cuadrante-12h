@@ -320,7 +320,7 @@ textarea{width:100%;min-height:90px;font-size:13px;font-family:ui-monospace,Menl
 
 <script>
 {
-const VERSION='3.29.1',VFECHA='22/12/2026';
+const VERSION='3.29.2',VFECHA='24/12/2026';
 const KEY='cuadrante12.v1';
 let enMarco=false;try{enMarco=window.self!==window.top}catch(e){enMarco=true}
 const CIC=['D','N','S','L','L'];
@@ -463,7 +463,8 @@ function crextCuatri(c){const dif=suma(c.a,c.b)-c.req;return{dif,pts:pts13(dif),
 /* trabajador nocturno (OG 11/2014 art. 13.3, redacción OG 9/2025): 58 servicios nocturnos en el año (45 con 50 años o más) */
 function nocturnosAno(Y){let c=0;for(let w=lunes(mk(Y,0,1))-7;w<=mk(Y,11,31);w+=7){if(ymd(w+3)[0]!==Y)continue;for(let d=w;d<w+7;d++)c+=tramos(d).filter(nocT).length}return c}
 const umbralNoc=Y=>db.nac&&Y-db.nac>=50?45:58;
-/* clasificación de cada hora (OG 11/2014, art. 12): especial significación > festiva > nocturna */
+/* clasificación de cada hora (OG 11/2014, art. 12): especial significación > festiva > nocturna.
+   En un servicio nocturno (3 h o más entre 22:00 y 08:00, art. 13.1) son nocturnas solo las de 22:00 a 08:00, máx. 10 (criterios de aplicación de la OG 11/2014, pregunta 30) */
 function clase(t){
   const d=Math.floor(t/24),h=t-d*24,[y,m,dd]=ymd(d),w=dow(d);
   if((m===11&&((dd===24&&h>=14)||dd===25||(dd===26&&h<6)||(dd===31&&h>=14)))||(m===0&&(dd===1||(dd===2&&h<6))))return'E';
@@ -479,7 +480,7 @@ function icresMes(y,m){
     for(let t=T[0];t<T[1];t+=PASO){
       const d=Math.floor(t/24);if(d<a||d>b)continue;
       const c=clase(t),h=t-d*24;
-      if(c)r[c]+=PASO;else if(esNoc||h>=22||h<6)r.N+=PASO;
+      if(c)r[c]+=PASO;else if(h>=22||h<(esNoc?8:6))r.N+=PASO;
     }
     for(let t=T[0];t<T[1];t+=PASO){const d=Math.floor(t/24),h=t-d*24,[,mm,dd]=ymd(d);
       if((mm===11&&dd===24&&h>=22)||(mm===11&&dd===25&&h<6))x24+=PASO;if((mm===11&&dd===31&&h>=22)||(mm===0&&dd===1&&h<6))x31+=PASO}
@@ -1993,7 +1994,7 @@ const AYUDA=[
 ['He cambiado de grupo','cambiado grupo fase rehacer ciclo desfasado','Ajustes → <b>«He cambiado de turno»</b> → elige desde qué día y qué te toca ese día. Lo anterior se queda como estaba.'],
 ['Saliente','saliente libre noche siguiente','Solo hay saliente si el día anterior hiciste noche. Si la noche pasa a vacaciones, AP, baja o «Libre», ese día sale como libre.'],
 ['ICRES: qué es','icres nocturnidad festividad cobro cobrar plus puntos nomina productividad acex2','Es lo que se cobra por horas <b>nocturnas</b> (×0,25), <b>festivas</b> (×0,5) y de <b>especial significación</b> (×1,5) del mes (OG 9/2025). Los puntos se pasan a euros con la tabla del Anexo V. Sale en la pantalla principal y en Estadísticas, como estimación.'],
-['Cuánto vale una noche','noche cuanto vale cobra sabado domingo festivo normal','Noche normal: 3 puntos. Sábado: 6. Domingo: 5,6. Festivo entre semana: 4,1. Víspera de festivo: 4,9. Entre 20 y 44 puntos al mes, cada punto vale unos <b>2,25 €</b> brutos.'],
+['Cuánto vale una noche','noche cuanto vale cobra sabado domingo festivo normal','De 19:30 a 07:30. Noche normal: 2,4 puntos. Sábado: 6. Domingo: 5,6. Festivo entre semana: 4,1. Víspera de festivo: 4,25. Las horas de 19:30 a 22:00 no son nocturnas: solo suman si caen en festivo, fin de semana o Navidad. Entre 20 y 44 puntos al mes, cada punto vale unos <b>2,25 €</b> brutos.'],
 ['Nochebuena y Nochevieja','nochebuena nochevieja navidad fin de año plus acex3 96 especial significacion','Del 24 a las 14:00 al 26 a las 06:00 y del 31 a las 14:00 al 2 a las 06:00 son horas de <b>especial significación</b> (1,5 puntos). Si trabajas al menos 6 h entre las 22:00 y las 06:00 del 24 o del 31, cobras además el plus: <b>96 €</b> guardia, 104 € cabo, 112 € sargento a subteniente, 120 € oficiales (ponlo en Ajustes → Empleo).'],
 ['Festivos','festivo festivos marcar local alicante rojo','Los festivos de Alicante salen con el número en rojo. Si falta alguno o eres de otro sitio, toca el día y marca o desmarca <b>Festivo</b>.'],
 ['Notas y agenda','nota notas agenda apuntar recordar medico','Toca cualquier día y escribe en <b>Nota</b>; se guarda sola. El día lleva una esquinita doblada. En Estadísticas tienes las notas por meses.'],
@@ -2019,7 +2020,7 @@ const AYUDA=[
 ['Escrito del crédito 2026','escrito credito 2026 7 marzo plazo año anterior','Según el escrito de este año, las vacaciones y los AP del crédito 2026 se pueden disfrutar <b>hasta el 7 de marzo de 2027, incluido</b>. En la solicitud hay que marcar «Solicitar días del crédito 2026» y poner en observaciones «Crédito correspondiente al cupo 2026» (la app lo pone sola). Cada año el escrito puede cambiar la fecha.'],
 ['Reloj y temas','reloj horas letras tema oscuro claro gris negro','El <b>reloj</b> cambia las letras por las horas de cada día. El tema (claro, gris, negro o como el móvil) está en Ajustes.']
 ];
-const AYREF={'Crear parte de baja':'Real Decreto 67/2026, de 4 de febrero (instrucciones del propio impreso)','Crear mis propios turnos':'OG 11/2014, art. 11 (duración y horas de entrada y salida)','Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Descansos compensatorios (DC y DND)':'OG 11/2014, arts. 3.f, 9.6, 9.9 y 15.4','Exceso de jornada pagado (CREX y CREXT)':'OG 9/2025, disp. 4.ª y anexo VIII; OG 11/2014, art. 21','Servicios extraordinarios (SE)':'OG 9/2025, disp. 5.ª y anexo IX; OG 11/2014, arts. 16.5, 20.10 y 25.5','ICREM: cambios en el servicio':'OG 9/2025, disp. 2.ª 1.d y anexo VI','Trabajador nocturno':'OG 11/2014, art. 13.3 (redacción de la OG 9/2025)','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16 a 20, 27 y 28'};
+const AYREF={'Crear parte de baja':'Real Decreto 67/2026, de 4 de febrero (instrucciones del propio impreso)','Crear mis propios turnos':'OG 11/2014, art. 11 (duración y horas de entrada y salida)','Apuntar vacaciones':'OG 1/2016, art. 5.10 (redacción de la OG 27/2023)','Solicitud de vacaciones (formulario)':'OG 1/2016, art. 6','Turnos de verano (apartado B)':'OG 1/2016, arts. 9 a 11','Sin crédito suficiente':'OG 1/2016, arts. 3.1 y 4','Turno de 8 h':'OG 11/2014 y OG 1/2016','Descanso semanal y descanso diario':'OG 11/2014, arts. 14 y 15','Pedir asuntos particulares o descansos':'OG 1/2016, arts. 12 y 13; OG 11/2014, arts. 15 y 25','Turnos de Navidad y Semana Santa':'OG 1/2016, art. 14','Antigüedad: vacaciones y AP que te tocan':'OG 1/2016, arts. 3.4, 4 y 12; OG 27/2023','Vacaciones, AP y fechas señaladas: horas':'OG 27/2023 (arts. 3.1, 12.3 y 14.8 de la OG 1/2016)','Horas computadas y exigidas':'OG 11/2014','ICRES: qué es':'OG 9/2025, anexo V','Cuánto vale una noche':'OG 9/2025, anexo V; OG 11/2014, arts. 12 y 13','Nochebuena y Nochevieja':'OG 9/2025, anexo IX; OG 11/2014, art. 12','Días sueltos de vacaciones':'OG 1/2016, arts. 5.3 y 5.10','Descansos compensatorios (DC y DND)':'OG 11/2014, arts. 3.f, 9.6, 9.9 y 15.4','Exceso de jornada pagado (CREX y CREXT)':'OG 9/2025, disp. 4.ª y anexo VIII; OG 11/2014, art. 21','Servicios extraordinarios (SE)':'OG 9/2025, disp. 5.ª y anexo IX; OG 11/2014, arts. 16.5, 20.10 y 25.5','ICREM: cambios en el servicio':'OG 9/2025, disp. 2.ª 1.d y anexo VI','Trabajador nocturno':'OG 11/2014, art. 13.3 (redacción de la OG 9/2025)','Festivos y fines de semana en vacaciones (8 h)':'OG 1/2016, arts. 5.1, 5.5 y 6.1','Crédito del año anterior':'Escrito del crédito 2026; OG 1/2016, arts. 5.7, 6.3, 7 y 8','Permisos por causa justificada':'OG 1/2016, arts. 16 a 20, 27 y 28'};
 const ayRef=t=>AYREF[t]?`<div class="fechas" style="margin-top:6px">📖 Dónde lo dice: ${AYREF[t]}. En «Normativa» tienes cada orden.</div>`:'';
 const ayN=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9ñ/ ]/g,' ');
 const AYSTOP=new Set('el la los las de del a al en un una y o que como se me le lo por para con es son cuando cual hay tengo puedo quiero mi mis su este esta cuanto cuantos cuantas'.split(' '));
